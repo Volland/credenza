@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 560" width="480" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">Credenza</title>
+  <desc id="desc">An old Lviv kredens (sideboard) in the Lviv Secession style: carved crest with a keyhole cartouche, stained-glass doors, carved rosettes, and a ribbon reading Credenza, Leopolis MMXXVI.</desc>
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4627"/>
+      <stop offset="1" stop-color="#4a2a17"/>
+    </linearGradient>
+    <linearGradient id="woodSide" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a321b"/>
+      <stop offset="0.5" stop-color="#8a5532"/>
+      <stop offset="1" stop-color="#5a321b"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f5a34"/>
+      <stop offset="1" stop-color="#5e3520"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecd08a"/>
+      <stop offset="0.55" stop-color="#c9a24a"/>
+      <stop offset="1" stop-color="#9a7326"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8ebe6"/>
+      <stop offset="1" stop-color="#8fb9c4"/>
+    </linearGradient>
+    <radialGradient id="paper" cx="0.5" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#fbf3df"/>
+      <stop offset="1" stop-color="#ecdcb4"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#963040"/>
+      <stop offset="1" stop-color="#6a1824"/>
+    </linearGradient>
+
+    <!-- one stained-glass door light, drawn for the left door and reused mirrored -->
+    <g id="light">
+      <path d="M0 120 V44 A44 44 0 0 1 88 44 V120 Z" fill="url(#glass)"/>
+      <!-- secession sunrise in the arch -->
+      <g stroke="#4a2a17" stroke-width="1.4" fill="none">
+        <path d="M44 44 L10 22"/><path d="M44 44 L24 8"/><path d="M44 44 V0"/>
+        <path d="M44 44 L64 8"/><path d="M44 44 L78 22"/>
+      </g>
+      <path d="M26 44 A18 18 0 0 1 62 44 Z" fill="#e0a43a" stroke="#4a2a17" stroke-width="1.4"/>
+      <!-- lily: stem, leaves, bloom -->
+      <path d="M44 112 V62" stroke="#3f6a3c" stroke-width="3"/>
+      <path d="M44 98 C30 92 22 80 24 68 C34 72 42 84 44 98 Z" fill="#5d8a52" stroke="#4a2a17" stroke-width="1.2"/>
+      <path d="M44 98 C58 92 66 80 64 68 C54 72 46 84 44 98 Z" fill="#5d8a52" stroke="#4a2a17" stroke-width="1.2"/>
+      <path d="M44 72 C36 66 34 56 38 50 C40 56 42 58 44 58 C46 58 48 56 50 50 C54 56 52 66 44 72 Z" fill="#c8513f" stroke="#4a2a17" stroke-width="1.2"/>
+      <!-- lead cames -->
+      <g stroke="#4a2a17" stroke-width="1.4" fill="none">
+        <path d="M0 44 H26"/><path d="M62 44 H88"/>
+        <path d="M14 44 V120"/><path d="M74 44 V120"/>
+        <path d="M0 104 H14"/><path d="M74 104 H88"/>
+        <path d="M14 112 H74"/>
+      </g>
+      <rect x="0.5" y="104.5" width="13" height="15" fill="#3d6e8e" opacity="0.8"/>
+      <rect x="74.5" y="104.5" width="13" height="15" fill="#3d6e8e" opacity="0.8"/>
+      <path d="M0 120 V44 A44 44 0 0 1 88 44 V120 Z" fill="none" stroke="#3a2010" stroke-width="3"/>
+    </g>
+
+    <!-- carved rosette (eight-petal star) for the lower doors -->
+    <g id="rosette">
+      <circle r="17" fill="none" stroke="url(#gold)" stroke-width="2"/>
+      <g fill="url(#gold)" stroke="#6b4a14" stroke-width="0.6">
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(45)"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(90)"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(135)"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(180)"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(225)"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(270)"/>
+        <path d="M0 -14 L3.5 -4 L0 0 L-3.5 -4 Z" transform="rotate(315)"/>
+      </g>
+      <circle r="3.2" fill="#7a1f2b" stroke="#6b4a14" stroke-width="0.8"/>
+    </g>
+
+    <!-- brass bail pull -->
+    <g id="pull">
+      <circle cx="-9" cy="0" r="2.4" fill="url(#gold)"/>
+      <circle cx="9" cy="0" r="2.4" fill="url(#gold)"/>
+      <path d="M-9 0 Q0 11 9 0" fill="none" stroke="url(#gold)" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+
+    <!-- keyhole escutcheon -->
+    <g id="escutcheon">
+      <path d="M0 -10 Q6 -10 6 -3 Q6 6 0 12 Q-6 6 -6 -3 Q-6 -10 0 -10 Z" fill="url(#gold)" stroke="#6b4a14" stroke-width="0.6"/>
+      <circle cy="-3" r="2" fill="#2a160b"/>
+      <path d="M-1.2 -2 H1.2 L1.8 5 H-1.8 Z" fill="#2a160b"/>
+    </g>
+
+    <!-- half of the broken-pediment crest; mirrored for the right side -->
+    <g id="scroll">
+      <path d="M108 132 C108 112 126 98 150 100 C170 102 182 98 186 88 C189 79 182 72 175 75 C169 78 171 86 177 85"
+            fill="none" stroke="url(#wood)" stroke-width="11" stroke-linecap="round"/>
+      <path d="M108 132 C108 112 126 98 150 100 C170 102 182 98 186 88 C189 79 182 72 175 75 C169 78 171 86 177 85"
+            fill="none" stroke="url(#gold)" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- acanthus leaf -->
+      <path d="M196 104 C188 92 192 82 202 78 C200 88 206 94 214 98 C206 98 200 100 196 104 Z" fill="url(#gold)" stroke="#6b4a14" stroke-width="0.6"/>
+    </g>
+  </defs>
+
+  <!-- cartouche ground -->
+  <path d="M40 540 V220 A200 200 0 0 1 440 220 V540 Z" fill="url(#paper)" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M52 530 V220 A188 188 0 0 1 428 220 V530 Z" fill="none" stroke="#b8892e" stroke-width="1.2"/>
+
+  <!-- secession rays behind the crest -->
+  <g stroke="#c9a24a" stroke-width="1.2" opacity="0.45">
+    <path d="M240 130 L120 54"/><path d="M240 130 L150 38"/><path d="M240 130 L184 28"/>
+    <path d="M240 130 L212 24"/><path d="M240 130 V22"/><path d="M240 130 L268 24"/>
+    <path d="M240 130 L296 28"/><path d="M240 130 L330 38"/><path d="M240 130 L360 54"/>
+  </g>
+
+  <!-- crest -->
+  <use href="#scroll"/>
+  <use href="#scroll" transform="translate(480 0) scale(-1 1)"/>
+  <!-- finial -->
+  <path d="M234 62 Q240 50 246 62 Z" fill="url(#gold)"/>
+  <circle cx="240" cy="47" r="5" fill="url(#gold)" stroke="#6b4a14" stroke-width="0.6"/>
+  <!-- keyhole cartouche -->
+  <path d="M220 70 Q240 56 260 70 Q266 98 240 124 Q214 98 220 70 Z" fill="url(#wood)" stroke="url(#gold)" stroke-width="3"/>
+  <circle cx="240" cy="86" r="6" fill="url(#gold)"/>
+  <path d="M236.5 89 H243.5 L246 108 H234 Z" fill="url(#gold)"/>
+
+  <!-- cornice -->
+  <rect x="98" y="128" width="284" height="10" rx="2" fill="url(#wood)"/>
+  <rect x="98" y="128" width="284" height="2" fill="#a46a3e"/>
+  <rect x="106" y="138" width="268" height="6" fill="#5a321b"/>
+  <g fill="#8a5532">
+    <rect x="110" y="144" width="6" height="6"/><rect x="122" y="144" width="6" height="6"/><rect x="134" y="144" width="6" height="6"/>
+    <rect x="146" y="144" width="6" height="6"/><rect x="158" y="144" width="6" height="6"/><rect x="170" y="144" width="6" height="6"/>
+    <rect x="182" y="144" width="6" height="6"/><rect x="194" y="144" width="6" height="6"/><rect x="206" y="144" width="6" height="6"/>
+    <rect x="218" y="144" width="6" height="6"/><rect x="230" y="144" width="6" height="6"/><rect x="242" y="144" width="6" height="6"/>
+    <rect x="254" y="144" width="6" height="6"/><rect x="266" y="144" width="6" height="6"/><rect x="278" y="144" width="6" height="6"/>
+    <rect x="290" y="144" width="6" height="6"/><rect x="302" y="144" width="6" height="6"/><rect x="314" y="144" width="6" height="6"/>
+    <rect x="326" y="144" width="6" height="6"/><rect x="338" y="144" width="6" height="6"/><rect x="350" y="144" width="6" height="6"/>
+    <rect x="362" y="144" width="6" height="6"/>
+  </g>
+
+  <!-- upper cabinet -->
+  <rect x="114" y="150" width="252" height="140" fill="url(#wood)"/>
+  <rect x="114" y="150" width="12" height="140" fill="url(#woodSide)"/>
+  <rect x="354" y="150" width="12" height="140" fill="url(#woodSide)"/>
+  <rect x="234" y="150" width="12" height="140" fill="url(#woodSide)"/>
+  <rect x="112" y="150" width="16" height="7" fill="url(#gold)"/>
+  <rect x="352" y="150" width="16" height="7" fill="url(#gold)"/>
+  <rect x="232" y="150" width="16" height="7" fill="url(#gold)"/>
+  <use href="#light" transform="translate(136 162)"/>
+  <use href="#light" transform="translate(344 162) scale(-1 1)"/>
+
+  <!-- counter top -->
+  <rect x="98" y="290" width="284" height="12" rx="2" fill="url(#wood)"/>
+  <rect x="98" y="290" width="284" height="2.5" fill="#a46a3e"/>
+  <rect x="104" y="302" width="272" height="3" fill="#3a2010"/>
+
+  <!-- drawers -->
+  <rect x="110" y="305" width="260" height="32" fill="url(#wood)"/>
+  <rect x="118" y="310" width="116" height="22" rx="2" fill="url(#panel)" stroke="#3a2010" stroke-width="1.5"/>
+  <rect x="246" y="310" width="116" height="22" rx="2" fill="url(#panel)" stroke="#3a2010" stroke-width="1.5"/>
+  <use href="#pull" transform="translate(176 318)"/>
+  <use href="#pull" transform="translate(304 318)"/>
+
+  <!-- lower doors -->
+  <rect x="110" y="337" width="260" height="104" fill="url(#wood)"/>
+  <rect x="234" y="337" width="12" height="104" fill="url(#woodSide)"/>
+  <rect x="118" y="343" width="110" height="92" rx="3" fill="url(#panel)" stroke="#3a2010" stroke-width="1.5"/>
+  <rect x="252" y="343" width="110" height="92" rx="3" fill="url(#panel)" stroke="#3a2010" stroke-width="1.5"/>
+  <path d="M128 425 V368 Q128 352 144 352 H202 Q218 352 218 368 V425 Z" fill="none" stroke="#c9a24a" stroke-width="1.4" opacity="0.8"/>
+  <path d="M262 425 V368 Q262 352 278 352 H336 Q352 352 352 368 V425 Z" fill="none" stroke="#c9a24a" stroke-width="1.4" opacity="0.8"/>
+  <use href="#rosette" transform="translate(173 389)"/>
+  <use href="#rosette" transform="translate(307 389)"/>
+  <use href="#escutcheon" transform="translate(224 392)"/>
+  <use href="#escutcheon" transform="translate(256 392)"/>
+
+  <!-- plinth and feet -->
+  <rect x="102" y="441" width="276" height="13" rx="2" fill="url(#wood)"/>
+  <rect x="102" y="441" width="276" height="2.5" fill="#a46a3e"/>
+  <path d="M112 454 H140 Q140 468 128 470 H120 Q112 468 112 454 Z" fill="url(#wood)" stroke="#3a2010" stroke-width="1"/>
+  <path d="M340 454 H368 Q368 468 360 470 H352 Q340 468 340 454 Z" fill="url(#wood)" stroke="#3a2010" stroke-width="1"/>
+
+  <!-- ribbon -->
+  <path d="M58 488 H100 V518 H58 L72 503 Z" fill="#5a121c"/>
+  <path d="M422 488 H380 V518 H422 L408 503 Z" fill="#5a121c"/>
+  <path d="M86 484 Q240 470 394 484 V512 Q240 498 86 512 Z" fill="url(#ribbon)" stroke="#c9a24a" stroke-width="1.5"/>
+  <text x="240" y="505" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="bold" letter-spacing="7" fill="#efd58f" stroke="#6b4a14" stroke-width="0.4">CREDENZA</text>
+  <text x="240" y="532" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="11" letter-spacing="4" fill="#6b3f22">LEOPOLIS · MMXXVI</text>
+</svg>

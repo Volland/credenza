@@ -1,0 +1,100 @@
+schema: spec-driven
+
+# Credenza: a TSP-native, DWN-like personal data store and agent mailbox.
+# Verifiable credentials and JSON-LD live as records with projected named graphs inside
+# tiramemsu (one file per owner VID). Protocols, grants and policy decide what is admitted.
+# The authorization critical path is modelled and proven in Lean 4 first; the Rust code
+# refines the Lean model and is differential-tested against it.
+
+context: |
+  Product
+  - Credenza is a TSP (Trust Spanning Protocol) powered replacement for DIF DWN: a per-owner store
+    and message box for agents. Decisions live in docs/adr/ (0002-0018) and tg.md/decisions.md;
+    read them before proposing anything that touches tenancy, custody, storage, protocols, grants,
+    policy, queries, sync, identity, delivery, message authenticity, agents, crypto or proofs.
+  - One tiramemsu file per owner VID. The core is an embeddable library (native and wasm32); the
+    relay is a multi-tenant host of core instances with its own node VID (ADR 0002, 0003).
+  - Never forget: structure and provenance are never deleted. Content is erased only by deleting
+    blobs and crypto-shredding keys (ADR 0007).
+
+  Languages and repository layout
+  - Rust (stable, pinned in rust-toolchain.toml, edition 2024) for everything that runs.
+    Cargo workspace under crates/, crate prefix `cz-`, facade crate `credenza`, MCP server
+    `credenza-mcp`, relay binary `credenza-relay`. Bindings (ADR 0021): `credenza-ffi` (UniFFI → Swift,
+    Kotlin, Python wheels via maturin) and `credenza-node` (napi-rs); thin, no secrets across the boundary,
+    the only crates allowed generated `unsafe`.
+  - All communication between parties is TSP (ADR 0020): no REST/gRPC/HTTP store API; local adapters
+    (MCP server, apps on the bindings) are agent VIDs speaking TSP; only DID resolution (HTTPS) and
+    content-free mobile push are exempt.
+  - Lean 4 (toolchain pinned in lean/lean-toolchain, same release as ../lean-tiramemsu) for the
+    executable specification and proofs, in lean/: library `Credenza` (verified models, Init and
+    Std only), library `CredenzaProofs` (theorems, the only library that may import Mathlib),
+    exe `cz-oracle` (runs the model on JSON cases for differential tests), exe `policy-check`.
+  - tiramemsu (../tiramemsu) is a dependency, not a fork. Anything Credenza needs from it is a
+    PREREQUISITE change landed and archived in that repository, with its commit pinned here.
+
+  Lean-guided specification (ADR 0017)
+  - Critical-path capabilities are specified in Lean before Rust: admission decision, protocol
+    `$actions`, grant attenuation and delegation chains, revocation cascade, restrict-only policy,
+    custody routing, grantee view clipping, author/sender binding, composite signature acceptance.
+  - A requirement is proven exactly when it has a scenario named `Machine-checked ...`;
+    lean/policy/theorem-index.toml maps it to the theorems that prove it, checked by policy-check.
+  - A requirement is refined exactly when it has a scenario named `Differential ...`: the Rust
+    implementation and the Lean model agree on every generated and recorded case, run by
+    `cargo test -p cz-oracle`. Known, accepted differences live in lean/oracle/deviations.toml with
+    a reason and an expiry, never silently.
+
+  Cryptography (ADR 0016)
+  - Post-quantum from day 1, hybrid: X-Wing (X25519 + ML-KEM-768) for every seal,
+    composite Ed25519 + ML-DSA-65 for every signature Credenza makes, both halves must verify.
+    Inbound classical third-party VC proofs are accepted and tagged `proofStrength: classical`.
+  - Use audited, pure-Rust implementations (RustCrypto, dalek); never hand-roll primitives.
+
+rules:
+  proposal:
+    - "tg: Run `tg ontology` and use its type and edge names throughout. Under Impact, list the lat.md sections this change touches (find them with `tg search`), the decisions and constraints that bind the area (`tg cypher` over `motivated_by`, `constrains` and `contradicts` edges), and the requirements it adds or modifies as `[[openspec:<capability>#<Requirement>]]`."
+    - "Name the ADRs the change realizes or amends as `adr:NNNN`. A change that contradicts an accepted ADR must propose a superseding ADR in the same change."
+    - "State which capabilities are critical path (Lean-guided) and which are ordinary Rust capabilities, and why."
+    - "List every PREREQUISITE outside this repository (tiramemsu, lean-tiramemsu, tsp_sdk, upstream crates) with its owner and how its landing is proven (archived change, pinned commit or version)."
+    - "Always include a Non-goals section that names what is deferred to a later milestone (ADR 0015)."
+  specs:
+    - "tg: Give every requirement a stable, unique name: code, tests and docs cite it as `[[openspec:<capability>#<Requirement>]]`, and a renamed requirement breaks those links."
+    - "tg: Give every scenario a unique name within its requirement; tests cite it as `[[openspec:<capability>#<Requirement>#<Scenario>]]`."
+    - "Every requirement of a critical-path capability SHALL have at least one `Machine-checked <property>` scenario (WHEN the proofs library builds, THEN <property> holds as theorems whose axioms satisfy the proof policy) and at least one `Differential <property>` scenario (WHEN the oracle runs <case source>, THEN Rust and the Lean model agree on <observable>)."
+    - "State requirements over the Lean model's vocabulary (Grant, Scope, Protocol, Policy, Message, Decision, Stage) so each SHALL maps to one Lean definition or theorem; name that definition in the requirement text in backticks when it exists."
+    - "Keep a requirement observable: a refusal names its stage and rule id; an admission names what it was admitted under. No requirement may depend on wall-clock time without stating which clock (transaction time or valid time)."
+    - "Cryptographic requirements name the exact suite (X-Wing, Ed25519+ML-DSA-65, eddsa-rdfc-2022, ...), the encoding (JCS, multikey, multibase) and the failure error; test vectors are scenarios."
+  design:
+    - "tg: Write each decision so it can become a lat.md `Decision` section: the choice, the alternatives rejected, and its reasons as named relations from `tg ontology` (`motivated_by` a constraint or concept, `supersedes` an earlier decision), linking the sections with `[[section]]` references."
+    - "tg: Name the external rules the design must respect as constraints, with what each binds, so they can become `Constraint` sections with `constrains` edges."
+    - "For a critical-path capability, give the Lean model first: types, the decision function, and the theorem statements (as Lean signatures). Then give the Rust shape that refines it (crate, module, public types) and the mapping between the two."
+    - "Say how the Rust code is checked against the model: the oracle case format, the generators (proptest strategies mirrored by Lean `Gen`/fixed corpora), and the observable compared."
+    - "Pin versions of every external crate, Lean package and draft specification the design depends on, and say what happens when a draft changes."
+  tasks:
+    - "tg: For each requirement, include a task to annotate the code that implements it with a comment `@tg: implements:: [[openspec:<capability>#<Requirement>]]` on the line above the function, class or file, with properties such as `{confidence: partial}` when they apply."
+    - "tg: For each scenario, include a task to annotate the test that proves it with a comment `@tg: verifies:: [[openspec:<capability>#<Requirement>#<Scenario>]]` directly above the test call."
+    - "tg: Include a task to record the design's decisions and constraints in lat.md as typed sections (`type: Decision`, `type: Constraint`) with typed edge lines such as `- motivated_by:: [[constraints#<Constraint>]]` and `- constrains:: [[openspec:<capability>#<Requirement>]] {strength: must}`, using only edge names `tg ontology` lists."
+    - "tg: Include a task to update the lat.md section that explains each capability and list the capability in that file's `openspec:` frontmatter."
+    - "Order critical-path work Lean first: (1) Lean types and decision function in a verified module, (2) theorems and theorem-index entries, (3) oracle case format and `cz-oracle` command, (4) Rust implementation, (5) differential test, (6) annotations. Never write the Rust before the Lean model of the same requirement exists."
+    - "For each `Machine-checked` scenario, include a task to add its theorems to lean/policy/theorem-index.toml under the requirement's exact name."
+    - "For each `Differential` scenario, include a task to add the generator or corpus and the comparison to the oracle suite."
+    - "Every PREREQUISITE outside this repository is its own task, marked `PREREQUISITE, owner, outside this repository`, and records the landed commit when done."
+    - "Keep tasks to at most half a day each; split anything bigger."
+    - "tg: End with a task to run `tg check`, `tg ontology check` and `tg trace <capability> --gaps` and close every gap they report."
+    - "End with a task to run `scripts/ci.sh` (cargo fmt --check, clippy -D warnings, cargo test, cargo deny, wasm32 build of core crates, lake build, policy-check --change <name> --strict, oracle) green on macOS arm64 and Linux x86_64."
+
+operations:
+  apply:
+    guidance:
+      - "Rust: `#![forbid(unsafe_code)]` in every crate (an FFI crate that needs unsafe documents each block with a SAFETY comment and is listed in deny.toml review notes)."
+      - "Rust: no `unwrap`, `expect`, `panic!` or indexing that can panic in library code (clippy `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied outside tests); errors are typed enums via `thiserror`, never `anyhow` in libraries."
+      - "Rust: secrets are wrapped in `zeroize::Zeroizing` / `secrecy::SecretBox`, never `Debug`-printed, compared with `subtle` in constant time, and never cross the agent boundary (ADR 0014)."
+      - "Rust: core crates (`cz-model`, `cz-authz`, `cz-crypto`, `cz-jsonld`) build for `wasm32-unknown-unknown` with no default features; nothing in them touches the filesystem, the network or the clock directly (inject a `Clock` and `ContextStore`)."
+      - "Rust: properties use proptest; parsers (JCS, multibase, protocol documents, envelopes) get cargo-fuzz targets; every cryptographic suite gets known-answer test vectors."
+      - "Lean: `autoImplicit false`; verified modules contain no `partial`, `unsafe`, `opaque`, `sorry`, `admit`, `axiom` or `native_decide`; unbounded search uses explicit fuel; Mathlib only in CredenzaProofs."
+      - "Lean: state theorems about the executable definitions the oracle runs, never about a separate copy; when a faster definition is needed use `@[csimp]` with an equality theorem."
+      - "Run `tg check` and `tg ontology check` after every task group that touches docs or annotations."
+  archive:
+    guidance:
+      - "Before archiving, run `lake exe policy-check --change <name> --strict` and the full oracle; both must pass with no pending theorem-index entries."
+      - "Summarize which requirements became proven and refined, and list any deviations.toml entries added, with their expiry."

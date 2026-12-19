@@ -1,0 +1,8 @@
+# Project
+
+This directory defines the high-level concepts, business logic and architecture of the project in markdown, managed with the `tg` CLI (compatible with lat.md). Run `tg check` to validate it.
+
+- [[code-ontology]] — shared vocabulary of intent types and typed edges between intent and code
+- [[decisions]] — Credenza's architecture decisions, each citing its ADR and its motivations
+- [[constraints]] — external standards, laws and engine limits that bind the design
+- [[glossary]] — terms with one exact meaning in specs, Lean and Rust

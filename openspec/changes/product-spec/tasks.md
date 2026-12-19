@@ -1,0 +1,112 @@
+# Tasks
+
+This change is spec-only: its tasks review the specs, settle open questions and carve requirements into the milestone changes that implement them. Implementation tasks (Lean-first ordering, `@tg:` annotations, theorem-index entries, oracle kinds) belong to each carving change and follow `openspec/config.yaml`. Every task below has a Spec, Proof and Verify line like the M0 changes.
+
+## 1. Review
+
+- [ ] 1.1 Review each of the thirteen capability specs against its ADRs (proposal, "New Capabilities" table): every ADR rule is a requirement or a stated non-goal.
+  - **Spec:** proposal "Capabilities"; design "Cross-cutting invariants".
+  - **Proof:** n/a (review). Evidence: a review note per capability in the change's PR, listing ADR rule → requirement name.
+  - **Verify:** `grep -c '^### Requirement:' openspec/changes/product-spec/specs/*/spec.md` → every capability ≥ 8; review notes merged.
+- [ ] 1.2 Review the four critical-path capabilities (`relationships`, `mailbox`, `record-queries`, `owner-sync`) for the Lean rules: every requirement has a `Machine-checked` and a `Differential` scenario, and every theorem a scenario names has a signature in design.md.
+  - **Spec:** `openspec/config.yaml` rules `specs` (critical path) and `design` (Lean model first).
+  - **Proof:** n/a. Evidence: the consistency script below.
+  - **Verify:** `scripts/spec-lean-consistency product-spec` (the same check run for M0) → `missing=0 unknown_theorem=0`.
+- [ ] 1.3 Review the cross-cutting invariants (design) once across all capabilities: never forget, TSP only, owner keys never on the relay, refusals always recorded, node time for authorization.
+  - **Spec:** design "Cross-cutting invariants".
+  - **Proof:** n/a. Evidence: each invariant lists the requirements that carry it; a missing carrier is a finding.
+  - **Verify:** every invariant row in design.md names ≥ 1 requirement that exists (`grep -F` per name → found).
+- [ ] 1.4 Settle each open question in design.md: answer it in the design, or move it to the carving change that owns it, with an owner.
+  - **Spec:** design "Open questions".
+  - **Proof:** n/a.
+  - **Verify:** design "Open questions" lists only items with an owner and a target change.
+
+## 2. Prerequisites
+
+- [ ] 2.1 PREREQUISITE, owner OpenWallet Foundation TSP maintainers, outside this repository: P10 (`tsp_sdk` relationship control messages, nested and routed modes) at a pinned version.
+  - **Spec:** proposal P10; `tsp-messaging`, `relationships`.
+  - **Proof:** n/a (external). Evidence: spike S2 report from `m0-hybrid-crypto`.
+  - **Verify:** exact `tsp_sdk` version recorded in the proposal table before `m2-tsp-identity` starts.
+- [ ] 2.2 PREREQUISITE, owner tiramemsu maintainers, outside this repository: P11 (volatile table with expiring entries; per-subject crypto-shredding).
+  - **Spec:** proposal P11; `owner-storage`, `mailbox`.
+  - **Proof:** n/a (external). Evidence: archived tiramemsu changes.
+  - **Verify:** commits pinned in `tiramemsu.lock` before `m1-storage-ingest` (shredding) and `m2-mailbox` (leases) start.
+- [ ] 2.3 PREREQUISITE, owner upstream or Credenza: P12 (`did:webvh` resolver returning the verified log with entry times).
+  - **Spec:** proposal P12; `identity-resolution`.
+  - **Proof:** n/a. Evidence: did:webvh test vectors pass.
+  - **Verify:** resolver version or in-repo crate recorded before `m2-tsp-identity` starts.
+- [ ] 2.4 PREREQUISITE, owner MCP maintainers: P13 (MCP revision with elicitation, pinned Rust MCP SDK).
+  - **Spec:** proposal P13; `agent-access`.
+  - **Proof:** n/a (external).
+  - **Verify:** versions recorded before `m3-mcp` starts.
+- [ ] 2.5 PREREQUISITE, owner lean-tiramemsu maintainers, outside this repository: P14 (Lean model of tiramemsu change sets: filter, cursor, merge).
+  - **Spec:** proposal P14; `owner-sync`.
+  - **Proof:** the P14 change's own theorems, imported by `Credenza.Sync`.
+  - **Verify:** archived change in `../lean-tiramemsu`, commit pinned, before `m3-sync` starts.
+
+## 3. Carving
+
+Each carving task creates the milestone change, moves its requirements there unchanged (same names, same scenarios), and deletes them from this change. Names must not change: code and tests will cite them.
+
+- [ ] 3.1 Carve `m1-storage-ingest` (`owner-storage`, `record-ingest`).
+  - **Spec:** design "Carving map", rows for `m1-storage-ingest`.
+  - **Proof:** n/a. Evidence: requirement names in the new change equal the carving-map rows.
+  - **Verify:** `openspec validate m1-storage-ingest --strict` and `openspec validate product-spec --strict` → valid; `scripts/carve-check m1-storage-ingest` → every listed requirement present exactly once across the two changes.
+- [ ] 3.2 Carve `m1-protocols-grants-policy` (`protocol-definitions`, `grant-lifecycle`, `policy-records` stages 2–3).
+  - **Spec:** design "Carving map".
+  - **Proof:** n/a. Evidence: as 3.1.
+  - **Verify:** as 3.1 for `m1-protocols-grants-policy`.
+- [ ] 3.3 Carve `m1-records-api` (`record-queries` tier 1). Critical path: the change must order its tasks Lean first.
+  - **Spec:** design "Carving map"; design `record-queries` Lean model.
+  - **Proof:** the carved `Machine-checked` scenarios move with their theorem signatures into the new change's design.
+  - **Verify:** as 3.1; `lake exe policy-check --change m1-records-api` lists every carved theorem as pending.
+- [ ] 3.4 Carve `m2-tsp-identity` (`identity-resolution`, `tsp-messaging`).
+  - **Spec:** design "Carving map".
+  - **Proof:** n/a.
+  - **Verify:** as 3.1.
+- [ ] 3.5 Carve `m2-relay-relationships` (`relay-host`, `relationships`, `policy-records` stage 1). Critical path for `relationships`.
+  - **Spec:** design "Carving map".
+  - **Proof:** as 3.3 for `relationships`.
+  - **Verify:** as 3.3.
+- [ ] 3.6 Carve `m2-mailbox` (`mailbox`). Critical path.
+  - **Spec:** design "Carving map".
+  - **Proof:** as 3.3.
+  - **Verify:** as 3.3.
+- [ ] 3.7 Carve `m3-sync` (`owner-sync`). Critical path.
+  - **Spec:** design "Carving map".
+  - **Proof:** as 3.3; imports P14.
+  - **Verify:** as 3.3.
+- [ ] 3.8 Carve `m3-named-queries` (`record-queries` tier 2, named-query declarations in `protocol-definitions`). Critical path.
+  - **Spec:** design "Carving map".
+  - **Proof:** as 3.3.
+  - **Verify:** as 3.3.
+- [ ] 3.9 Carve `m3-mcp` (`agent-access`).
+  - **Spec:** design "Carving map".
+  - **Proof:** n/a.
+  - **Verify:** as 3.1.
+- [ ] 3.10 Write `scripts/carve-check`: for a carving change, every requirement in its carving-map rows appears in exactly one of (the carving change, `product-spec`, `openspec/specs/`), with identical scenarios.
+  - **Spec:** this section's rule "names must not change".
+  - **Proof:** n/a. Evidence: seeded fixtures — a renamed requirement and a duplicated requirement both fail.
+  - **Verify:** `scripts/carve-check --self-test` → 2 seeded failures detected, exit 0.
+
+## 4. Docs and typed graph
+
+- [ ] 4.1 Record the design's decisions as `type: Decision` sections in `tg.md/decisions.md` only when their carving change is accepted (not now), each with `motivated_by::` edges as written in design.md.
+  - **Spec:** `openspec/config.yaml` rule `tasks` (record decisions).
+  - **Proof:** n/a.
+  - **Verify:** `tg check` and `tg ontology check` pass after each carving change.
+- [ ] 4.2 Add the glossary terms this change introduces (see design "New terms") to `tg.md/glossary.md` with `defines::` edges to their ADRs.
+  - **Spec:** design "New terms".
+  - **Proof:** n/a.
+  - **Verify:** `tg check` → all checks passed; `tg ontology check` → agrees.
+
+## 5. Gate
+
+- [ ] 5.1 `openspec validate product-spec --strict` passes.
+  - **Spec:** OpenSpec format.
+  - **Proof:** n/a.
+  - **Verify:** `openspec validate product-spec --strict` → `Change 'product-spec' is valid`.
+- [ ] 5.2 After the last carving change archives, delete this change.
+  - **Spec:** proposal "Why" (this change empties as milestones carve it).
+  - **Proof:** n/a.
+  - **Verify:** `grep -c '^### Requirement:' openspec/changes/product-spec/specs/*/spec.md` → all 0; folder removed.
