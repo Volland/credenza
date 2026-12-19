@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credenza: your data cabinet, spoken in TSP</title>
+<meta name="description" content="Credenza is a personal data store and agent mailbox that speaks only TSP: verifiable credentials as records, protocols and grants that decide who may write and read, post-quantum from day one, with an authorization core proven in Lean 4.">
+<meta property="og:title" content="Credenza: a TSP-native personal data store and agent mailbox">
+<meta property="og:description" content="What Credenza keeps from DIF DWN, why it is not a Solid Pod, a comparison matrix and use cases.">
+<link rel="icon" href="assets/credenza-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top">Credenza</a>
+    <ul>
+      <li><a href="#purpose">Purpose</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#dwn">DWN: what we keep</a></li>
+      <li><a href="#solid">Why not Solid</a></li>
+      <li><a href="#matrix">Matrix</a></li>
+      <li><a href="#use-cases">Use cases</a></li>
+      <li><a href="#status">Status</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <h1>Credenza</h1>
+      <p class="tagline">A personal data store and agent mailbox that speaks only TSP.</p>
+      <p class="lede">In an old Lviv apartment the <em>kredens</em> is the carved sideboard where the household keeps what matters: the good porcelain, the documents, the keys. It has glass doors for what guests may see and locked doors for what they may not. Credenza is that cabinet for your digital life. Each person gets one store that keeps their credentials and messages. Whoever you grant access sees them through the glass. Everyone else finds the doors locked.</p>
+      <div class="badges">
+        <span class="badge"><b>Transport</b> TSP only</span>
+        <span class="badge"><b>Data</b> W3C Verifiable Credentials, JSON-LD</span>
+        <span class="badge"><b>Crypto</b> X-Wing, Ed25519 + ML-DSA-65</span>
+        <span class="badge"><b>Proofs</b> Lean 4</span>
+        <span class="badge"><b>Status</b> specification (M0)</span>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="#matrix">See the comparison</a>
+        <a class="btn ghost" href="https://github.com/Volland/credenza">Read the spec on GitHub</a>
+      </div>
+    </div>
+    <img src="assets/credenza-logo.svg" alt="Credenza logo: an old Lviv kredens with stained-glass doors">
+  </div>
+</header>
+
+<main>
+
+<!-- PURPOSE -->
+<section id="purpose">
+  <div class="wrap">
+    <div class="kicker">Main purpose</div>
+    <h2>A store that belongs to a person, not to a server</h2>
+    <p class="intro">People now collect verifiable credentials (diplomas, licences, KYC results, employment proofs) and hand parts of their lives to AI agents. Both need the same thing: a place the person controls that stores what others send them, decides who may write and read, and can still prove years later who said what and under which permission. Credenza is built to be that place.</p>
+
+    <div class="grid c3">
+      <div class="card">
+        <div class="icon">🗄️</div>
+        <h3>One store per owner</h3>
+        <p>Each owner identifier (a <code>did:webvh</code> VID) gets its own bitemporal graph file and blob directory. The same Rust core runs embedded in your apps (iOS, Android, wasm32, Node, Python) and inside a thin multi-tenant relay that stays online while you are offline.</p>
+      </div>
+      <div class="card">
+        <div class="icon">✉️</div>
+        <h3>A mailbox with guarantees</h3>
+        <p>Issuers, peers and agents send you messages. Delivery is at-least-once, deduplicated by hash, FIFO per sender, with acknowledgements, request/response timeouts and leases, so several agents can share one inbox without processing a message twice.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🪪</div>
+        <h3>Credentials as records</h3>
+        <p>A message becomes an immutable record that keeps its original bytes, CID, author and proof result. Its JSON-LD is projected into a named graph you can query in valid time: <em>"which credentials were valid on 1 March?"</em></p>
+      </div>
+      <div class="card">
+        <div class="icon">📜</div>
+        <h3>Protocols, grants, policy</h3>
+        <p>Protocols declare what may be written where and by whom. Grants are verifiable credentials that can only narrow when delegated. Owner policy can only restrict. Every refusal is recorded with the stage and rule that refused it.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🤖</div>
+        <h3>Agents as parties, not owners</h3>
+        <p>An AI agent acts under its own identifier and a grant. It never holds your keys. What it receives is returned as data with provenance, never as instructions. Admin actions need human confirmation. Revoking the agent is one retraction.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🛡️</div>
+        <h3>Built to last</h3>
+        <p>Every signature is composite Ed25519 + ML-DSA-65, and every seal is X-Wing, so records stay verifiable after classical crypto falls. The authorization core is modelled and proven in Lean 4 first, and the Rust implementation is tested against that model.</p>
+      </div>
+    </div>
+
+    <div class="metaphor">
+      <div class="card glass">
+        <div class="maps">Glass doors</div>
+        <h3><code>custody: node</code></h3>
+        <p>Data the relay may read under your delegation grant, so it can validate, index and answer queries while you sleep.</p>
+      </div>
+      <div class="card lock">
+        <div class="maps">Locked doors</div>
+        <h3><code>custody: owner</code></h3>
+        <p>Data sealed end to end to you. The relay stores ciphertext and a receipt, nothing more.</p>
+      </div>
+      <div class="card key">
+        <div class="maps">The keys</div>
+        <h3>Owner keystore</h3>
+        <p>Owner keys stay in the platform keystore on your device. The relay, agents and the MCP server never hold them.</p>
+      </div>
+      <div class="card ledger">
+        <div class="maps">The household ledger</div>
+        <h3>Receipts, never forgotten</h3>
+        <p>Structure and provenance are never deleted. Content is erased by deleting blobs and crypto-shredding their keys.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how" class="alt">
+  <div class="wrap">
+    <div class="kicker">How it works</div>
+    <h2>One envelope, one admission path</h2>
+    <p class="intro">Everything between parties is a <a href="https://trustoverip.github.io/tswg-tsp-specification/">Trust Spanning Protocol</a> message between verifiable identifiers. There is no REST, gRPC or GraphQL API on the side, so no second door that skips the rules. Writes, queries, grants, receipts and sync all pass through the same checks.</p>
+
+    <div class="diagram" role="img" aria-label="Architecture: an owner device runs the embedded core with the owner file and keystore; a relay under its own node VID routes by custody and keeps a partial replica; issuers, peers and agents talk to the relay over TSP.">
+      <svg viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Segoe UI, Roboto, sans-serif">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a2a17"/></marker>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a1f2b"/></marker>
+        </defs>
+        <!-- owner device -->
+        <rect x="10" y="30" width="290" height="370" rx="14" fill="#fbf5e6" stroke="#b8892e" stroke-width="2"/>
+        <text x="26" y="56" font-size="15" font-weight="700" fill="#4a2a17">Owner device</text>
+        <rect x="30" y="78" width="250" height="48" rx="8" fill="#fff" stroke="#c9b48a"/>
+        <text x="155" y="107" font-size="13" text-anchor="middle" fill="#2b1a10">App (Swift · Kotlin · Python · Node)</text>
+        <rect x="30" y="160" width="250" height="62" rx="8" fill="#4a2a17"/>
+        <text x="155" y="187" font-size="15" text-anchor="middle" fill="#ecd08a" font-weight="700">credenza core</text>
+        <text x="155" y="207" font-size="12" text-anchor="middle" fill="#f3e3c0">Rust, embedded · canonical replica</text>
+        <rect x="30" y="262" width="150" height="80" rx="8" fill="#f3e8cc" stroke="#c9b48a"/>
+        <text x="105" y="292" font-size="13" text-anchor="middle" fill="#2b1a10" font-weight="600">owner file</text>
+        <text x="105" y="311" font-size="12" text-anchor="middle" fill="#5b4636">tiramemsu graph</text>
+        <text x="105" y="328" font-size="12" text-anchor="middle" fill="#5b4636">+ blobs</text>
+        <rect x="192" y="262" width="88" height="80" rx="8" fill="#fff" stroke="#b8892e" stroke-dasharray="4 3"/>
+        <text x="236" y="296" font-size="13" text-anchor="middle" fill="#2b1a10" font-weight="600">🔑 owner</text>
+        <text x="236" y="314" font-size="12" text-anchor="middle" fill="#5b4636">keystore</text>
+        <line x1="155" y1="126" x2="155" y2="158" stroke="#4a2a17" stroke-width="1.6" marker-end="url(#ar)"/>
+        <line x1="105" y1="222" x2="105" y2="260" stroke="#4a2a17" stroke-width="1.6"/>
+        <line x1="236" y1="260" x2="236" y2="224" stroke="#b8892e" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <text x="30" y="380" font-size="12" fill="#8a7462">owner keys never leave the device</text>
+
+        <!-- relay -->
+        <rect x="420" y="30" width="270" height="370" rx="14" fill="#fbf5e6" stroke="#7a1f2b" stroke-width="2"/>
+        <text x="436" y="56" font-size="15" font-weight="700" fill="#7a1f2b">credenza-relay (node VID)</text>
+        <rect x="440" y="78" width="230" height="48" rx="8" fill="#fff" stroke="#c9b48a"/>
+        <text x="555" y="99" font-size="13" text-anchor="middle" fill="#2b1a10" font-weight="600">custody routing</text>
+        <text x="555" y="116" font-size="11" text-anchor="middle" fill="#5b4636">Lean-proven route</text>
+        <rect x="440" y="160" width="230" height="62" rx="8" fill="#4a2a17"/>
+        <text x="555" y="187" font-size="14" text-anchor="middle" fill="#ecd08a" font-weight="700">core per owner file</text>
+        <text x="555" y="207" font-size="12" text-anchor="middle" fill="#f3e3c0">under a delegation grant</text>
+        <rect x="440" y="262" width="230" height="80" rx="8" fill="#f3e8cc" stroke="#c9b48a"/>
+        <text x="555" y="290" font-size="13" text-anchor="middle" fill="#2b1a10" font-weight="600">relay partition</text>
+        <text x="555" y="309" font-size="12" text-anchor="middle" fill="#5b4636">node-custody graphs, receipts,</text>
+        <text x="555" y="326" font-size="12" text-anchor="middle" fill="#5b4636">sealed owner mail (opaque)</text>
+        <line x1="555" y1="126" x2="555" y2="158" stroke="#4a2a17" stroke-width="1.6" marker-end="url(#ar)"/>
+        <line x1="555" y1="222" x2="555" y2="260" stroke="#4a2a17" stroke-width="1.6"/>
+
+        <!-- parties -->
+        <rect x="730" y="70" width="260" height="64" rx="10" fill="#fff" stroke="#3d6e8e" stroke-width="1.6"/>
+        <text x="860" y="97" font-size="14" text-anchor="middle" fill="#2b1a10" font-weight="600">Issuer or peer</text>
+        <text x="860" y="116" font-size="12" text-anchor="middle" fill="#5b4636">a bank, a university, a friend</text>
+        <rect x="730" y="168" width="260" height="64" rx="10" fill="#fff" stroke="#3d6e8e" stroke-width="1.6"/>
+        <text x="860" y="195" font-size="14" text-anchor="middle" fill="#2b1a10" font-weight="600">Agent / credenza-mcp</text>
+        <text x="860" y="214" font-size="12" text-anchor="middle" fill="#5b4636">own agent VID + grant</text>
+        <rect x="730" y="266" width="260" height="64" rx="10" fill="#fff" stroke="#3d6e8e" stroke-width="1.6"/>
+        <text x="860" y="293" font-size="14" text-anchor="middle" fill="#2b1a10" font-weight="600">Another person's Credenza</text>
+        <text x="860" y="312" font-size="12" text-anchor="middle" fill="#5b4636">relationship first, then writes</text>
+
+        <path d="M730,102 L672,102" stroke="#4a2a17" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+        <path d="M730,200 C700,200 705,112 674,108" stroke="#4a2a17" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+        <path d="M730,298 C695,298 712,118 674,114" stroke="#4a2a17" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+        <text x="710" y="62" font-size="12" text-anchor="middle" fill="#4a2a17" font-weight="700">TSP</text>
+
+        <!-- owner custody: relay routes sealed mail to the device -->
+        <path d="M438,102 C380,102 340,130 284,168" stroke="#7a1f2b" stroke-width="1.8" stroke-dasharray="6 4" fill="none" marker-end="url(#arw)"/>
+        <text x="360" y="84" font-size="11" text-anchor="middle" fill="#7a1f2b" font-weight="600">owner custody:</text>
+        <text x="360" y="98" font-size="11" text-anchor="middle" fill="#7a1f2b">sealed, opaque</text>
+        <!-- sync -->
+        <path d="M284,206 L436,206" stroke="#4a2a17" stroke-width="1.8" fill="none" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="360" y="232" font-size="11" text-anchor="middle" fill="#4a2a17" font-weight="600">sync: signed</text>
+        <text x="360" y="246" font-size="11" text-anchor="middle" fill="#4a2a17">change sets over TSP</text>
+      </svg>
+    </div>
+
+    <ol class="pipeline" aria-label="Admission pipeline for every incoming message">
+      <li><b>TSP envelope</b>Opened between VIDs; direct, nested or routed.</li>
+      <li><b>Relationship</b>No write from a stranger: a TSP relationship comes first.</li>
+      <li><b>Envelope policy</b>Stage 1, before decryption. Restrict-only.</li>
+      <li><b>Author binding</b>The author signs over JCS and must be the sender, or the sender holds a relay grant.</li>
+      <li><b>Decide</b>Protocol <code>$actions</code> or a grant chain. Proven in Lean.</li>
+      <li><b>Admission policy</b>Stages 2 and 3. Refusals recorded with stage and rule.</li>
+      <li><b>Record + receipt</b>Stored with an <code>admittedUnder</code> witness and put in the mailbox.</li>
+    </ol>
+    <p class="pipeline-note">The same pipeline runs inside the embedded core and on the relay. Authorization compares node time, the owner file's transaction time, and never trusts a timestamp supplied by a client.</p>
+  </div>
+</section>
+
+<!-- DWN -->
+<section id="dwn">
+  <div class="wrap">
+    <div class="kicker">Standing on DWN</div>
+    <h2>The good parts of DWN, and what Credenza changes</h2>
+    <p class="intro">The <a href="https://identity.foundation/decentralized-web-node/spec/">DIF Decentralized Web Node</a> got the hard question right: the store belongs to an identifier, and protocols decide what may be written where. Credenza keeps that model and replaces the parts around it: the transport, the grant format, the storage, the custody model and the assurance.</p>
+
+    <div class="grid c3" style="margin-bottom:28px">
+      <div class="card key"><h3>Owner is a DID</h3><p>The store belongs to an identifier with keys, not to an account on someone's server. You can move it, replicate it and prove it is yours.</p></div>
+      <div class="card key"><h3>Protocols as contracts</h3><p><code>types</code>, a nested <code>structure</code> and <code>$actions</code> per node let unrelated apps cooperate on shared data without a central schema registry. Credenza adopts this structure as is.</p></div>
+      <div class="card key"><h3>Author-signed messages</h3><p>Every write is signed by whoever wrote it, so provenance survives copying, relaying and sync. Credenza signs over JCS, independently of the transport.</p></div>
+      <div class="card key"><h3>Records, not files</h3><p>The unit is a message with a content ID, not a mutable document. History and deduplication come almost for free.</p></div>
+      <div class="card key"><h3>Grants for apps</h3><p>Third parties get scoped permissions instead of passwords or your keys.</p></div>
+      <div class="card key"><h3>Many nodes, one owner</h3><p>Data can live on a device and on an always-online node, synced on the owner's terms.</p></div>
+    </div>
+
+    <div class="table-wrap"><table class="kc">
+      <thead><tr><th>Area</th><th>DWN</th><th>Credenza</th></tr></thead>
+      <tbody>
+        <tr><td>Transport</td><td>JSON-RPC messages, in practice over HTTP</td><td>TSP only. No second API, so every request passes the same relationship, envelope and authorization checks.<span class="why">ADR 0020: a REST path next to TSP would be a trust path the proofs do not cover.</span></td></tr>
+        <tr><td>Grants</td><td>Permission grant records inside the node</td><td><code>CredenzaGrant</code> verifiable credentials. Each delegation link can only narrow its parent, with a depth limit. Revocation cascades to sub-grants in one transaction.<span class="why">ADR 0006: a grant can be presented to third parties and verified with standard VC tooling.</span></td></tr>
+        <tr><td>Storage and time</td><td>Latest state of each record</td><td>A bitemporal graph per owner that never forgets: valid time from content, transaction time from the node. Grantee views are clipped to when the grant started.<span class="why">ADR 0002, 0004: "what did we know, and when?" is a query, not an archaeology project.</span></td></tr>
+        <tr><td>Data model</td><td>JSON with schema URIs</td><td>Records keep their original bytes, and their JSON-LD is expanded with pinned contexts into a named graph. SHACL shapes and named Datalog predicates extend protocols.<span class="why">ADR 0004, 0005: contexts are never fetched at runtime, which removes the SSRF and poisoning risks.</span></td></tr>
+        <tr><td>Who reads what</td><td>Optional encryption keyed by protocol path</td><td>Each protocol declares <code>custody: node | owner</code>. The relay works under its own node VID and a delegation grant and never holds owner keys.<span class="why">ADR 0003: owner data is opaque to the relay, and the relay still serves shared data while you are offline.</span></td></tr>
+        <tr><td>Inbox</td><td>Writes land in the target node</td><td>A real mailbox: cursor, pull and subscribe, at-least-once delivery with hash dedup, per-sender FIFO, acks, leases and request/response timeouts.<span class="why">ADR 0012: agents come and go, so delivery needs explicit guarantees.</span></td></tr>
+        <tr><td>Crypto</td><td>Classical signatures</td><td>Composite Ed25519 + ML-DSA-65 on every signature, X-Wing on every seal. Inbound classical proofs are accepted and tagged by strength.<span class="why">ADR 0016: a store that never forgets needs signatures that outlive classical crypto.</span></td></tr>
+        <tr><td>Assurance</td><td>Prose spec and a reference implementation</td><td>Admission, attenuation, revocation, policy, custody routing, grantee views, relationships, mailbox, queries and sync are specified in Lean 4 first. Rust is differential-tested against the model.<span class="why">ADR 0017: these decide who sees what, so a bug here is a leak.</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="pipeline-note">DWN protocols move to Credenza through a converter tool, not wire compatibility (planned after v1).</p>
+  </div>
+</section>
+
+<!-- SOLID -->
+<section id="solid" class="alt">
+  <div class="wrap">
+    <div class="kicker">Why not a Solid Pod</div>
+    <h2>A pod is a web server you trust. Credenza is a cabinet you hold the keys to.</h2>
+    <p class="intro"><a href="https://solidproject.org/">Solid</a> did a lot to make "your data, your place" real, and it uses linked data, which Credenza uses too. But a pod is a set of documents behind HTTP, guarded by a server that sees everything. Credentials and agent mail need signed provenance, rules about what may be written, delivery guarantees and keys that never leave the owner. That leads to a different design, not a Solid extension.</p>
+
+    <div class="reasons">
+      <div class="card">
+        <h3>The host sees everything</h3>
+        <p>A pod provider stores your resources in plaintext and enforces access control on your behalf. You trust the operator completely. In Credenza, <code>custody: owner</code> data is sealed end to end to keys on your device, and the relay only ever holds ciphertext and receipts.</p>
+      </div>
+      <div class="card">
+        <h3>Documents, not signed messages</h3>
+        <p>A Solid resource is a mutable document. Once written, it does not say who wrote which triple or under which permission. A Credenza record keeps its original signed bytes, its author and an <code>admittedUnder</code> witness, so a credential can be re-verified years later.</p>
+      </div>
+      <div class="card">
+        <h3>Who may write, but not what</h3>
+        <p>WAC and ACP decide who may append to a container. They do not decide what shape the data must have or where in a structure it may go. DWN-style protocols with <code>$actions</code>, SHACL shapes and commit-time constraints do.</p>
+      </div>
+      <div class="card">
+        <h3>No mailbox semantics</h3>
+        <p>A Linked Data Notifications inbox accepts a POST, and that is all it promises. Agents need cursors, acknowledgements, dedup, ordering per sender, leases for competing consumers and timeouts for requests that get no reply.</p>
+      </div>
+      <div class="card">
+        <h3>Delegation that only narrows</h3>
+        <p>Solid authorizes an app through an OIDC client acting as you. There is no standard chain in which an agent hands a smaller slice of its access to a sub-agent and every link is checked. Credenza grants are VCs with attenuation-only chains, depth limits and cascading revocation.</p>
+      </div>
+      <div class="card">
+        <h3>Identity tied to a provider</h3>
+        <p>WebID plus Solid-OIDC ties login to an identity provider and an HTTP domain. Credenza uses DIDs: <code>did:webvh</code> keeps a verifiable, hash-chained key history, so a signature can be checked against the key that was valid at the time.</p>
+      </div>
+      <div class="card">
+        <h3>No time, no honest forgetting</h3>
+        <p>A pod shows the current state of each resource. Credenza is bitemporal: it can say which credentials were valid on 1 March and what the store knew then. Erasure deletes blobs and shreds keys while the structure stays auditable.</p>
+      </div>
+      <div class="card">
+        <h3>Server-first, not device-first</h3>
+        <p>A pod lives on a server. The Credenza core is a library that runs offline in your apps, on mobile and in the browser. The relay is a partial replica that syncs signed change sets, and the owner wins conflicts.</p>
+      </div>
+    </div>
+
+    <div class="fair">
+      <h3>When Solid is the better choice</h3>
+      <ul>
+        <li>You want to <strong>publish linked data on the open web</strong> and have it read with a plain HTTP GET.</li>
+        <li>You need a <strong>mature ecosystem today</strong>: several server implementations, apps and the W3C Linked Web Storage work. Credenza is a specification.</li>
+        <li>You are happy to <strong>trust your pod provider</strong> with plaintext in exchange for familiar tooling such as curl, REST clients and file browsers.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- MATRIX -->
+<section id="matrix">
+  <div class="wrap">
+    <div class="kicker">Comparison matrix</div>
+    <h2>Solid Pod, DIF DWN and Credenza, side by side</h2>
+    <p class="intro">A short comparison of the designs as they are specified. The dots show how well each design covers the concern for a store that holds credentials and serves agents. They describe fit for that job, not quality in general.</p>
+    <div class="legend">
+      <span><i class="dot g"></i>built in</span>
+      <span><i class="dot p"></i>partial or optional</span>
+      <span><i class="dot n"></i>missing or out of scope</span>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr><th scope="col">Concern</th><th scope="col">Solid Pod</th><th scope="col">DIF DWN</th><th scope="col" class="us">Credenza</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th colspan="4">Identity and transport</th></tr>
+          <tr><th scope="row">Identity</th>
+            <td><i class="dot p"></i>WebID (HTTP URI), login through Solid-OIDC with an identity provider</td>
+            <td><i class="dot g"></i>DIDs</td>
+            <td class="us"><i class="dot g"></i>DIDs per role: <code>did:webvh</code> owners, <code>did:web</code>/<code>webvh</code> relays, <code>did:peer:2</code> agents; key history resolved bitemporally</td></tr>
+          <tr><th scope="row">Transport / API</th>
+            <td><i class="dot p"></i>HTTP REST (LDP: GET, PUT, POST, PATCH)</td>
+            <td><i class="dot p"></i>JSON-RPC messages, usually over HTTP</td>
+            <td class="us"><i class="dot g"></i>TSP envelopes only (direct, nested, routed); no second API</td></tr>
+          <tr><th scope="row">First contact</th>
+            <td><i class="dot n"></i>Anyone with append rights on the inbox</td>
+            <td><i class="dot p"></i>Whatever a protocol's <code>$actions</code> allow</td>
+            <td class="us"><i class="dot g"></i>TSP relationship required before any write; acceptance decided by policy</td></tr>
+
+          <tr class="group"><th colspan="4">Data</th></tr>
+          <tr><th scope="row">Unit of data</th>
+            <td><i class="dot p"></i>Mutable resource (document) in a container</td>
+            <td><i class="dot g"></i>Signed record message with a CID</td>
+            <td class="us"><i class="dot g"></i>Immutable author-signed record + projected named graph</td></tr>
+          <tr><th scope="row">Data model</th>
+            <td><i class="dot g"></i>RDF (Turtle, JSON-LD) and arbitrary files</td>
+            <td><i class="dot p"></i>JSON + blobs, schema URIs</td>
+            <td class="us"><i class="dot g"></i>JSON-LD expanded with pinned contexts into RDF quads, + blobs</td></tr>
+          <tr><th scope="row">Write rules</th>
+            <td><i class="dot n"></i>None at protocol level; shape checks are left to apps</td>
+            <td><i class="dot g"></i>Protocols: <code>types</code>, <code>structure</code>, <code>$actions</code></td>
+            <td class="us"><i class="dot g"></i>DWN-style protocols + SHACL + named Datalog predicates, enforced at commit</td></tr>
+          <tr><th scope="row">Verifiable Credentials</th>
+            <td><i class="dot n"></i>Stored as plain files</td>
+            <td><i class="dot p"></i>Stored as records</td>
+            <td class="us"><i class="dot g"></i>Proof verified once at ingest, result kept with proof strength; re-verifiable from original bytes</td></tr>
+          <tr><th scope="row">History and time</th>
+            <td><i class="dot n"></i>Current state; versioning only in some servers</td>
+            <td><i class="dot p"></i>Initial and latest write of a record</td>
+            <td class="us"><i class="dot g"></i>Bitemporal: valid time and transaction time; "as of" queries</td></tr>
+          <tr><th scope="row">Deletion</th>
+            <td><i class="dot p"></i>Delete the resource; no audit trail</td>
+            <td><i class="dot p"></i>Delete with tombstone</td>
+            <td class="us"><i class="dot g"></i>Structure never forgotten; content erased by blob deletion and crypto-shredding (GDPR Art. 17)</td></tr>
+
+          <tr class="group"><th colspan="4">Access</th></tr>
+          <tr><th scope="row">Access control</th>
+            <td><i class="dot p"></i>WAC or ACP rules per resource and container</td>
+            <td><i class="dot g"></i>Protocol <code>$actions</code> + permission grants</td>
+            <td class="us"><i class="dot g"></i><code>$actions</code> + grant VCs + restrict-only owner policy at three stages; every refusal recorded</td></tr>
+          <tr><th scope="row">Delegation</th>
+            <td><i class="dot n"></i>App acts as the user through an OIDC client; no chains</td>
+            <td><i class="dot p"></i>Grants, including delegated grants for apps</td>
+            <td class="us"><i class="dot g"></i>Attenuation-only chains with depth limits, checked when the grant is written</td></tr>
+          <tr><th scope="row">Revocation</th>
+            <td><i class="dot p"></i>Edit the ACL</td>
+            <td><i class="dot p"></i>Revoke the grant record</td>
+            <td class="us"><i class="dot g"></i>Retract the grant; sub-grants fall in the same transaction; past writes kept and flagged</td></tr>
+          <tr><th scope="row">Provenance</th>
+            <td><i class="dot n"></i>Server-side metadata, resources unsigned</td>
+            <td><i class="dot g"></i>Each message signed by its author</td>
+            <td class="us"><i class="dot g"></i>Author signature over JCS + <code>admittedUnder</code> witness on every record</td></tr>
+          <tr><th scope="row">What the host can read</th>
+            <td><i class="dot n"></i>Everything, in plaintext</td>
+            <td><i class="dot p"></i>Plaintext unless a protocol opts into encryption</td>
+            <td class="us"><i class="dot g"></i>Declared per protocol: <code>node</code> (relay reads under delegation) or <code>owner</code> (sealed end to end)</td></tr>
+
+          <tr class="group"><th colspan="4">Messaging, query and sync</th></tr>
+          <tr><th scope="row">Inbox / mailbox</th>
+            <td><i class="dot p"></i>LDN inbox: POST a notification</td>
+            <td><i class="dot p"></i>Writes land in the target node; no delivery semantics</td>
+            <td class="us"><i class="dot g"></i>Cursor, pull and subscribe, at-least-once + dedup, per-sender FIFO, acks, leases, timeouts</td></tr>
+          <tr><th scope="row">Query</th>
+            <td><i class="dot p"></i>HTTP GET; SPARQL in some servers</td>
+            <td><i class="dot p"></i>Filters over record metadata</td>
+            <td class="us"><i class="dot g"></i>Records API + protocol-declared named queries over the grantee view; nothing leaks through counts, order or errors</td></tr>
+          <tr><th scope="row">Where it runs</th>
+            <td><i class="dot p"></i>Server</td>
+            <td><i class="dot g"></i>Server, browser and Node</td>
+            <td class="us"><i class="dot g"></i>Embedded core (iOS, Android, wasm32, Node, Python) + thin multi-tenant relay</td></tr>
+          <tr><th scope="row">Sync</th>
+            <td><i class="dot n"></i>Not specified</td>
+            <td><i class="dot g"></i>Owner-driven sync between nodes</td>
+            <td class="us"><i class="dot g"></i>Owner core is canonical; relay is a partial replica fed signed, filtered change sets over TSP</td></tr>
+
+          <tr class="group"><th colspan="4">Agents and assurance</th></tr>
+          <tr><th scope="row">AI agents</th>
+            <td><i class="dot n"></i>Apps act with the user's identity</td>
+            <td><i class="dot p"></i>Apps get grants; nothing agent-specific</td>
+            <td class="us"><i class="dot g"></i>Agent VIDs + grants via <code>credenza-mcp</code>; content returned with provenance; admin needs human confirmation</td></tr>
+          <tr><th scope="row">Post-quantum</th>
+            <td><i class="dot n"></i>Depends on TLS</td>
+            <td><i class="dot n"></i>Classical signatures</td>
+            <td class="us"><i class="dot g"></i>Composite Ed25519 + ML-DSA-65 signatures, X-Wing seals</td></tr>
+          <tr><th scope="row">Formal verification</th>
+            <td><i class="dot n"></i>None</td>
+            <td><i class="dot n"></i>None</td>
+            <td class="us"><i class="dot g"></i>Critical path proven in Lean 4; Rust differential-tested against the model</td></tr>
+          <tr><th scope="row">Maturity</th>
+            <td><i class="dot g"></i>Several servers, apps and a W3C working group</td>
+            <td><i class="dot p"></i>DIF draft spec and a reference implementation</td>
+            <td class="us"><i class="dot n"></i>Specification stage (M0); no runnable code yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section id="use-cases" class="alt">
+  <div class="wrap">
+    <div class="kicker">Use cases</div>
+    <h2>What the new design makes possible</h2>
+    <p class="intro">Each case depends on something a pod or a plain DWN does not give you out of the box. The "How" line names the Credenza part that makes it work.</p>
+
+    <div class="grid c2 uc">
+      <div class="card">
+        <span class="tag">Credentials</span><span class="tag">Time</span>
+        <h3>A wallet that remembers when</h3>
+        <p>Diplomas, driving licences, KYC results and employment proofs arrive from issuers and stay re-verifiable. A border officer, a lender or an auditor can ask which of your credentials were valid on a given date, and what you had been told by then.</p>
+        <p class="how"><b>How:</b> records keep their original bytes and proof result; the bitemporal graph answers "as of" queries in valid time and transaction time.</p>
+      </div>
+      <div class="card">
+        <span class="tag">AI agents</span><span class="tag">Delegation</span>
+        <h3>A planner agent with a 7-day leash</h3>
+        <p>You let an assistant read <code>calendar/*</code> for a week and allow it to hand a smaller slice to one sub-agent. It never sees your keys, and a malicious calendar invite cannot order it to issue grants. When the week ends, or when you revoke it, the whole sub-tree loses access.</p>
+        <p class="how"><b>How:</b> agent VID + <code>CredenzaGrant</code> with <code>mayDelegate: 1</code>; content returned with provenance; admin tools only behind <code>--allow-admin</code> and human confirmation.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Messaging</span><span class="tag">Agents</span>
+        <h3>A shared inbox for many agents</h3>
+        <p>A household or a small business runs several agents (bookkeeping, scheduling, support) against one mailbox. Each message is claimed by one agent, acknowledged once and timed out if nobody answers. Serverless agents can stop and restart from a cursor.</p>
+        <p class="how"><b>How:</b> mailbox sequence, at-least-once delivery with hash dedup, per-sender FIFO, leases in the volatile table, request/response TTLs.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Health</span><span class="tag">Privacy</span>
+        <h3>Medical records the host cannot read</h3>
+        <p>A clinic sends lab results straight to the patient. The relay stores them sealed. The patient's phone decrypts and indexes them, then grants a specialist read access from today onward, without exposing earlier history.</p>
+        <p class="how"><b>How:</b> <code>custody: owner</code> protocol, TSP nested mode to the owner core, grantee views clipped to the grant's start unless <code>history: true</code>.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Business</span><span class="tag">Inbound</span>
+        <h3>Spam-free issuer drop-box</h3>
+        <p>Your bank, insurer or employer delivers statements and attestations straight into your store. Strangers cannot write until a relationship is accepted, and your policy can demand post-quantum proofs or refuse a sender, with a recorded reason.</p>
+        <p class="how"><b>How:</b> relationship gating, restrict-only policy at envelope, admission and post-admission stages, receipts with stage and rule.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Compliance</span><span class="tag">Audit</span>
+        <h3>Erase content, keep the audit trail</h3>
+        <p>A user invokes the right to erasure. The payload is gone for good, but the record that something arrived, from whom, under which grant and when it was erased stays, so the operator can still prove what it did.</p>
+        <p class="how"><b>How:</b> blob deletion and crypto-shredding of per-subject keys; receipts in a graph that never forgets.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Long-term</span><span class="tag">Post-quantum</span>
+        <h3>Archives that outlive classical crypto</h3>
+        <p>Property titles, notarised agreements and pension records have to stay verifiable for decades. Sealed data captured today must not open once quantum attacks become practical.</p>
+        <p class="how"><b>How:</b> composite Ed25519 + ML-DSA-65 signatures (both halves must verify), X-Wing seals, proof strength tagged on every record.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Mobile</span><span class="tag">Offline-first</span>
+        <h3>An app that works on the plane</h3>
+        <p>A mobile or browser app embeds the core, works fully offline and syncs with the relay when it reconnects. The relay keeps serving public and shared data, and keeps collecting mail, while the phone is off.</p>
+        <p class="how"><b>How:</b> one core for iOS, Android, wasm32, Node and Python; partial replication with owner precedence on conflicts; content-free push wake tokens only.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATUS -->
+<section id="status">
+  <div class="wrap">
+    <div class="kicker">Status and roadmap</div>
+    <h2>Specification first, proofs on the critical path</h2>
+    <p class="intro">Credenza is in M0. The repository holds 21 architecture decision records, the behavioural spec of v1 (13 capabilities, 175 requirements, 470 scenarios) and the plan. There is no runnable code yet, so review is the most useful contribution.</p>
+    <div class="roadmap">
+      <div class="card now"><span class="now-tag">Now</span><h3>M0</h3><p>Toolchain, the Lean model of the authorization core, hybrid crypto, pinned JSON-LD, the tiramemsu contract, language bindings.</p></div>
+      <div class="card"><h3>M1</h3><p>Embedded core, no network: storage and ingest, protocols, grants, policy, records API.</p></div>
+      <div class="card"><h3>M2</h3><p>TSP and identity, the relay host, relationships, the mailbox.</p></div>
+      <div class="card"><h3>M3</h3><p>Owner and relay sync, named queries, <code>credenza-mcp</code> for agents.</p></div>
+    </div>
+    <p class="pipeline-note">Planned after v1: SD-JWT, JOSE/COSE, BBS, raw queries, push forwarding, multiple relays, grant status lists, A2A cards, the DWN converter.</p>
+    <div class="cta" style="margin-top:22px">
+      <a class="btn primary" href="https://github.com/Volland/credenza">Repository</a>
+      <a class="btn ghost" href="https://github.com/Volland/credenza/tree/main/docs/adr">Decision records</a>
+      <a class="btn ghost" href="https://github.com/Volland/credenza/tree/main/openspec/changes/product-spec">v1 product spec</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><strong>Credenza</strong>: Leopolis MMXXVI. Built on <a href="https://trustoverip.github.io/tswg-tsp-specification/">TSP</a>, <a href="https://www.w3.org/TR/vc-data-model-2.0/">W3C VC 2.0</a>, <a href="https://identity.foundation/didwebvh/">did:webvh</a> and ideas from the <a href="https://identity.foundation/decentralized-web-node/spec/">DIF DWN</a>.</div>
+    <div>The comparison reflects the published specifications of Solid and DWN; corrections are welcome as <a href="https://github.com/Volland/credenza/issues">issues</a>.</div>
+  </div>
+</footer>
+
+</body>
+</html>

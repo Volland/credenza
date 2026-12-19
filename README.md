@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://volland.github.io/credenza/"><b>Website: what Credenza is, what it keeps from DWN, why it is not a Solid Pod</b></a>
+</p>
+
+<p align="center">
   <img alt="status" src="https://img.shields.io/badge/status-specification%20(M0)-b8892e">
   <img alt="transport" src="https://img.shields.io/badge/transport-TSP%20only-7a1f2b">
   <img alt="crypto" src="https://img.shields.io/badge/crypto-X--Wing%20%2B%20Ed25519%2FML--DSA--65-4a2a17">
