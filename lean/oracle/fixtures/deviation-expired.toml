@@ -1,0 +1,4 @@
+[[deviation]]
+case = "authorization-model/Relationship required before admission/Owner needs no relationship"
+reason = "seeded fixture: an expired deviation"
+expires = 2000-01-01

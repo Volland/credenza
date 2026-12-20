@@ -1,0 +1,1151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Volland/credenza/lean/oracle/schema.json",
+  "title": "Credenza differential-oracle case or result line",
+  "description": "One JSON line of an oracle case file or result file (m0-authz-model design D5). Enumerations without data are strings; other inductives carry their constructor name in `t`; structures use the Lean field names; absent options are null.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Case"
+    },
+    {
+      "$ref": "#/$defs/Result"
+    }
+  ],
+  "$defs": {
+    "Action": {
+      "enum": [
+        "create",
+        "read",
+        "update",
+        "delete",
+        "query",
+        "subscribe",
+        "process"
+      ]
+    },
+    "Custody": {
+      "enum": [
+        "node",
+        "owner"
+      ]
+    },
+    "Subject": {
+      "enum": [
+        "sender",
+        "author"
+      ]
+    },
+    "GrantKind": {
+      "enum": [
+        "delegation",
+        "relay"
+      ]
+    },
+    "Stage": {
+      "enum": [
+        "envelope",
+        "admission",
+        "post"
+      ]
+    },
+    "Host": {
+      "enum": [
+        "relay",
+        "core"
+      ]
+    },
+    "Who": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "anyone"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "author"
+            },
+            "anc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "anc"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "recipient"
+            },
+            "anc": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "anc"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "role"
+            },
+            "path": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "path"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Cond": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "always"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "senderIn"
+            },
+            "vs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "vs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "protocolIs"
+            },
+            "h": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "h"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "actionIs"
+            },
+            "a": {
+              "$ref": "#/$defs/Action"
+            }
+          },
+          "required": [
+            "t",
+            "a"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "fact"
+            },
+            "pred": {
+              "type": "string"
+            },
+            "who": {
+              "$ref": "#/$defs/Subject"
+            }
+          },
+          "required": [
+            "t",
+            "pred",
+            "who"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "not"
+            },
+            "c": {
+              "$ref": "#/$defs/Cond"
+            }
+          },
+          "required": [
+            "t",
+            "c"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "and"
+            },
+            "a": {
+              "$ref": "#/$defs/Cond"
+            },
+            "b": {
+              "$ref": "#/$defs/Cond"
+            }
+          },
+          "required": [
+            "t",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "or"
+            },
+            "a": {
+              "$ref": "#/$defs/Cond"
+            },
+            "b": {
+              "$ref": "#/$defs/Cond"
+            }
+          },
+          "required": [
+            "t",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Filter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "any"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "authorIn"
+            },
+            "vs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "vs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "recipientIn"
+            },
+            "vs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "vs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "pathUnder"
+            },
+            "p": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "p"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "not"
+            },
+            "f": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "t",
+            "f"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "and"
+            },
+            "a": {
+              "$ref": "#/$defs/Filter"
+            },
+            "b": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "t",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "or"
+            },
+            "a": {
+              "$ref": "#/$defs/Filter"
+            },
+            "b": {
+              "$ref": "#/$defs/Filter"
+            }
+          },
+          "required": [
+            "t",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Witness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "owner"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "protocolAction"
+            },
+            "path": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ix": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "t",
+            "path",
+            "ix"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "grantChain"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "ids"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Decision": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "admit"
+            },
+            "w": {
+              "$ref": "#/$defs/Witness"
+            }
+          },
+          "required": [
+            "t",
+            "w"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "refuse"
+            },
+            "stage": {
+              "$ref": "#/$defs/Stage"
+            },
+            "rule": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "stage",
+            "rule"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "receiptOnly"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "projected"
+            },
+            "w": {
+              "$ref": "#/$defs/Witness"
+            }
+          },
+          "required": [
+            "t",
+            "w"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "refused"
+            },
+            "stage": {
+              "$ref": "#/$defs/Stage"
+            },
+            "rule": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "stage",
+            "rule"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ActionRule": {
+      "type": "object",
+      "properties": {
+        "who": {
+          "$ref": "#/$defs/Who"
+        },
+        "can": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          }
+        }
+      },
+      "required": [
+        "who",
+        "can"
+      ],
+      "additionalProperties": false
+    },
+    "TypeRule": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "custody": {
+          "$ref": "#/$defs/Custody"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActionRule"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "custody",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
+    "Protocol": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypeRule"
+          }
+        }
+      },
+      "required": [
+        "hash",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "Window": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "additionalProperties": false
+    },
+    "Scope": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          }
+        },
+        "window": {
+          "$ref": "#/$defs/Window"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "history": {
+          "type": "boolean"
+        },
+        "condition": {
+          "$ref": "#/$defs/Cond"
+        },
+        "filter": {
+          "$ref": "#/$defs/Filter"
+        }
+      },
+      "required": [
+        "protocol",
+        "path",
+        "actions",
+        "window",
+        "depth",
+        "history",
+        "condition",
+        "filter"
+      ],
+      "additionalProperties": false
+    },
+    "Grant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/GrantKind"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "grantee": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proofOk": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "issuer",
+        "grantee",
+        "scope",
+        "proofOk"
+      ],
+      "additionalProperties": false
+    },
+    "Record": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "author": {
+          "type": "string"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "addedAt": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "protocol",
+        "path",
+        "author",
+        "addedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "sender": {
+          "type": "string"
+        },
+        "sealedTo": {
+          "$ref": "#/$defs/Custody"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "authorSigOk": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "author",
+        "sender",
+        "sealedTo",
+        "protocol",
+        "path",
+        "action",
+        "at",
+        "authorSigOk"
+      ],
+      "additionalProperties": false
+    },
+    "Rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "stage": {
+          "$ref": "#/$defs/Stage"
+        },
+        "deny": {
+          "$ref": "#/$defs/Cond"
+        }
+      },
+      "required": [
+        "id",
+        "stage",
+        "deny"
+      ],
+      "additionalProperties": false
+    },
+    "State": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Protocol"
+          }
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Grant"
+          }
+        },
+        "revoked": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Record"
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "owner",
+        "protocols",
+        "grants",
+        "revoked",
+        "records",
+        "relationships",
+        "facts",
+        "maxDepth"
+      ],
+      "additionalProperties": false
+    },
+    "Case": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "const": "error"
+            },
+            "kind": {
+              "const": "decide"
+            },
+            "state": {
+              "$ref": "#/$defs/State"
+            },
+            "policy": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Rule"
+              }
+            },
+            "message": {
+              "$ref": "#/$defs/Message"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "state",
+            "policy",
+            "message"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "const": "error"
+            },
+            "kind": {
+              "const": "route"
+            },
+            "host": {
+              "$ref": "#/$defs/Host"
+            },
+            "state": {
+              "$ref": "#/$defs/State"
+            },
+            "policy": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Rule"
+              }
+            },
+            "message": {
+              "$ref": "#/$defs/Message"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "host",
+            "state",
+            "policy",
+            "message"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "const": "error"
+            },
+            "kind": {
+              "const": "visible"
+            },
+            "state": {
+              "$ref": "#/$defs/State"
+            },
+            "grant": {
+              "$ref": "#/$defs/Grant"
+            },
+            "record": {
+              "$ref": "#/$defs/Record"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "state",
+            "grant",
+            "record",
+            "at"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Result": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "$ref": "#/$defs/Decision"
+                    },
+                    "wf": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "decision",
+                    "wf"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "$ref": "#/$defs/Outcome"
+                    }
+                  },
+                  "required": [
+                    "outcome"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "visible": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "visible"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {},
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

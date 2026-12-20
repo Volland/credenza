@@ -4,7 +4,7 @@ open Lake DSL
 /-
 Credenza: Lean model and proofs of the authorization critical path (adr:0017).
 
-Pins (openspec/changes/m0-toolchain, task 1.1), shared with ../lean-tiramemsu
+Pins (openspec/specs/build-toolchain, Pinned toolchains), shared with ../lean-tiramemsu
 (commit 9b2adfbf5229802398b21bbb8aaca37b680ba9a6):
 - toolchain: leanprover/lean4:v4.34.0
 - Mathlib:   commit 5ed2965256430c3649e86755f9576b54eca72435 (proofs only)
@@ -40,3 +40,19 @@ lean_exe «policy-check» where
 lean_lib PolicyFixtures where
   srcDir := "tools/Policy/Fixtures"
   globs := #[.submodules `Fixture]
+
+/-- Oracle shell (`tools/Oracle`): case format, JSON codec and recorded scenarios. Calls only the
+verified definitions of `Credenza`. -/
+lean_lib Oracle where
+  srcDir := "tools"
+  globs := #[.one `Oracle.Case, .one `Oracle.Scenarios, .one `Oracle.Json]
+
+/-- The Lean side of the differential oracle. -/
+@[default_target]
+lean_exe «cz-oracle» where
+  srcDir := "tools"
+  root := `Oracle.Main
+
+/-- Model unit tests: one `#guard` per authorization-model scenario. Not a verified module. -/
+lean_lib CredenzaTests where
+  globs := #[.submodules `CredenzaTests]

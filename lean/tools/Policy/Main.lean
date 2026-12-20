@@ -40,14 +40,14 @@ def repoConfig : IO Config := do
     libRoots := #[`Credenza, `CredenzaProofs]
     proofRoots := #[`CredenzaProofs]
     verified := ← readList "policy/verified-modules.txt"
-    -- The oracle executable (m0-authz-model) becomes the runtime root.
-    runtimeRoots := #[]
+    -- The oracle executable is the runtime: its import closure is checked.
+    runtimeRoots := #[`Oracle.Main]
     runtimeAllowed := #[`Init, `Std, `Credenza, `Oracle]
     toolchainImports := ← readList "policy/toolchain-imports.txt" }
 
 def checkRepo (change : Option String) (strictChange : Bool) : IO UInt32 := do
   let cfg ← repoConfig
-  let env ← importEnv #[`Credenza, `CredenzaProofs]
+  let env ← importEnv #[`Credenza, `CredenzaProofs, `Oracle.Main]
   let files := (← leanFiles "src" .anonymous) ++ (← leanFiles "CredenzaProofs" `CredenzaProofs)
     ++ #[(`CredenzaProofs, ("CredenzaProofs.lean" : System.FilePath))]
   let mut vs := envRules env cfg ++ runtimeImports env cfg

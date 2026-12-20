@@ -110,7 +110,7 @@ inductive Outcome | receiptOnly | projected (w : Witness) | refused (stage : Sta
 **Chain validity** (`ChainValid s m c`), with resolution following `parent` links with fuel `maxDepth + 1`:
 - every link has kind `delegation` and `proofOk = true`
 - the root issuer is the owner; each child's issuer is its parent's grantee
-- each child's scope is `within` its parent's: same protocol, path extends, actions ⊆, window inside, depth strictly smaller, `conjuncts parent.condition ⊆ conjuncts child.condition`, same for filters
+- each child's scope is `within` its parent's: same protocol, path extends, actions ⊆, window inside, depth strictly smaller, `history` only if the parent's is set, `conjuncts parent.condition ⊆ conjuncts child.condition`, same for filters
 - no link is revoked at or before `m.at`: `¬ ∃ (gid, tr) ∈ s.revoked, gid = link.id ∧ tr ≤ m.at`
 - `m.at` lies in every link's window
 - every link's condition holds for `ctxOf m` and every link's filter matches `viewOf m`
@@ -170,9 +170,10 @@ theorem relay_grant_no_authority : decide s p m = .admit (.grantChain c) →
   ∀ gid ∈ c, ∃ g ∈ s.grants, g.id = gid ∧ g.kind = .delegation
 -- Grant chains attenuate
 theorem within_trans : Scope.within a b → Scope.within b c → Scope.within a c
-theorem chain_within_root : ChainValid s m c → ∀ g ∈ c, Scope.within g.scope (root c).scope
-theorem chain_root_owner : ChainValid s m c → (root c).issuer = s.owner
-theorem chain_links_issuer : ChainValid s m c → ∀ (g, g') ∈ parentPairs c, g.issuer = g'.grantee
+-- (chains are leaf first; `within` is strict in depth, so the root is compared with every other link)
+theorem chain_within_root : ChainValid s m c → ∀ r, c.getLast? = some r → ∀ g ∈ c.dropLast, Scope.within g.scope r.scope
+theorem chain_root_owner : ChainValid s m c → ∃ r, c.getLast? = some r ∧ r.issuer = s.owner
+theorem chain_links_issuer : ChainValid s m c → ∀ pr ∈ parentPairs c, pr.1.issuer = pr.2.grantee
 theorem cond_within_sound : condWithin a b → evalCond s x a → evalCond s x b
 theorem filter_within_sound : filterWithin a b → matches v a → matches v b
 -- Grant conditions and filters restrict

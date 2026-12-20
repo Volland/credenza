@@ -190,7 +190,7 @@ Every `admit` SHALL carry the first applicable witness in the order `owner` (the
 - **THEN** Rust and the Lean model agree on every decision including the witness
 
 ### Requirement: Grant chains attenuate
-A grant chain SHALL be valid only if every link has kind `delegation` and a verified proof, its root issuer is the owner, each link's issuer is its parent's grantee, and each link's scope is within its parent's: same protocol, path extending the parent's, actions a subset, window inside, a strictly smaller delegation depth, and condition and filter each containing every conjunct of the parent's.
+A grant chain SHALL be valid only if every link has kind `delegation` and a verified proof, its root issuer is the owner, each link's issuer is its parent's grantee, and each link's scope is within its parent's: same protocol, path extending the parent's, actions a subset, window inside, a strictly smaller delegation depth, `history` only if the parent has it, and condition and filter each containing every conjunct of the parent's.
 
 #### Scenario: Widened child scope
 - **WHEN** a child grant adds action `delete` that its parent lacks
@@ -207,6 +207,10 @@ A grant chain SHALL be valid only if every link has kind `delegation` and a veri
 #### Scenario: Broken issuer link
 - **WHEN** a child grant's issuer is not its parent's grantee
 - **THEN** the chain is invalid
+
+#### Scenario: History widened by a child
+- **WHEN** a child grant has `history = true` and its parent has `history = false`
+- **THEN** the chain is invalid and no record is visible through the child grant
 
 #### Scenario: Machine-checked attenuation
 - **WHEN** the proofs library builds
@@ -357,7 +361,7 @@ Every refusal SHALL carry stage `envelope` or `admission`, never `post`, and the
 - **THEN** the record is not visible
 
 #### Scenario: History grant
-- **WHEN** the same grant has `history = true`
+- **WHEN** the same grant and its parent both have `history = true`
 - **THEN** the record is visible
 
 #### Scenario: Revoked parent

@@ -7,3 +7,8 @@
 # crate = "cz-crypto"
 # function = "decode_composite_signature"
 # target = "composite_signature"
+
+[[parser]]
+crate = "cz-model"
+function = "decode_case"
+target = "decode_case"

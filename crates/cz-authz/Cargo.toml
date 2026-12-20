@@ -13,6 +13,12 @@ workspace = true
 
 [features]
 default = []
+# Seeded bug for the differential harness's own test (task 7.3): the grant-chain witness is tried
+# before protocol action rules. Never enabled outside that test.
+seed-bug = []
+
+[dependencies]
+cz-model.workspace = true
 
 [dev-dependencies]
 wasm-bindgen-test.workspace = true

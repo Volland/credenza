@@ -14,6 +14,7 @@ Source: ToIP Trust Spanning Protocol specification.
 - constrains:: [[adr:0003]] {strength: must}
 - constrains:: [[adr:0009]] {strength: must, note: "relationship handshake before first contact"}
 - constrains:: [[adr:0011]] {strength: must}
+- constrains:: [[openspec:authorization-model#Relay never projects owner-custody messages]] {strength: must, note: "sealed to the owner means the relay cannot read it"}
 
 ## W3C Verifiable Credentials and Data Integrity
 

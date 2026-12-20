@@ -1,0 +1,43 @@
+# Case-kind registry (differential-oracle "Shared case format", "Generated coverage").
+# Each kind lists the coverage buckets a generated run must fill; an empty bucket fails the run.
+# m0-hybrid-crypto adds `accept`.
+
+[kinds.decide]
+spec = "authorization-model"
+buckets = [
+  "refuse:envelope:relationship-required",
+  "refuse:envelope:policy",
+  "refuse:admission:author-signature",
+  "refuse:admission:author-binding",
+  "refuse:admission:unknown-protocol",
+  "refuse:admission:unknown-path",
+  "refuse:admission:no-authority",
+  "refuse:admission:policy",
+  "admit:owner",
+  "admit:protocolAction",
+  "admit:grantChain",
+  "sealedTo:node",
+  "sealedTo:owner",
+]
+
+[kinds.route]
+spec = "authorization-model"
+buckets = [
+  "host:relay",
+  "host:core",
+  "sealedTo:node",
+  "sealedTo:owner",
+  "outcome:receiptOnly",
+  "outcome:projected",
+  "outcome:refused",
+]
+
+[kinds.visible]
+spec = "authorization-model"
+buckets = [
+  "true",
+  "false:clipping",
+  "false:revocation",
+  "false:expiry",
+  "false:scope",
+]

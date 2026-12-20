@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+# Write N oracle cases to stdout, cycling the recorded corpus with unique ids
+# (differential-oracle "Lean runner", scenario "Batch run").
+# @tg: verifies:: [[openspec:differential-oracle#Lean runner#Batch run]]
+import json, pathlib, sys
+
+n = int(sys.argv[1]) if len(sys.argv) > 1 else 10000
+corpus = pathlib.Path(__file__).resolve().parent.parent / "lean/oracle/cases/authorization-model.jsonl"
+cases = [json.loads(l) for l in corpus.read_text().splitlines() if l.strip()]
+for i in range(n):
+    c = dict(cases[i % len(cases)])
+    c["id"] = f"batch/{i}"
+    sys.stdout.write(json.dumps(c, separators=(",", ":")) + "\n")

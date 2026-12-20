@@ -1,0 +1,8 @@
+# Accepted differences between Rust and the Lean model (differential-oracle "Deviations expire").
+# Each entry names the case id, why the difference is accepted and when it expires; the harness
+# reports every entry on every run and fails once the run's UTC date is past `expires`.
+#
+# [[deviation]]
+# case = "authorization-model/<Requirement>/<Scenario>"
+# reason = "…"
+# expires = 2027-01-31

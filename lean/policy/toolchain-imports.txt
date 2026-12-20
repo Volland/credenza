@@ -1,0 +1,3 @@
+# Toolchain modules the runtime may import (not followed further).
+# The oracle shell decodes and encodes cases with Lean.Data.Json (design D5).
+Lean.Data.Json

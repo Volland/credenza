@@ -11,3 +11,7 @@ node_modules/
 
 # tg cache
 .tg/
+
+# cargo-fuzz working files
+fuzz/corpus/
+fuzz/artifacts/

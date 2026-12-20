@@ -35,5 +35,28 @@ generated-unsafe = []
 [workspace.dependencies]
 cz-model = { path = "crates/cz-model" }
 proptest = "=1.11.0"
+serde = { version = "=1.0.230", default-features = false, features = ["derive", "alloc"] }
+serde_json = { version = "=1.0.157", default-features = false, features = ["alloc"] }
+serde_json_canonicalizer = "=0.4.1"
+toml = "=1.2.3"
+thiserror = { version = "=2.0.21", default-features = false }
+cz-authz = { path = "crates/cz-authz" }
 wasm-bindgen-test = "=0.3.78"
 wasm-bindgen = "=0.2.128"
+
+# The differential harness runs 100,000 generated cases on every CI run (m0-authz-model task 7.8);
+# the crates on that path are optimized in test builds so it takes seconds, not minutes.
+[profile.dev.package.cz-oracle]
+opt-level = 2
+[profile.dev.package.cz-authz]
+opt-level = 2
+[profile.dev.package.cz-model]
+opt-level = 2
+[profile.dev.package.proptest]
+opt-level = 2
+[profile.dev.package.serde_json]
+opt-level = 2
+[profile.dev.package.serde_json_canonicalizer]
+opt-level = 2
+[profile.dev.package.rand_chacha]
+opt-level = 2

@@ -1,4 +1,5 @@
-# Nightly: bounded fuzzing of every registered parser (build-toolchain: Parsers are fuzzed).
+# Nightly: bounded fuzzing of every registered parser (build-toolchain: Parsers are fuzzed), and
+# the differential oracle at 10,000,000 generated cases (differential-oracle: Generated coverage).
 # Each target runs `cargo fuzz run <target> -- -max_total_time=300`; a crash fails the job and
 # its input is uploaded.
 # @tg: implements:: [[openspec:build-toolchain#Parsers are fuzzed]] {note: "nightly job"}
@@ -34,3 +35,36 @@ jobs:
         with:
           name: fuzz-artifacts
           path: fuzz/artifacts
+
+  oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache Lake packages and builds
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-ubuntu-24.04-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+      - name: Lean runner
+        working-directory: lean
+        run: lake exe cache get && lake build cz-oracle
+      - name: Oracle, 10,000,000 generated cases (seed = run number)
+        env:
+          ORACLE_CASES: "10000000"
+          ORACLE_FOCUSED: "200000"
+          ORACLE_SEED: ${{ github.run_number }}
+        run: cargo test -p cz-oracle --locked --release
+      - name: Upload regression cases
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-regressions
+          path: lean/oracle/cases/regressions

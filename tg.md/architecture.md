@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle]
 ---
 # Architecture
 
@@ -16,7 +16,7 @@ A Rust workspace (`crates/`, Rust 1.91.1, edition 2024) and a Lean project (`lea
 - cites:: [[decisions-m0#Parser-fuzzing registry]] {intent: usesMethodIn}
 - cites:: [[decisions#Rust engineering baseline]] {intent: citesAsAuthority}
 
-The gates, in the order `scripts/ci.sh` runs them: `scripts/pin-check` (lockfile, lint inheritance, `forbid(unsafe_code)` outside `generated-unsafe` crates, exact Lake revisions, advisory-ignore expiries) with its seeded self-test; `cargo fmt`; clippy with `-D warnings`; `cargo test`; `cargo deny`; `scripts/parser-coverage` against `fuzz/parsers.toml`; `scripts/feature-check` against `scripts/feature-denylist.txt`; the wasm32 build and tests of the four core crates; `lake build`; `policy-check` and its self-test; the oracle once it exists. The CI workflow runs the same script on macOS arm64 and Linux x86_64; the nightly workflow fuzzes every registered parser.
+The gates, in the order `scripts/ci.sh` runs them: `scripts/pin-check` (lockfile, lint inheritance, `forbid(unsafe_code)` outside `generated-unsafe` crates, exact Lake revisions, advisory-ignore expiries) with its seeded self-test; `cargo fmt`; clippy with `-D warnings`; `cargo test`; `cargo deny`; `scripts/parser-coverage` against `fuzz/parsers.toml`; `scripts/feature-check` against `scripts/feature-denylist.txt`; the wasm32 build and tests of the four core crates; `lake build`; `policy-check` and its self-test; the differential oracle (100,000 generated cases) and its seeded-bug self-test. The CI workflow runs the same script on macOS arm64 and Linux x86_64; the nightly workflow fuzzes every registered parser and runs the oracle at 10,000,000 cases.
 
 ## Proof policy
 
@@ -26,3 +26,26 @@ The gates, in the order `scripts/ci.sh` runs them: `scripts/pin-check` (lockfile
 - cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
 
 A requirement is proven exactly when it has a `Machine-checked` scenario and `lean/policy/theorem-index.toml` maps it to theorems of `CredenzaProofs` that pass the axiom rule and mention a constant of a verified module (`index-mentions-model`). The index is strict for `openspec/specs`, report-only for open changes, and strict for one change with `--change <name> --strict` before it is archived. The rules and their fixtures are listed in `lean/tools/Policy/README.md`.
+
+## Authorization model
+
+`lean/src/Credenza/Authz` defines `decide`, `route` and `visible` as total functions; `lean/CredenzaProofs/Authz` proves each requirement about them; `crates/cz-authz` is their Rust refinement.
+
+- cites:: [[decisions-authz#Lean authorization model]] {intent: usesMethodIn}
+- cites:: [[decisions-authz#Node time and timestamped revocation]] {intent: usesMethodIn}
+- cites:: [[decisions-authz#Relay routing on the envelope]] {intent: usesMethodIn}
+- cites:: [[decisions-authz#Rust refinement of the model]] {intent: usesMethodIn}
+- cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
+- cites:: [[decisions#Relay grants]] {intent: citesAsAuthority}
+- cites:: [[decisions#Node VID and custody]] {intent: citesAsAuthority}
+
+The model trusts the inputs the node supplies (node time, `sealedTo`, `sender`, `authorSigOk`, `proofOk`, facts); `lean/README.md` lists them. The 18 requirements of `openspec:authorization-model` are indexed in `lean/policy/theorem-index.toml`. Each hand-written scenario is a `#guard` in `lean/CredenzaTests/Authz` and a Rust test in `crates/cz-authz/tests/scenarios.rs`, both on the case recorded in `lean/oracle/cases/authorization-model.jsonl`.
+
+## Differential oracle
+
+`crates/cz-oracle` runs every case through `cz-authz` and through the Lean runner `lake exe cz-oracle` (`lean/tools/Oracle`), and fails on any difference of their JCS results.
+
+- cites:: [[decisions-authz#Differential oracle]] {intent: usesMethodIn}
+- cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
+
+Case kinds and their coverage buckets are registered in `lean/oracle/kinds.toml` and described by `lean/oracle/schema.json`. A run covers the recorded corpus (`lean/oracle/cases`, one case per scenario, and `cases/regressions`), `ORACLE_CASES` generated cases with every bucket non-empty, one focused suite per Differential scenario and the metamorphic suites (restrict-only, revocation, custody, envelope observability). A disagreement is shrunk and written to `cases/regressions/<hash>.jsonl`; accepted differences live in `lean/oracle/deviations.toml` and fail the run once expired.

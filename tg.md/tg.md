@@ -8,3 +8,4 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[glossary]] — terms with one exact meaning in specs, Lean and Rust
 - [[architecture]] — how the repository is built and checked, one section per capability
 - [[decisions-m0]] — design decisions of the M0 toolchain change
+- [[decisions-authz]] — design decisions of the M0 authorization-model change

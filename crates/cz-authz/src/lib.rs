@@ -1,6 +1,23 @@
-//! decide, route and visible: pure, no I/O, wasm32.
+//! The authorization decision, refining the Lean model `Credenza.Authz` line by line
+//! (m0-authz-model design D4). Pure: no I/O, no clock, no floats, no hash-map iteration; fuel and
+//! list order as in Lean. The differential oracle (`cz-oracle`) checks agreement.
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), no_std)]
+
+extern crate alloc;
+
+pub mod actions;
+pub mod chain;
+pub mod cond;
+pub mod decide;
+pub mod relay;
+pub mod route;
+pub mod scope;
+pub mod view;
+
+pub use decide::decide;
+pub use route::route;
+pub use view::visible;
 
 #[cfg(test)]
 mod tests {

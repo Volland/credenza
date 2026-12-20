@@ -45,7 +45,8 @@ step "clippy"
 cargo clippy --workspace --all-targets --locked -- -D warnings
 
 step "cargo test"
-cargo test --workspace --locked
+# cz-oracle needs the Lean runner; it runs in the oracle step after `lake build`.
+cargo test --workspace --locked --exclude cz-oracle
 
 step "cargo deny"
 cargo deny --locked check
@@ -71,17 +72,18 @@ cargo test --locked --target wasm32-unknown-unknown --no-default-features \
   -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld
 
 step "lake build"
-(cd lean && lake build Credenza CredenzaProofs policy-check PolicyFixtures ${LEAN_EXTRA[@]+"${LEAN_EXTRA[@]}"})
+(cd lean && lake build Credenza CredenzaProofs CredenzaTests cz-oracle policy-check PolicyFixtures ${LEAN_EXTRA[@]+"${LEAN_EXTRA[@]}"})
 
 step "policy-check"
 (cd lean && lake exe policy-check && lake exe policy-check --self-test)
 
 step "oracle"
-if [[ -f crates/cz-oracle/tests/differential.rs ]]; then
-  cargo test -p cz-oracle --locked
-else
-  echo "oracle: skipped (no harness)"
-fi
+# Differential oracle (m0-authz-model design D5): the recorded corpus, ORACLE_CASES generated cases
+# (100,000 per CI run, 10,000,000 nightly) and the metamorphic suites, Rust against cz-oracle.
+export ORACLE_CASES="${ORACLE_CASES:-100000}"
+cargo test -p cz-oracle --locked
+# self-test: a seeded witness-order bug must be reported, shrunk and recorded
+cargo test -p cz-oracle --locked --features seed-bug --test seed_bug runner_reports_disagreement
 
 STEP=""
 echo "ci: all gates passed"

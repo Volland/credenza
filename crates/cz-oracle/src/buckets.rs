@@ -1,0 +1,154 @@
+//! The case-kind registry and coverage buckets (differential-oracle "Generated coverage").
+
+use cz_authz::chain::{resolve, revoked_by};
+use cz_authz::cond::filter_matches;
+use cz_authz::decide::BUILTIN_REASONS;
+use cz_authz::scope::{covers, in_window};
+use cz_authz::view::view_of_record;
+use cz_model::{
+    Action, CaseBody, CaseResult, Custody, Decision, GrantKind, Host, Outcome, Stage, Witness,
+};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct KindEntry {
+    pub spec: String,
+    pub buckets: Vec<String>,
+}
+
+/// `lean/oracle/kinds.toml`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Kinds {
+    pub kinds: BTreeMap<String, KindEntry>,
+}
+
+// @tg: implements:: [[openspec:differential-oracle#Shared case format]] {note: "case-kind registry"}
+pub fn load_kinds(path: &Path) -> Result<Kinds, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+pub fn kind_of(b: &CaseBody) -> &'static str {
+    match b {
+        CaseBody::Decide { .. } => "decide",
+        CaseBody::Route { .. } => "route",
+        CaseBody::Visible { .. } => "visible",
+    }
+}
+
+fn stage_name(s: Stage) -> &'static str {
+    match s {
+        Stage::Envelope => "envelope",
+        Stage::Admission => "admission",
+        Stage::Post => "post",
+    }
+}
+
+fn witness_name(w: &Witness) -> &'static str {
+    match w {
+        Witness::Owner => "owner",
+        Witness::ProtocolAction { .. } => "protocolAction",
+        Witness::GrantChain { .. } => "grantChain",
+    }
+}
+
+fn sealed(c: Custody) -> &'static str {
+    match c {
+        Custody::Node => "sealedTo:node",
+        Custody::Owner => "sealedTo:owner",
+    }
+}
+
+fn refusal(stage: Stage, rule: &str) -> String {
+    if BUILTIN_REASONS
+        .iter()
+        .any(|(st, r)| *st == stage && *r == rule)
+    {
+        format!("refuse:{}:{rule}", stage_name(stage))
+    } else {
+        format!("refuse:{}:policy", stage_name(stage))
+    }
+}
+
+/// The buckets a case and its (agreed) result fall into.
+pub fn buckets_of(b: &CaseBody, r: &CaseResult) -> Vec<String> {
+    match (b, r) {
+        (CaseBody::Decide { message, .. }, CaseResult::Decision { decision, .. }) => {
+            let first = match decision {
+                Decision::Admit { w } => format!("admit:{}", witness_name(w)),
+                Decision::Refuse { stage, rule } => refusal(*stage, rule),
+            };
+            vec![first, sealed(message.sealed_to).to_string()]
+        }
+        (CaseBody::Route { host, message, .. }, CaseResult::Outcome { outcome }) => {
+            let o = match outcome {
+                Outcome::ReceiptOnly => "outcome:receiptOnly",
+                Outcome::Projected { .. } => "outcome:projected",
+                Outcome::Refused { .. } => "outcome:refused",
+            };
+            let h = match host {
+                Host::Relay => "host:relay",
+                Host::Core => "host:core",
+            };
+            vec![
+                h.to_string(),
+                sealed(message.sealed_to).to_string(),
+                o.to_string(),
+            ]
+        }
+        (
+            CaseBody::Visible {
+                state,
+                grant,
+                record,
+                at,
+            },
+            CaseResult::Visible { visible },
+        ) => {
+            let why = if *visible {
+                "true"
+            } else if !in_window(&grant.scope.window, *at) {
+                "false:expiry"
+            } else if grant.kind != GrantKind::Delegation
+                || !grant.scope.actions.contains(&Action::Read)
+                || !covers(&grant.scope, &record.protocol, &record.path)
+                || !filter_matches(&view_of_record(record), &grant.scope.filter)
+            {
+                "false:scope"
+            } else if !grant.scope.history && grant.scope.window.start > record.added_at {
+                "false:clipping"
+            } else if resolve(state, &grant.id)
+                .is_some_and(|c| c.iter().any(|g| revoked_by(state, &g.id, *at)))
+            {
+                "false:revocation"
+            } else {
+                "false:other"
+            };
+            vec![why.to_string()]
+        }
+        _ => vec!["mismatched-result".to_string()],
+    }
+}
+
+/// Buckets seen in a run, by kind.
+pub type Seen = BTreeMap<String, BTreeMap<String, u64>>;
+
+/// The registered buckets of the given kinds that did not occur, as `kind/bucket`.
+// @tg: implements:: [[openspec:differential-oracle#Generated coverage]]
+pub fn empty_buckets(kinds: &Kinds, seen: &Seen, only: &BTreeSet<String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (k, e) in &kinds.kinds {
+        if !only.is_empty() && !only.contains(k) {
+            continue;
+        }
+        for b in &e.buckets {
+            let n = seen.get(k).and_then(|m| m.get(b)).copied().unwrap_or(0);
+            if n == 0 {
+                out.push(format!("{k}/{b}"));
+            }
+        }
+    }
+    out
+}

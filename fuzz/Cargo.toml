@@ -1,0 +1,23 @@
+# cargo-fuzz targets for the parsers registered in parsers.toml (build-toolchain: Parsers are
+# fuzzed). Its own workspace, built with the nightly toolchain: `cargo +nightly fuzz run <target>`.
+[package]
+name = "credenza-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+cz-model = { path = "../crates/cz-model" }
+
+[[bin]]
+name = "decode_case"
+path = "fuzz_targets/decode_case.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

@@ -1,2 +1,94 @@
 # Theorem index: one [[requirement]] table per proven requirement.
 # spec = "<capability>", name = "<Requirement>", theorems = ["<CredenzaProofs theorem>", ...]
+
+# authorization-model (m0-authz-model): theorems in lean/CredenzaProofs/Authz/
+
+[[requirement]]
+spec = "authorization-model"
+name = "Relationship required before admission"
+theorems = ["Credenza.Authz.stranger_refused"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Envelope rules see only the envelope"
+theorems = ["Credenza.Authz.envelope_observable"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Envelope policy is evaluated first"
+theorems = ["Credenza.Authz.envelope_first_rule"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Author signature verified"
+theorems = ["Credenza.Authz.sig_refused", "Credenza.Authz.admit_authenticated"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Author bound to sender"
+theorems = ["Credenza.Authz.author_bound"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Relay grants are single-link"
+theorems = ["Credenza.Authz.author_relay_iff"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Unknown protocol or path is refused"
+theorems = ["Credenza.Authz.unknown_protocol_refused", "Credenza.Authz.unknown_path_refused"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Protocol action rules match"
+theorems = ["Credenza.Authz.who_author_iff", "Credenza.Authz.action_rule_sound"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Admission carries a sound witness"
+theorems = ["Credenza.Authz.admit_sound", "Credenza.Authz.witness_priority", "Credenza.Authz.relay_grant_no_authority"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Grant chains attenuate"
+theorems = ["Credenza.Authz.within_trans", "Credenza.Authz.chain_within_root", "Credenza.Authz.chain_root_owner", "Credenza.Authz.chain_links_issuer", "Credenza.Authz.cond_within_sound", "Credenza.Authz.filter_within_sound"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Grant conditions and filters restrict"
+theorems = ["Credenza.Authz.grant_condition_holds"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Delegation depth is bounded"
+theorems = ["Credenza.Authz.chain_depth_bound"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Grant validity is judged at node time"
+theorems = ["Credenza.Authz.chain_window"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Revocation cascades"
+theorems = ["Credenza.Authz.revoke_cascade", "Credenza.Authz.revoke_later_stable", "Credenza.Authz.revoke_no_new_admit"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Policy only restricts"
+theorems = ["Credenza.Authz.policy_restrict_only"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Refusals name stage and rule"
+theorems = ["Credenza.Authz.refusal_reason_closed"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Relay never projects owner-custody messages"
+theorems = ["Credenza.Authz.relay_owner_custody", "Credenza.Authz.route_core_is_decide"]
+
+[[requirement]]
+spec = "authorization-model"
+name = "Grantee view is clipped to grant start"
+theorems = ["Credenza.Authz.view_clipped", "Credenza.Authz.view_chain_revoked", "Credenza.Authz.view_expired", "Credenza.Authz.view_needs_read", "Credenza.Authz.view_filter"]
