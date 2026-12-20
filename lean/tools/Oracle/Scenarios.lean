@@ -259,13 +259,69 @@ def theoremScenarios : List (String × String × String) := [
   ("Relay never projects owner-custody messages", "Machine-checked custody", "Differential custody routing"),
   ("Grantee view is clipped to grant start", "Machine-checked view clipping", "Differential view")]
 
-/-- Every corpus case: the scenarios above, then one case for each theorem scenario. -/
-def corpus : List Scenario :=
-  scenarios ++ theoremScenarios.flatMap fun (req, mc, diff) =>
-    match scenarios.find? (·.id.startsWith (am req "")) with
-    | some sc => [{ sc with id := am req mc }, { sc with id := am req diff }]
+/-! ## hybrid-signatures: acceptance (m0-hybrid-crypto) -/
+
+section
+open Credenza.Crypto (CompositeCheck PqClass Check Proof Strength Failure)
+
+def hs (req sc : String) : String := s!"hybrid-signatures/{req}/{sc}"
+
+def eddsa (c : Check := .verified) : Proof := ⟨"eddsa-rdfc-2022", .classical, c⟩
+def mldsa (c : Check := .verified) : Proof := ⟨"ml-dsa-65", .postQuantum, c⟩
+def unknownSuite : Proof := ⟨"x-unknown-suite", .postQuantum, .unsupported⟩
+
+def comp (req sc : String) (ed ml : Bool) (want : Bool) : Scenario :=
+  ⟨hs req sc, .acceptComposite ⟨ed, ml⟩, .accepted want⟩
+
+def inb (req sc : String) (r : Strength) (ps : List Proof) (want : Except Failure Strength) : Scenario :=
+  ⟨hs req sc, .acceptInbound r ps, .inbound want⟩
+
+def cryptoScenarios : List Scenario := [
+  -- Both halves must verify (model level: the half checks of a decoded signature)
+  comp "Both halves must verify" "Corrupted classical half" false true false,
+  comp "Both halves must verify" "Corrupted post-quantum half" true false false,
+  -- Failing proofs reject the set
+  inb "Failing proofs reject the set" "Broken post-quantum proof next to a valid classical one"
+    .classical [eddsa, mldsa .failed] (.error .signatureInvalid),
+  inb "Failing proofs reject the set" "Broken post-quantum proof next to a valid classical one#2"
+    .postQuantum [eddsa, mldsa .failed] (.error .signatureInvalid),
+  inb "Failing proofs reject the set" "Broken post-quantum proof next to a valid classical one#3"
+    .hybrid [eddsa, mldsa .failed] (.error .signatureInvalid),
+  inb "Failing proofs reject the set" "Unsupported suite ignored"
+    .classical [eddsa, unknownSuite] (.ok .classical),
+  inb "Failing proofs reject the set" "Unsupported suite ignored#2" .classical [eddsa] (.ok .classical),
+  inb "Failing proofs reject the set" "Only unsupported proofs"
+    .classical [unknownSuite, { unknownSuite with cls := .classical }] (.error .noVerifiedProof),
+  -- Proof strength of inbound proofs
+  inb "Proof strength of inbound proofs" "Classical credential under a hybrid requirement"
+    .hybrid [eddsa] (.error .proofTooWeak),
+  inb "Proof strength of inbound proofs" "Classical credential under a hybrid requirement#2"
+    .classical [eddsa] (.ok .classical),
+  inb "Proof strength of inbound proofs" "Post-quantum only under a hybrid requirement"
+    .hybrid [mldsa] (.error .proofTooWeak),
+  -- Acceptance cases in the oracle
+  inb "Acceptance cases in the oracle" "Missing acceptance bucket" .classical [] (.error .noVerifiedProof)]
+
+def cryptoTheoremScenarios : List (String × String × String) := [
+  ("Both halves must verify", "Machine-checked composite acceptance", "Differential composite acceptance"),
+  ("Failing proofs reject the set", "Machine-checked failing proofs", "Differential failing proofs"),
+  ("Proof strength of inbound proofs", "Machine-checked strength order", "Differential strength classification")]
+
+end
+
+/-- Copies of a requirement's first case under the ids of its theorem scenarios. -/
+def theoremCopies (base : List Scenario) (idOf : String → String → String)
+    (ts : List (String × String × String)) : List Scenario :=
+  ts.flatMap fun (req, mc, diff) =>
+    match base.find? (·.id.startsWith (idOf req "")) with
+    | some sc => [{ sc with id := idOf req mc }, { sc with id := idOf req diff }]
     | none => []
 
-def find (id : String) : Option Scenario := scenarios.find? (·.id == id)
+/-- Every corpus case: each capability's scenarios, then one case for each theorem scenario. -/
+def corpus : List Scenario :=
+  scenarios ++ theoremCopies scenarios am theoremScenarios ++
+  cryptoScenarios ++ theoremCopies cryptoScenarios hs cryptoTheoremScenarios
+
+def find (id : String) : Option Scenario := (scenarios ++ cryptoScenarios).find? (·.id == id)
 
 end Oracle.Scenarios

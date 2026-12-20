@@ -9,7 +9,9 @@
 
 use cz_model::{CaseBody, CaseResult, Decision, Stage};
 use cz_oracle::buckets::{empty_buckets, load_kinds};
-use cz_oracle::corpus::{load_lines, missing_scenarios, recorded_files, spec_path};
+use cz_oracle::corpus::{
+    load_lines, missing_scenarios, missing_scenarios_of, recorded_files, spec_path,
+};
 use cz_oracle::deviations::{self, FixedClock, SystemClock};
 use cz_oracle::generate::Gen;
 use cz_oracle::lean::LeanRunner;
@@ -54,15 +56,18 @@ fn unknown_kind_is_an_error_result() {
 
 // @tg: verifies:: [[openspec:differential-oracle#Shared case format#Registered kinds]]
 #[test]
-fn registered_kinds_have_buckets() {
+fn kinds_registry_has_buckets() {
     let k = load_kinds(&oracle_dir().join("kinds.toml")).unwrap();
     let names: Vec<&str> = k.kinds.keys().map(String::as_str).collect();
-    assert_eq!(names, ["decide", "route", "visible"]);
-    assert!(
-        k.kinds
-            .values()
-            .all(|e| !e.buckets.is_empty() && e.spec == "authorization-model")
-    );
+    assert_eq!(names, ["accept", "decide", "route", "visible"]);
+    assert!(k.kinds.values().all(|e| !e.buckets.is_empty()));
+    for authz in ["decide", "route", "visible"] {
+        assert_eq!(k.kinds[authz].spec, "authorization-model");
+    }
+    let accept = &k.kinds["accept"];
+    assert_eq!(accept.spec, "hybrid-signatures");
+    assert_eq!(accept.buckets.len(), 10, "{:?}", accept.buckets);
+    assert_eq!(accept.requirements.len(), 4);
 }
 
 // @tg: verifies:: [[openspec:differential-oracle#Lean runner#Batch run]]
@@ -169,15 +174,46 @@ fn corpus_all_pass() {
         })
         .collect();
     let k = load_kinds(&oracle_dir().join("kinds.toml")).unwrap();
-    let specs: BTreeSet<&str> = k.kinds.values().map(|e| e.spec.as_str()).collect();
-    for cap in specs {
-        let path = spec_path(&repo_root(), cap).expect("spec of a critical-path capability");
-        let missing = missing_scenarios(cap, &std::fs::read_to_string(path).unwrap(), &ids);
+    for e in k.kinds.values() {
+        let path = spec_path(&repo_root(), &e.spec).expect("spec of a critical-path capability");
+        let spec = std::fs::read_to_string(path).unwrap();
+        let missing = missing_scenarios_of(&e.spec, &spec, &ids, &e.requirements);
         assert!(
             missing.is_empty(),
             "scenarios without a corpus case: {missing:?}"
         );
     }
+}
+
+/// Every scenario of the critical-path requirements of hybrid-signatures has a corpus case, and the
+/// requirements outside the critical path (primitives, checked by vectors) need none.
+// Scenario coverage of the accept kind.
+// @tg: verifies:: [[openspec:hybrid-signatures#Acceptance cases in the oracle]]
+#[test]
+fn scenario_coverage_hybrid_signatures() {
+    let lines = load_lines(&[oracle_dir().join("cases/hybrid-signatures.jsonl")]).unwrap();
+    let ids: BTreeSet<String> = lines
+        .iter()
+        .map(|l| {
+            serde_json::from_str::<serde_json::Value>(l).unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        })
+        .collect();
+    let k = load_kinds(&oracle_dir().join("kinds.toml")).unwrap();
+    let reqs = &k.kinds["accept"].requirements;
+    let spec =
+        std::fs::read_to_string(spec_path(&repo_root(), "hybrid-signatures").unwrap()).unwrap();
+    assert_eq!(
+        missing_scenarios_of("hybrid-signatures", &spec, &ids, reqs),
+        Vec::<String>::new()
+    );
+    let all = missing_scenarios("hybrid-signatures", &spec, &ids);
+    assert!(
+        all.iter().any(|m| m.ends_with("/X-Wing seal/Round trip")),
+        "{all:?}"
+    );
 }
 
 // @tg: verifies:: [[openspec:differential-oracle#Disagreements become regression cases#Fixed bug stays fixed]]

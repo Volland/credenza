@@ -12,3 +12,23 @@
 crate = "cz-model"
 function = "decode_case"
 target = "decode_case"
+
+[[parser]]
+crate = "cz-crypto"
+function = "decode_composite_signature"
+target = "composite_sig"
+
+[[parser]]
+crate = "cz-crypto"
+function = "decode_composite_key"
+target = "composite_key"
+
+[[parser]]
+crate = "cz-crypto"
+function = "canonicalize"
+target = "jcs"
+
+[[parser]]
+crate = "cz-crypto"
+function = "from_bytes"
+target = "seal_public_key"

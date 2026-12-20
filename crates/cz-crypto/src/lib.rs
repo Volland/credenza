@@ -2,6 +2,13 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), no_std)]
 
+extern crate alloc;
+
+pub mod accept;
+pub mod composite;
+pub mod jcs;
+pub mod seal;
+
 #[cfg(test)]
 mod tests {
     use wasm_bindgen_test::wasm_bindgen_test;

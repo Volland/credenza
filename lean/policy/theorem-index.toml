@@ -92,3 +92,20 @@ theorems = ["Credenza.Authz.relay_owner_custody", "Credenza.Authz.route_core_is_
 spec = "authorization-model"
 name = "Grantee view is clipped to grant start"
 theorems = ["Credenza.Authz.view_clipped", "Credenza.Authz.view_chain_revoked", "Credenza.Authz.view_expired", "Credenza.Authz.view_needs_read", "Credenza.Authz.view_filter"]
+
+# hybrid-signatures (m0-hybrid-crypto): theorems in lean/CredenzaProofs/Crypto/
+
+[[requirement]]
+spec = "hybrid-signatures"
+name = "Both halves must verify"
+theorems = ["Credenza.Crypto.composite_needs_both"]
+
+[[requirement]]
+spec = "hybrid-signatures"
+name = "Failing proofs reject the set"
+theorems = ["Credenza.Crypto.failed_rejects", "Credenza.Crypto.unsupported_ignored", "Credenza.Crypto.none_verified_rejects"]
+
+[[requirement]]
+spec = "hybrid-signatures"
+name = "Proof strength of inbound proofs"
+theorems = ["Credenza.Crypto.strength_monotone", "Credenza.Crypto.accept_respects_order"]

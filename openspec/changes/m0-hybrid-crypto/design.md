@@ -142,7 +142,16 @@ Each spike ends with a short report under **Spike results**. A result that chang
 
 ### Pinned code table
 
-_To be filled by S3 (task 2.3): code name, value, source (multicodec table commit or draft)._
+Source: multicodec `table.csv` at commit `7765808ce7d3c6a3d1eb11e549a579a506dafe0a` (2026-12-17). Decided 2026-12-20: the missing ML-DSA signature code is registered upstream (draft PR in `upstream/multicodec-mldsa-sig.md`) rather than reusing key codes or keeping a Credenza-only code.
+
+| Name | Use | Code | Status |
+|---|---|---|---|
+| `ed25519-pub` | composite key, classical half | `0xed` | registered (draft) |
+| `mldsa-65-pub` | composite key, post-quantum half | `0x1211` | registered (draft) |
+| `eddsa` (varsig) | composite signature, classical half | `0xd0ed` | registered (draft) |
+| `mldsa-65-sig` (varsig) | composite signature, post-quantum half | `0xd01211` proposed; `0x301211` private-use until merged | pending upstream |
+
+Until `mldsa-65-sig` is registered, `CODES.ml_dsa_65_sig` is private-use and task 5.10 cannot freeze vectors.
 
 ## Risks / Trade-offs
 

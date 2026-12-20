@@ -41,6 +41,27 @@ serde_json_canonicalizer = "=0.4.1"
 toml = "=1.2.3"
 thiserror = { version = "=2.0.21", default-features = false }
 cz-authz = { path = "crates/cz-authz" }
+cz-crypto = { path = "crates/cz-crypto" }
+# cz-crypto (m0-hybrid-crypto task 5.1): one RustCrypto generation (digest 0.11, signature 3,
+# rand_core 0.10), pinned exactly while the PQ crates are pre-1.0. The library takes its RNG from
+# the caller, so no `getrandom` here.
+ml-dsa = { version = "=0.1.3", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+ml-kem = { version = "=0.3.8", default-features = false, features = ["alloc", "zeroize"] }
+x-wing = { version = "=0.1.1", default-features = false, features = ["zeroize"] }
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["alloc", "fast", "rand_core", "zeroize"] }
+x25519-dalek = { version = "=3.0.0", default-features = false, features = ["precomputed-tables", "zeroize"] }
+sha2 = { version = "=0.11.3", default-features = false }
+sha3 = { version = "=0.12.0", default-features = false }
+hkdf = { version = "=0.13.0", default-features = false }
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc", "zeroize"] }
+hpke = { version = "=0.15.3", default-features = false, features = ["alloc", "mlkem", "x25519", "chacha", "hkdfsha2"] }
+zeroize = { version = "=1.9.2", default-features = false, features = ["alloc", "derive"] }
+subtle = { version = "=2.6.1", default-features = false }
+secrecy = { version = "=0.10.3", default-features = false }
+bs58 = { version = "=0.5.1", default-features = false, features = ["alloc"] }
+rand_core = { version = "=0.10.1", default-features = false }
+chacha20 = { version = "=0.10.2", default-features = false, features = ["rng"] }
+static_assertions = "=1.1.0"
 wasm-bindgen-test = "=0.3.78"
 wasm-bindgen = "=0.2.128"
 

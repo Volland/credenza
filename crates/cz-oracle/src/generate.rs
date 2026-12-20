@@ -4,8 +4,9 @@
 //! failing case can be generated again and shrunk.
 
 use cz_model::{
-    Action, ActionRule, CaseBody, Cond, Custody, Filter, Grant, GrantKind, Host, Message, Policy,
-    Protocol, Record, Rule, Scope, Stage, State, Subject, TypeRule, Who, Window,
+    AcceptCase, Action, ActionRule, CaseBody, Check, CompositeCheck, Cond, Custody, Filter, Grant,
+    GrantKind, Host, Message, Policy, PqClass, Proof, Protocol, Record, Rule, Scope, Stage, State,
+    Strength, Subject, TypeRule, Who, Window,
 };
 use proptest::prelude::*;
 use proptest::sample::Index;
@@ -898,6 +899,59 @@ pub fn case_body() -> BoxedStrategy<CaseBody> {
         .boxed()
 }
 
+/// Suites of generated inbound proofs: two classical and two post-quantum names, plus one
+/// unknown name; the class and check are drawn independently.
+pub const SUITES: [&str; 5] = [
+    "eddsa-rdfc-2022",
+    "ecdsa-jcs-2019",
+    "ml-dsa-65",
+    "slh-dsa-128s",
+    "x-unknown-suite",
+];
+
+fn proof() -> BoxedStrategy<Proof> {
+    (
+        0usize..SUITES.len(),
+        prop_oneof![Just(PqClass::Classical), Just(PqClass::PostQuantum)],
+        prop_oneof![
+            6 => Just(Check::Verified),
+            1 => Just(Check::Failed),
+            3 => Just(Check::Unsupported),
+        ],
+    )
+        .prop_map(|(i, cls, check)| Proof {
+            suite: st(SUITES.get(i).copied().unwrap_or("x")),
+            cls,
+            check,
+        })
+        .boxed()
+}
+
+fn strength_req() -> BoxedStrategy<Strength> {
+    prop_oneof![
+        Just(Strength::Classical),
+        Just(Strength::PostQuantum),
+        Just(Strength::Hybrid)
+    ]
+    .boxed()
+}
+
+/// `accept` cases (hybrid-signatures): composite half checks a quarter of the time, otherwise an
+/// inbound proof set of up to five proofs under a random required strength.
+// @tg: implements:: [[openspec:hybrid-signatures#Acceptance cases in the oracle]] {note: "generator"}
+pub fn accept_body() -> BoxedStrategy<CaseBody> {
+    prop_oneof![
+        1 => (any::<bool>(), any::<bool>()).prop_map(|(ed25519, ml_dsa_65)| {
+            CaseBody::Accept(AcceptCase::Composite {
+                composite: CompositeCheck { ed25519, ml_dsa_65 },
+            })
+        }),
+        3 => (strength_req(), prop::collection::vec(proof(), 0..=5))
+            .prop_map(|(required, proofs)| CaseBody::Accept(AcceptCase::Inbound { required, proofs })),
+    ]
+    .boxed()
+}
+
 /// A deterministic source of generated cases.
 pub struct Gen {
     strategy: BoxedStrategy<CaseBody>,
@@ -905,6 +959,7 @@ pub struct Gen {
 }
 
 impl Gen {
+    /// Authorization cases: `decide`, `route` and `visible`.
     pub fn new(seed: u64) -> Self {
         Self {
             strategy: case_body(),
@@ -912,14 +967,25 @@ impl Gen {
         }
     }
 
+    /// `accept` cases.
+    pub fn accept(seed: u64) -> Self {
+        Self {
+            strategy: accept_body(),
+            seed,
+        }
+    }
+
     /// `ORACLE_SEED`, or a fixed default.
+    pub fn env_seed() -> u64 {
+        std::env::var("ORACLE_SEED")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0x0c2e_d2a0)
+    }
+
+    /// Authorization cases seeded by [`Gen::env_seed`].
     pub fn from_env() -> Self {
-        Self::new(
-            std::env::var("ORACLE_SEED")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0x0c2e_d2a0),
-        )
+        Self::new(Self::env_seed())
     }
 
     pub fn seed(&self) -> u64 {

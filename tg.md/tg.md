@@ -9,3 +9,4 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[architecture]] — how the repository is built and checked, one section per capability
 - [[decisions-m0]] — design decisions of the M0 toolchain change
 - [[decisions-authz]] — design decisions of the M0 authorization-model change
+- [[decisions-crypto]] — design decisions of the M0 hybrid-crypto change

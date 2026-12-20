@@ -1,14 +1,16 @@
-//! Every corpus line decodes and re-encodes to the same JCS bytes (task 6.1).
+//! Every corpus line decodes and re-encodes to the same JCS bytes (m0-authz-model task 6.1,
+//! m0-hybrid-crypto task 5.2).
+#![allow(clippy::expect_used, clippy::panic)] // test helper (clippy.toml covers #[test] fns only)
 
 use cz_model::decode_case;
 
-#[test]
-fn corpus_round_trip() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../lean/oracle/cases/authorization-model.jsonl"
+/// Round-trip every line of `lean/oracle/cases/<file>`; the number of lines checked.
+fn round_trip(file: &str) -> usize {
+    let path = format!(
+        "{}/../../lean/oracle/cases/{file}",
+        env!("CARGO_MANIFEST_DIR")
     );
-    let text = std::fs::read_to_string(path).expect("corpus file");
+    let text = std::fs::read_to_string(&path).expect("corpus file");
     let mut n = 0;
     for (i, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
         let case = decode_case(line.as_bytes()).unwrap_or_else(|e| panic!("line {}: {e}", i + 1));
@@ -17,11 +19,23 @@ fn corpus_round_trip() {
         assert_eq!(
             serde_json_canonicalizer::to_string(&original).expect("jcs"),
             serde_json_canonicalizer::to_string(&again).expect("jcs"),
-            "line {} ({})",
+            "{file} line {} ({})",
             i + 1,
             case.id
         );
         n += 1;
     }
+    n
+}
+
+#[test]
+fn corpus_round_trip() {
+    let n = round_trip("authorization-model.jsonl");
     assert!(n >= 80, "corpus has {n} cases");
+}
+
+#[test]
+fn json_roundtrip_accept() {
+    let n = round_trip("hybrid-signatures.jsonl");
+    assert!(n >= 18, "corpus has {n} cases");
 }

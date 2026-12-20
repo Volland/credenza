@@ -60,9 +60,21 @@ pub fn scenario_id(id: &str) -> &str {
 /// Scenarios of capability `cap` with no case named `cap/<Requirement>/<Scenario>`.
 // @tg: implements:: [[openspec:differential-oracle#Scenario corpus]]
 pub fn missing_scenarios(cap: &str, spec: &str, ids: &BTreeSet<String>) -> Vec<String> {
+    missing_scenarios_of(cap, spec, ids, &[])
+}
+
+/// As [`missing_scenarios`], for the listed requirements only (all of them when `reqs` is empty):
+/// a mixed capability such as hybrid-signatures is critical path only in part.
+pub fn missing_scenarios_of(
+    cap: &str,
+    spec: &str,
+    ids: &BTreeSet<String>,
+    reqs: &[String],
+) -> Vec<String> {
     let have: BTreeSet<&str> = ids.iter().map(|i| scenario_id(i)).collect();
     scenarios(spec)
         .into_iter()
+        .filter(|(r, _)| reqs.is_empty() || reqs.contains(r))
         .map(|(r, s)| format!("{cap}/{r}/{s}"))
         .filter(|id| !have.contains(id.as_str()))
         .collect()

@@ -5,40 +5,43 @@ use cz_model::{
     Action, CaseBody, Cond, Custody, Filter, Grant, Message, Policy, Rule, Scope, State, Time,
 };
 
-pub fn state_of(b: &CaseBody) -> &State {
+/// The state of an authorization case (`decide`, `route`, `visible`); `accept` cases have none.
+pub fn state_of(b: &CaseBody) -> Option<&State> {
     match b {
         CaseBody::Decide { state, .. }
         | CaseBody::Route { state, .. }
-        | CaseBody::Visible { state, .. } => state,
+        | CaseBody::Visible { state, .. } => Some(state),
+        CaseBody::Accept(_) => None,
     }
 }
 
-pub fn state_mut(b: &mut CaseBody) -> &mut State {
+pub fn state_mut(b: &mut CaseBody) -> Option<&mut State> {
     match b {
         CaseBody::Decide { state, .. }
         | CaseBody::Route { state, .. }
-        | CaseBody::Visible { state, .. } => state,
+        | CaseBody::Visible { state, .. } => Some(state),
+        CaseBody::Accept(_) => None,
     }
 }
 
 pub fn message_of(b: &CaseBody) -> Option<&Message> {
     match b {
         CaseBody::Decide { message, .. } | CaseBody::Route { message, .. } => Some(message),
-        CaseBody::Visible { .. } => None,
+        CaseBody::Visible { .. } | CaseBody::Accept(_) => None,
     }
 }
 
 pub fn message_mut(b: &mut CaseBody) -> Option<&mut Message> {
     match b {
         CaseBody::Decide { message, .. } | CaseBody::Route { message, .. } => Some(message),
-        CaseBody::Visible { .. } => None,
+        CaseBody::Visible { .. } | CaseBody::Accept(_) => None,
     }
 }
 
 pub fn policy_mut(b: &mut CaseBody) -> Option<&mut Policy> {
     match b {
         CaseBody::Decide { policy, .. } | CaseBody::Route { policy, .. } => Some(policy),
-        CaseBody::Visible { .. } => None,
+        CaseBody::Visible { .. } | CaseBody::Accept(_) => None,
     }
 }
 
@@ -75,7 +78,9 @@ fn child_links(s: &State) -> Vec<(usize, usize)> {
 }
 
 fn with_link(b: &mut CaseBody, which: usize, f: impl FnOnce(&mut Grant, &Grant)) -> bool {
-    let s = state_mut(b);
+    let Some(s) = state_mut(b) else {
+        return false;
+    };
     let links = child_links(s);
     if links.is_empty() {
         return false;
@@ -126,7 +131,9 @@ pub fn break_issuer(mut b: CaseBody, which: usize) -> CaseBody {
 
 /// Record a revocation of `gid` at node time `tr`.
 pub fn revoke(mut b: CaseBody, gid: &str, tr: Time) -> CaseBody {
-    state_mut(&mut b).revoked.push((gid.to_string(), tr));
+    if let Some(s) = state_mut(&mut b) {
+        s.revoked.push((gid.to_string(), tr));
+    }
     b
 }
 
@@ -187,6 +194,11 @@ pub fn same_sender(mut b: CaseBody, salt: u8) -> CaseBody {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The state of a generated case: the authorization generator makes no `accept` cases.
+    fn st(b: &CaseBody) -> &State {
+        state_of(b).expect("authorization case")
+    }
     use crate::generate::Gen;
     use cz_model::{CaseBody, Grant};
 
@@ -194,19 +206,19 @@ mod tests {
         let g = Gen::new(7);
         (0..2000u64)
             .map(|i| g.case(i).unwrap())
-            .find(|b| !child_links(state_of(b)).is_empty() && message_of(b).is_some())
+            .find(|b| !child_links(st(b)).is_empty() && message_of(b).is_some())
             .expect("a case with a child link")
     }
 
     fn grants_except(b: &CaseBody, i: usize) -> Vec<Grant> {
-        let mut v = state_of(b).grants.clone();
+        let mut v = st(b).grants.clone();
         v.remove(i);
         v
     }
 
     fn changed_child(a: &CaseBody, b: &CaseBody) -> usize {
-        let ga = &state_of(a).grants;
-        let gb = &state_of(b).grants;
+        let ga = &st(a).grants;
+        let gb = &st(b).grants;
         let diff: Vec<usize> = (0..ga.len()).filter(|&i| ga[i] != gb[i]).collect();
         assert_eq!(diff.len(), 1, "exactly one grant changes");
         diff[0]
@@ -225,7 +237,7 @@ mod tests {
             changed += 1;
             let i = changed_child(&b, &w);
             assert_eq!(grants_except(&b, i), grants_except(&w, i));
-            let (gb, gw) = (&state_of(&b).grants[i], &state_of(&w).grants[i]);
+            let (gb, gw) = (&st(&b).grants[i], &st(&w).grants[i]);
             assert_eq!(
                 Grant {
                     scope: gb.scope.clone(),
@@ -242,10 +254,9 @@ mod tests {
     fn drop_conjuncts_changes_condition_and_filter_only() {
         let b = with_children();
         let d = drop_conjuncts(b.clone(), 0);
-        let i = (0..state_of(&b).grants.len())
-            .find(|&i| state_of(&b).grants[i] != state_of(&d).grants[i]);
+        let i = (0..st(&b).grants.len()).find(|&i| st(&b).grants[i] != st(&d).grants[i]);
         if let Some(i) = i {
-            let (gb, gd) = (&state_of(&b).grants[i], &state_of(&d).grants[i]);
+            let (gb, gd) = (&st(&b).grants[i], &st(&d).grants[i]);
             assert_eq!(gd.scope.condition, Cond::Always);
             assert_eq!(gd.scope.filter, Filter::Any);
             let mut back = gd.clone();
@@ -260,7 +271,7 @@ mod tests {
         let b = with_children();
         let x = break_issuer(b.clone(), 0);
         let i = changed_child(&b, &x);
-        let (gb, gx) = (&state_of(&b).grants[i], &state_of(&x).grants[i]);
+        let (gb, gx) = (&st(&b).grants[i], &st(&x).grants[i]);
         assert_ne!(gb.issuer, gx.issuer);
         assert_eq!(
             Grant {
@@ -275,9 +286,9 @@ mod tests {
     fn revoke_appends_one_entry() {
         let b = with_children();
         let r = revoke(b.clone(), "g0", 5);
-        let mut s = state_of(&r).clone();
+        let mut s = st(&r).clone();
         assert_eq!(s.revoked.pop(), Some(("g0".to_string(), 5)));
-        assert_eq!(s, *state_of(&b));
+        assert_eq!(s, *st(&b));
     }
 
     #[test]
@@ -297,7 +308,7 @@ mod tests {
             }
             _ => unreachable!(),
         }
-        assert_eq!(state_of(&b), state_of(&s));
+        assert_eq!(st(&b), st(&s));
     }
 
     #[test]
@@ -323,6 +334,6 @@ mod tests {
         let (mb, ms) = (message_of(&b).unwrap(), message_of(&s).unwrap());
         assert_eq!((&mb.sender, mb.sealed_to), (&ms.sender, ms.sealed_to));
         assert_ne!(mb, ms);
-        assert_eq!(state_of(&b), state_of(&s));
+        assert_eq!(st(&b), st(&s));
     }
 }

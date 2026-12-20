@@ -19,7 +19,7 @@ theorem pairs_within_last :
       cases rest with
       | nil => simp at hr'; exact Or.inl hr'
       | cons x xs => exact Or.inr (pairs_within_last hrest r hr' b (by simp))
-    simp only [List.dropLast_cons₂, List.mem_cons] at hg
+    simp only [List.dropLast_cons_cons, List.mem_cons] at hg
     rcases hg with rfl | hg
     · rcases hbr with rfl | hbr
       · exact hab

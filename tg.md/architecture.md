@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures]
 ---
 # Architecture
 
@@ -49,3 +49,19 @@ The model trusts the inputs the node supplies (node time, `sealedTo`, `sender`, 
 - cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
 
 Case kinds and their coverage buckets are registered in `lean/oracle/kinds.toml` and described by `lean/oracle/schema.json`. A run covers the recorded corpus (`lean/oracle/cases`, one case per scenario, and `cases/regressions`), `ORACLE_CASES` generated cases with every bucket non-empty, one focused suite per Differential scenario and the metamorphic suites (restrict-only, revocation, custody, envelope observability). A disagreement is shrunk and written to `cases/regressions/<hash>.jsonl`; accepted differences live in `lean/oracle/deviations.toml` and fail the run once expired.
+
+## Hybrid signatures
+
+`crates/cz-crypto` signs with composite Ed25519 plus ML-DSA-65, seals with X-Wing and canonicalizes with JCS; `lean/src/Credenza/Crypto` decides acceptance and `lean/CredenzaProofs/Crypto` proves it.
+
+- cites:: [[decisions-crypto#Lean acceptance model]] {intent: usesMethodIn}
+- cites:: [[decisions-crypto#Composite signature encoding]] {intent: usesMethodIn}
+- cites:: [[decisions-crypto#X-Wing seal]] {intent: usesMethodIn}
+- cites:: [[decisions-crypto#Pinned JCS crate]] {intent: usesMethodIn}
+- cites:: [[decisions#Hybrid post-quantum crypto]] {intent: citesAsAuthority}
+
+The library takes randomness from its caller and never serializes a private key. Known-answer vectors (NIST ACVP, X-Wing draft-06, RFC 8032, RFC 8785) live in `crates/cz-crypto/tests/vectors` with their sources and run natively and on wasm32. The oracle's `accept` kind compares `cz-crypto::accept` with the Lean functions over `lean/oracle/cases/hybrid-signatures.jsonl` and generated cases.
+
+Its four parsers are fuzzed (`fuzz/fuzz_targets/{composite_sig,composite_key,jcs,seal_public_key}.rs`): none may panic, accepted keys re-encode to their input, and JCS output canonicalizes to itself.
+
+- cites:: [[decisions-m0#Parser-fuzzing registry]] {intent: usesMethodIn}

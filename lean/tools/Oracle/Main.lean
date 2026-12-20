@@ -2,7 +2,8 @@
 `cz-oracle`: read oracle cases (JSON lines) on standard input and write one result line per case,
 computed by the verified definitions of `Credenza.Authz` (differential-oracle "Lean runner").
 
-`cz-oracle --emit-corpus` writes the recorded scenario cases instead.
+`cz-oracle --emit-corpus [capability]` writes the recorded scenario cases instead (those of one
+capability when it is given).
 -/
 import Oracle.Json
 import Oracle.Scenarios
@@ -33,14 +34,15 @@ partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
 def main (args : List String) : IO UInt32 := do
   let stdout ← IO.getStdout
   match args with
-  | ["--emit-corpus"] =>
+  | "--emit-corpus" :: cap =>
     for sc in Scenarios.corpus do
-      stdout.putStrLn (caseJson sc.id sc.case).compress
+      if cap.all (fun c => sc.id.startsWith (c ++ "/")) then
+        stdout.putStrLn (caseJson sc.id sc.case).compress
     return 0
   | [] =>
     loop (← IO.getStdin) stdout
     stdout.flush
     return 0
   | _ =>
-    IO.eprintln "usage: cz-oracle [--emit-corpus] < cases.jsonl > results.jsonl"
+    IO.eprintln "usage: cz-oracle [--emit-corpus [capability]] < cases.jsonl > results.jsonl"
     return 2

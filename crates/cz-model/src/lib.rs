@@ -1,5 +1,6 @@
-//! Serde types mirroring the Lean authorization model (`lean/src/Credenza/Authz/Types.lean`), with
-//! the same JSON field names and constructor tags, and the differential-oracle case format. No logic.
+//! Serde types mirroring the Lean authorization model (`lean/src/Credenza/Authz/Types.lean`) and the
+//! acceptance model (`lean/src/Credenza/Crypto/Accept.lean`), with the same JSON field names and
+//! constructor tags, and the differential-oracle case format. No logic.
 //!
 //! Encoding (shared with `lean/tools/Oracle/Json.lean`): enumerations without data are the
 //! constructor name as a string; other inductives carry the constructor name in `t`; structures use
@@ -254,6 +255,81 @@ pub enum Outcome {
     Refused { stage: Stage, rule: String },
 }
 
+/// The verification results of the two halves of a decoded composite signature
+/// (`Credenza.Crypto.CompositeCheck`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct CompositeCheck {
+    pub ed25519: bool,
+    #[serde(rename = "mlDsa65")]
+    pub ml_dsa_65: bool,
+}
+
+/// Whether a proof suite is classical or post-quantum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PqClass {
+    Classical,
+    PostQuantum,
+}
+
+/// The check of one inbound proof; `Unsupported` is a suite Credenza does not implement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Check {
+    Verified,
+    Failed,
+    Unsupported,
+}
+
+/// One inbound proof as acceptance sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Proof {
+    pub suite: String,
+    pub cls: PqClass,
+    pub check: Check,
+}
+
+/// Classification of a proof set. The derived order is the model's strict order
+/// `Classical < PostQuantum < Hybrid` (declaration order).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Strength {
+    Classical,
+    PostQuantum,
+    Hybrid,
+}
+
+/// Why an inbound proof set is rejected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Failure {
+    SignatureInvalid,
+    NoVerifiedProof,
+    ProofTooWeak,
+}
+
+/// The result of inbound acceptance: `{"ok": strength}` or `{"error": failure}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum InboundResult {
+    Ok(Strength),
+    Error(Failure),
+}
+
+/// The two shapes of an `accept` case: half checks of a composite signature, or an inbound proof
+/// set under a required strength. A case with `composite` is the first, as in the Lean decoder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AcceptCase {
+    Composite {
+        composite: CompositeCheck,
+    },
+    Inbound {
+        required: Strength,
+        proofs: Vec<Proof>,
+    },
+}
+
 /// The payload of an oracle case, by kind. A case is decoded once and run once, so the size
 /// difference between kinds costs nothing worth boxing for.
 #[allow(clippy::large_enum_variant)]
@@ -277,6 +353,8 @@ pub enum CaseBody {
         record: Record,
         at: Time,
     },
+    /// Kind `accept` (hybrid-signatures, m0-hybrid-crypto).
+    Accept(AcceptCase),
 }
 
 /// One oracle case line (differential-oracle "Shared case format").
@@ -296,6 +374,8 @@ pub enum CaseResult {
     Decision { decision: Decision, wf: bool },
     Outcome { outcome: Outcome },
     Visible { visible: bool },
+    Accepted { accepted: bool },
+    Inbound { inbound: InboundResult },
 }
 
 /// Why a case line did not decode.
@@ -318,6 +398,45 @@ mod tests {
     fn builds_and_runs() {
         let two: u32 = core::hint::black_box(2);
         assert_eq!(two.checked_add(2), Some(4));
+    }
+
+    #[test]
+    fn accept_case_shapes_match_lean() {
+        let line = r#"{"composite":{"ed25519":false,"mlDsa65":true},"id":"x","kind":"accept"}"#;
+        let c = decode_case(line.as_bytes()).unwrap();
+        assert_eq!(
+            c.body,
+            CaseBody::Accept(AcceptCase::Composite {
+                composite: CompositeCheck {
+                    ed25519: false,
+                    ml_dsa_65: true
+                }
+            })
+        );
+        let line = r#"{"id":"y","kind":"accept","proofs":[{"check":"unsupported","cls":"postQuantum","suite":"s"}],"required":"hybrid"}"#;
+        let c = decode_case(line.as_bytes()).unwrap();
+        assert!(matches!(
+            c.body,
+            CaseBody::Accept(AcceptCase::Inbound {
+                required: Strength::Hybrid,
+                ..
+            })
+        ));
+        let back = serde_json::to_value(&c).unwrap();
+        assert_eq!(
+            back,
+            serde_json::from_str::<serde_json::Value>(line).unwrap()
+        );
+        let r = CaseResult::Inbound {
+            inbound: InboundResult::Error(Failure::ProofTooWeak),
+        };
+        assert_eq!(
+            serde_json::to_string(&r).unwrap(),
+            r#"{"inbound":{"error":"proofTooWeak"}}"#
+        );
+        assert!(
+            Strength::Classical < Strength::PostQuantum && Strength::PostQuantum < Strength::Hybrid
+        );
     }
 
     #[test]

@@ -6,7 +6,8 @@ use cz_authz::decide::BUILTIN_REASONS;
 use cz_authz::scope::{covers, in_window};
 use cz_authz::view::view_of_record;
 use cz_model::{
-    Action, CaseBody, CaseResult, Custody, Decision, GrantKind, Host, Outcome, Stage, Witness,
+    AcceptCase, Action, CaseBody, CaseResult, Custody, Decision, Failure, GrantKind, Host,
+    InboundResult, Outcome, Stage, Strength, Witness,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,6 +16,10 @@ use std::path::Path;
 #[derive(Debug, Clone, Deserialize)]
 pub struct KindEntry {
     pub spec: String,
+    /// For a capability that is only partly critical path: the requirements whose scenarios need
+    /// corpus cases. Empty means every requirement.
+    #[serde(default)]
+    pub requirements: Vec<String>,
     pub buckets: Vec<String>,
 }
 
@@ -30,11 +35,13 @@ pub fn load_kinds(path: &Path) -> Result<Kinds, String> {
     toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+// @tg: implements:: [[openspec:hybrid-signatures#Acceptance cases in the oracle]] {note: "accept kind and buckets"}
 pub fn kind_of(b: &CaseBody) -> &'static str {
     match b {
         CaseBody::Decide { .. } => "decide",
         CaseBody::Route { .. } => "route",
         CaseBody::Visible { .. } => "visible",
+        CaseBody::Accept(_) => "accept",
     }
 }
 
@@ -127,6 +134,26 @@ pub fn buckets_of(b: &CaseBody, r: &CaseResult) -> Vec<String> {
                 "false:other"
             };
             vec![why.to_string()]
+        }
+        (CaseBody::Accept(AcceptCase::Composite { composite }), CaseResult::Accepted { .. }) => {
+            let b = match (composite.ed25519, composite.ml_dsa_65) {
+                (true, true) => "composite:both",
+                (true, false) => "composite:ed25519Only",
+                (false, true) => "composite:mlDsa65Only",
+                (false, false) => "composite:neither",
+            };
+            vec![b.to_string()]
+        }
+        (CaseBody::Accept(AcceptCase::Inbound { .. }), CaseResult::Inbound { inbound }) => {
+            let b = match inbound {
+                InboundResult::Ok(Strength::Hybrid) => "ok:hybrid",
+                InboundResult::Ok(Strength::PostQuantum) => "ok:postQuantum",
+                InboundResult::Ok(Strength::Classical) => "ok:classical",
+                InboundResult::Error(Failure::ProofTooWeak) => "error:proofTooWeak",
+                InboundResult::Error(Failure::SignatureInvalid) => "error:signatureInvalid",
+                InboundResult::Error(Failure::NoVerifiedProof) => "error:noVerifiedProof",
+            };
+            vec![b.to_string()]
         }
         _ => vec!["mismatched-result".to_string()],
     }

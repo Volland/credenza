@@ -27,6 +27,7 @@ fn runner_reports_disagreement() {
         };
         let mut c = b;
         for pr in state_mut(&mut c)
+            .expect("authorization case")
             .protocols
             .iter_mut()
             .filter(|p| p.hash == m.protocol)

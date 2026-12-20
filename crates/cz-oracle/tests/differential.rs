@@ -9,13 +9,11 @@
 
 mod common;
 
-use common::{decide_like, focused, message_grant, run};
+use common::{decide_like, focused, message_grant, run, st, st_mut};
 use cz_authz::decide::BUILTIN_REASONS;
 use cz_model::{Action, ActionRule, CaseBody, Cond, Filter, GrantKind, Rule, Stage, Subject, Who};
 use cz_oracle::buckets::{empty_buckets, load_kinds};
-use cz_oracle::mutators::{
-    break_issuer, drop_conjuncts, message_mut, message_of, revoke, state_mut, state_of, widen,
-};
+use cz_oracle::mutators::{break_issuer, drop_conjuncts, message_mut, message_of, revoke, widen};
 use cz_oracle::{env_count, oracle_dir};
 use std::collections::BTreeSet;
 
@@ -31,13 +29,13 @@ fn stranger_refusal() {
             return vec![];
         }
         let sender = message_of(&b).map(|m| m.sender.clone()).unwrap_or_default();
-        let s = state_mut(&mut b);
+        let s = st_mut(&mut b);
         s.relationships.retain(|v| *v != sender);
         if sender == s.owner {
             if let Some(m) = message_mut(&mut b) {
                 m.sender = "did:c".into();
             }
-            state_mut(&mut b).relationships.retain(|v| v != "did:c");
+            st_mut(&mut b).relationships.retain(|v| v != "did:c");
         }
         vec![b]
     });
@@ -83,7 +81,7 @@ fn authenticated_admission() {
         if let Some(m) = message_mut(&mut flipped) {
             m.author_sig_ok = !m.author_sig_ok;
         }
-        if let Some(g) = state_mut(&mut flipped).grants.first_mut() {
+        if let Some(g) = st_mut(&mut flipped).grants.first_mut() {
             g.proof_ok = !g.proof_ok;
         }
         vec![b, flipped]
@@ -112,7 +110,7 @@ fn author_binding() {
 #[test]
 fn relay_grant() {
     run(focused(), &|b| {
-        let Some(relay) = state_of(&b)
+        let Some(relay) = st(&b)
             .grants
             .iter()
             .find(|g| g.kind == GrantKind::Relay)
@@ -130,11 +128,7 @@ fn relay_grant() {
         }
         let with_relay = |f: &dyn Fn(&mut cz_model::Grant)| {
             let mut c = base.clone();
-            if let Some(g) = state_mut(&mut c)
-                .grants
-                .iter_mut()
-                .find(|g| g.id == relay.id)
-            {
+            if let Some(g) = st_mut(&mut c).grants.iter_mut().find(|g| g.id == relay.id) {
                 f(g);
             }
             c
@@ -175,7 +169,7 @@ fn unknown_protocol_path() {
 #[test]
 fn action_rules() {
     run(focused(), &|b| {
-        if !decide_like(&b) || state_of(&b).records.is_empty() {
+        if !decide_like(&b) || st(&b).records.is_empty() {
             return vec![];
         }
         let mut missing = b.clone();
@@ -183,12 +177,12 @@ fn action_rules() {
             m.parent = Some("r9".into());
         }
         let mut cyclic = b.clone();
-        let last = state_of(&cyclic)
+        let last = st(&cyclic)
             .records
             .last()
             .map(|r| r.id.clone())
             .unwrap_or_default();
-        if let Some(r) = state_mut(&mut cyclic).records.last_mut() {
+        if let Some(r) = st_mut(&mut cyclic).records.last_mut() {
             r.parent = Some(r.id.clone());
         }
         if let Some(m) = message_mut(&mut cyclic) {
@@ -206,7 +200,7 @@ fn witness_choice() {
             return vec![];
         };
         let mut both = b.clone();
-        let s = state_mut(&mut both);
+        let s = st_mut(&mut both);
         for pr in s.protocols.iter_mut().filter(|p| p.hash == m.protocol) {
             for t in pr.rules.iter_mut().filter(|t| t.path == m.path) {
                 t.actions.push(ActionRule {
@@ -228,7 +222,7 @@ fn witness_choice() {
 #[test]
 fn chain_validity() {
     run(focused(), &|b| {
-        let has_child = state_of(&b).grants.iter().any(|g| g.parent.is_some());
+        let has_child = st(&b).grants.iter().any(|g| g.parent.is_some());
         if !has_child {
             return vec![];
         }
@@ -249,12 +243,12 @@ fn grant_restrictions() {
         let Some(m) = message_of(&b).cloned() else {
             return vec![];
         };
-        let Some(gid) = message_grant(state_of(&b), &m).map(|g| g.id.clone()) else {
+        let Some(gid) = message_grant(st(&b), &m).map(|g| g.id.clone()) else {
             return vec![];
         };
         let set = |f: &dyn Fn(&mut cz_model::Grant)| {
             let mut c = b.clone();
-            if let Some(g) = state_mut(&mut c).grants.iter_mut().find(|g| g.id == gid) {
+            if let Some(g) = st_mut(&mut c).grants.iter_mut().find(|g| g.id == gid) {
                 f(g);
             }
             c
@@ -265,7 +259,7 @@ fn grant_restrictions() {
                 who: Subject::Author,
             }
         });
-        state_mut(&mut kyc)
+        st_mut(&mut kyc)
             .facts
             .push(("kyc".into(), m.author.clone()));
         vec![
@@ -302,15 +296,15 @@ fn depth_bound() {
         let Some(m) = message_of(&b).cloned() else {
             return vec![];
         };
-        let Some(leaf) = message_grant(state_of(&b), &m).map(|g| g.id.clone()) else {
+        let Some(leaf) = message_grant(st(&b), &m).map(|g| g.id.clone()) else {
             return vec![];
         };
         let mut shallow = b.clone();
-        state_mut(&mut shallow).max_depth = 0;
+        st_mut(&mut shallow).max_depth = 0;
         let mut one = b.clone();
-        state_mut(&mut one).max_depth = 1;
+        st_mut(&mut one).max_depth = 1;
         let mut cyclic = b.clone();
-        if let Some(root) = state_mut(&mut cyclic)
+        if let Some(root) = st_mut(&mut cyclic)
             .grants
             .iter_mut()
             .find(|g| g.parent.is_none())
@@ -328,7 +322,7 @@ fn window() {
         let Some(m) = message_of(&b).cloned() else {
             return vec![];
         };
-        let Some(w) = message_grant(state_of(&b), &m).map(|g| g.scope.window) else {
+        let Some(w) = message_grant(st(&b), &m).map(|g| g.scope.window) else {
             return vec![];
         };
         let mut times = vec![w.start.saturating_sub(1), w.start];
@@ -348,8 +342,8 @@ fn window() {
     });
 }
 
-/// The main generated run: every case kind, `ORACLE_CASES` cases (100,000 by default), and every
-/// registered coverage bucket non-empty.
+/// The main generated run: every authorization case kind, `ORACLE_CASES` cases (100,000 by
+/// default), and every registered bucket of those kinds non-empty (`accept` runs in `accept.rs`).
 // @tg: verifies:: [[openspec:authorization-model#Refusals name stage and rule#Differential refusal reasons]]
 #[test]
 fn refusal_reasons() {
@@ -359,7 +353,8 @@ fn refusal_reasons() {
         eprintln!("{kind}: {m:?}");
     }
     let kinds = load_kinds(&oracle_dir().join("kinds.toml")).unwrap();
-    let empty = empty_buckets(&kinds, &r.seen, &BTreeSet::new());
+    let authz: BTreeSet<String> = ["decide", "route", "visible"].map(String::from).into();
+    let empty = empty_buckets(&kinds, &r.seen, &authz);
     assert!(empty.is_empty(), "empty coverage buckets: {empty:?}");
     for (stage, rule) in BUILTIN_REASONS {
         let b = format!(
@@ -385,7 +380,7 @@ fn view() {
             return vec![];
         };
         let (at, gid) = (*at, grant.id.clone());
-        let root = state_of(&b)
+        let root = st(&b)
             .grants
             .iter()
             .find(|g| g.parent.is_none())

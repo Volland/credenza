@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Volland/credenza/lean/oracle/schema.json",
   "title": "Credenza differential-oracle case or result line",
-  "description": "One JSON line of an oracle case file or result file (m0-authz-model design D5). Enumerations without data are strings; other inductives carry their constructor name in `t`; structures use the Lean field names; absent options are null.",
+  "description": "One JSON line of an oracle case file or result file (m0-authz-model design D5; kind `accept` from m0-hybrid-crypto). Enumerations without data are strings; other inductives carry their constructor name in `t`; structures use the Lean field names; absent options are null.",
   "oneOf": [
     {
       "$ref": "#/$defs/Case"
@@ -1062,6 +1062,59 @@
             "at"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "const": "error"
+            },
+            "kind": {
+              "const": "accept"
+            },
+            "composite": {
+              "$ref": "#/$defs/CompositeCheck"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "composite"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "const": "error"
+            },
+            "kind": {
+              "const": "accept"
+            },
+            "required": {
+              "$ref": "#/$defs/Strength"
+            },
+            "proofs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Proof"
+              }
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "required",
+            "proofs"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1121,6 +1174,55 @@
                     "visible"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "accepted"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "inbound": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ok": {
+                              "$ref": "#/$defs/Strength"
+                            }
+                          },
+                          "required": [
+                            "ok"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "error": {
+                              "$ref": "#/$defs/Failure"
+                            }
+                          },
+                          "required": [
+                            "error"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "inbound"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -1146,6 +1248,69 @@
           "additionalProperties": false
         }
       ]
+    },
+    "PqClass": {
+      "enum": [
+        "classical",
+        "postQuantum"
+      ]
+    },
+    "Check": {
+      "enum": [
+        "verified",
+        "failed",
+        "unsupported"
+      ]
+    },
+    "Strength": {
+      "enum": [
+        "classical",
+        "postQuantum",
+        "hybrid"
+      ]
+    },
+    "Failure": {
+      "enum": [
+        "signatureInvalid",
+        "noVerifiedProof",
+        "proofTooWeak"
+      ]
+    },
+    "CompositeCheck": {
+      "type": "object",
+      "properties": {
+        "ed25519": {
+          "type": "boolean"
+        },
+        "mlDsa65": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ed25519",
+        "mlDsa65"
+      ],
+      "additionalProperties": false
+    },
+    "Proof": {
+      "type": "object",
+      "properties": {
+        "suite": {
+          "type": "string"
+        },
+        "cls": {
+          "$ref": "#/$defs/PqClass"
+        },
+        "check": {
+          "$ref": "#/$defs/Check"
+        }
+      },
+      "required": [
+        "suite",
+        "cls",
+        "check"
+      ],
+      "additionalProperties": false
     }
   }
 }

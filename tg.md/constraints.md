@@ -56,6 +56,8 @@ ML-KEM and ML-DSA are standardized in FIPS 203 and 204; X-Wing is an IETF draft 
 Source: NIST FIPS 203, FIPS 204, draft-connolly-cfrg-xwing-kem, W3C quantum-safe cryptosuites draft.
 
 - constrains:: [[adr:0016]] {strength: must, note: "drafts pinned; new suite id on change"}
+- constrains:: [[decisions-crypto#X-Wing seal]] {strength: must, note: "draft-connolly-cfrg-xwing-kem-06, KEM id 0x647a"}
+- constrains:: [[decisions-crypto#Composite signature encoding]] {strength: must, note: "FIPS 204 pure ML-DSA-65, empty context"}
 
 ## Right to erasure
 

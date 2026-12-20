@@ -14,5 +14,29 @@ workspace = true
 [features]
 default = []
 
+[dependencies]
+cz-model.workspace = true
+ml-dsa.workspace = true
+ml-kem.workspace = true
+x-wing.workspace = true
+ed25519-dalek.workspace = true
+x25519-dalek.workspace = true
+sha2.workspace = true
+sha3.workspace = true
+hkdf.workspace = true
+chacha20poly1305.workspace = true
+hpke.workspace = true
+zeroize.workspace = true
+subtle.workspace = true
+secrecy.workspace = true
+bs58.workspace = true
+rand_core.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+serde_json_canonicalizer.workspace = true
+thiserror.workspace = true
+
 [dev-dependencies]
 wasm-bindgen-test.workspace = true
+chacha20.workspace = true
+static_assertions.workspace = true
+serde.workspace = true

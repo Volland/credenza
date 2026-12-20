@@ -20,6 +20,7 @@ seed-bug = ["cz-authz/seed-bug"]
 [dependencies]
 cz-model.workspace = true
 cz-authz.workspace = true
+cz-crypto.workspace = true
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true, features = ["std"] }
 serde_json_canonicalizer.workspace = true

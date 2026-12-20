@@ -12,10 +12,39 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "=0.4.13"
 cz-model = { path = "../crates/cz-model" }
+cz-crypto = { path = "../crates/cz-crypto" }
 
 [[bin]]
 name = "decode_case"
 path = "fuzz_targets/decode_case.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "composite_sig"
+path = "fuzz_targets/composite_sig.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "composite_key"
+path = "fuzz_targets/composite_key.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "jcs"
+path = "fuzz_targets/jcs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "seal_public_key"
+path = "fuzz_targets/seal_public_key.rs"
 test = false
 doc = false
 bench = false

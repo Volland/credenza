@@ -274,6 +274,61 @@ instance : FromJson State := ⟨fun j => do
   let maxDepth ← field j "maxDepth"
   return { owner, protocols, grants, revoked, records, relationships, facts, maxDepth }⟩
 
+/-! ## Acceptance (hybrid-signatures) -/
+
+section
+open Credenza.Crypto (CompositeCheck PqClass Check Proof Strength Failure)
+
+instance : ToJson PqClass := ⟨fun | .classical => "classical" | .postQuantum => "postQuantum"⟩
+instance : FromJson PqClass := ⟨fun j => do
+  match ← j.getStr? with
+  | "classical" => pure .classical | "postQuantum" => pure .postQuantum
+  | s => throw s!"unknown class '{s}'"⟩
+
+instance : ToJson Check := ⟨fun | .verified => "verified" | .failed => "failed" | .unsupported => "unsupported"⟩
+instance : FromJson Check := ⟨fun j => do
+  match ← j.getStr? with
+  | "verified" => pure .verified | "failed" => pure .failed | "unsupported" => pure .unsupported
+  | s => throw s!"unknown check '{s}'"⟩
+
+instance : ToJson Strength := ⟨fun
+  | .classical => "classical" | .postQuantum => "postQuantum" | .hybrid => "hybrid"⟩
+instance : FromJson Strength := ⟨fun j => do
+  match ← j.getStr? with
+  | "classical" => pure .classical | "postQuantum" => pure .postQuantum | "hybrid" => pure .hybrid
+  | s => throw s!"unknown strength '{s}'"⟩
+
+instance : ToJson Failure := ⟨fun
+  | .signatureInvalid => "signatureInvalid" | .noVerifiedProof => "noVerifiedProof"
+  | .proofTooWeak => "proofTooWeak"⟩
+instance : FromJson Failure := ⟨fun j => do
+  match ← j.getStr? with
+  | "signatureInvalid" => pure .signatureInvalid | "noVerifiedProof" => pure .noVerifiedProof
+  | "proofTooWeak" => pure .proofTooWeak
+  | s => throw s!"unknown failure '{s}'"⟩
+
+instance : ToJson CompositeCheck := ⟨fun c => Json.mkObj
+  [("ed25519", toJson c.ed25519), ("mlDsa65", toJson c.mlDsa65)]⟩
+instance : FromJson CompositeCheck := ⟨fun j => do
+  let ed25519 ← field j "ed25519"
+  let mlDsa65 ← field j "mlDsa65"
+  return { ed25519, mlDsa65 }⟩
+
+instance : ToJson Proof := ⟨fun p => Json.mkObj
+  [("suite", toJson p.suite), ("cls", toJson p.cls), ("check", toJson p.check)]⟩
+instance : FromJson Proof := ⟨fun j => do
+  let suite ← field j "suite"
+  let cls ← field j "cls"
+  let check ← field j "check"
+  return { suite, cls, check }⟩
+
+/-- `{"ok": strength}` or `{"error": failure}`. -/
+def inboundJson : Except Failure Strength → Json
+  | .ok s => Json.mkObj [("ok", toJson s)]
+  | .error f => Json.mkObj [("error", toJson f)]
+
+end
+
 /-! ## Cases and results -/
 
 /-- The case object without its `id`. -/
@@ -283,6 +338,8 @@ def caseFields : Case → List (String × Json)
       ("policy", toJson p), ("message", toJson m)]
   | .visible s g r t => [("kind", "visible"), ("state", toJson s), ("grant", toJson g),
       ("record", toJson r), ("at", toJson t)]
+  | .acceptComposite c => [("kind", "accept"), ("composite", toJson c)]
+  | .acceptInbound req ps => [("kind", "accept"), ("required", toJson req), ("proofs", toJson ps)]
 
 def caseJson (id : String) (c : Case) : Json := Json.mkObj (("id", toJson id) :: caseFields c)
 
@@ -291,11 +348,18 @@ def Case.fromJson? (j : Json) : Except String Case := do
   | "decide" => return .decide (← field j "state") (← field j "policy") (← field j "message")
   | "route" => return .route (← field j "host") (← field j "state") (← field j "policy") (← field j "message")
   | "visible" => return .visible (← field j "state") (← field j "grant") (← field j "record") (← field j "at")
+  | "accept" =>
+    if j.getObjValD "composite" == Json.null then
+      return .acceptInbound (← field j "required") (← field j "proofs")
+    else
+      return .acceptComposite (← field j "composite")
   | k => throw s!"unknown kind '{k}'"
 
 def resultJson : Result → Json
   | .decision d wf => Json.mkObj [("decision", toJson d), ("wf", toJson wf)]
   | .outcome o => Json.mkObj [("outcome", toJson o)]
   | .visible b => Json.mkObj [("visible", toJson b)]
+  | .accepted b => Json.mkObj [("accepted", toJson b)]
+  | .inbound r => Json.mkObj [("inbound", inboundJson r)]
 
 end Oracle

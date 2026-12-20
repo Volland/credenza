@@ -41,3 +41,12 @@ pub fn message_grant<'a>(s: &'a State, m: &Message) -> Option<&'a Grant> {
     let gid = m.grant.as_deref()?;
     s.grants.iter().find(|g| g.id == gid)
 }
+
+/// The state of a generated authorization case (the authorization generator makes no `accept` case).
+pub fn st(b: &CaseBody) -> &State {
+    cz_oracle::mutators::state_of(b).expect("authorization case")
+}
+
+pub fn st_mut(b: &mut CaseBody) -> &mut State {
+    cz_oracle::mutators::state_mut(b).expect("authorization case")
+}

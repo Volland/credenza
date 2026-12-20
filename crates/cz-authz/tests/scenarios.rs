@@ -44,6 +44,7 @@ fn run(id: &str) -> CaseResult {
         } => CaseResult::Visible {
             visible: cz_authz::visible(&state, &grant, &record, at),
         },
+        CaseBody::Accept(_) => panic!("{id} is not an authorization case"),
     }
 }
 

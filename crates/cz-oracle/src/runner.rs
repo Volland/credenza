@@ -5,7 +5,8 @@ use crate::buckets::{Seen, buckets_of, kind_of};
 use crate::deviations::Deviation;
 use crate::generate::{Gen, shrink};
 use crate::lean::LeanRunner;
-use cz_model::{Case, CaseBody, CaseResult, decode_case};
+use cz_crypto::accept;
+use cz_model::{AcceptCase, Case, CaseBody, CaseResult, decode_case};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -39,6 +40,12 @@ pub fn rust_result(c: &Case) -> CaseResult {
             at,
         } => CaseResult::Visible {
             visible: cz_authz::visible(state, grant, record, *at),
+        },
+        CaseBody::Accept(AcceptCase::Composite { composite }) => CaseResult::Accepted {
+            accepted: accept::accept_composite(*composite),
+        },
+        CaseBody::Accept(AcceptCase::Inbound { required, proofs }) => CaseResult::Inbound {
+            inbound: accept::inbound_result(accept::accept_inbound(*required, proofs)),
         },
     }
 }
