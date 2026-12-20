@@ -1,0 +1,16 @@
+[package]
+name = "s2-spike"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Spike S2: tsp_sdk targets, round trips, suites and extension point"
+
+[dependencies]
+# pq: X-Wing (HPKE KEM 0x647a) encryption keys and ML-DSA-65 signature keys by default; no
+# `async`, so no network stack, sockets or tokio.
+tsp_sdk = { version = "=0.16.0", default-features = false, features = ["pq"] }
+url = "=2.5.7"
+
+[dev-dependencies]
+wasm-bindgen-test = "=0.3.78"

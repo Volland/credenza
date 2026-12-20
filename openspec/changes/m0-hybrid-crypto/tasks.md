@@ -2,7 +2,7 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
 
 ## 1. Prerequisites outside this repository
 
-- [ ] 1.1 PREREQUISITE, owner spike S2 here / OpenWallet Foundation upstream, outside this repository: pin the `tsp_sdk` version (or a fork by commit, with the upstream PR link) chosen by spike S2; record it in the proposal's table.
+- [x] 1.1 PREREQUISITE, owner spike S2 here / OpenWallet Foundation upstream, outside this repository: pin the `tsp_sdk` version (or a fork by commit, with the upstream PR link) chosen by spike S2; record it in the proposal's table.
   - **Spec:** Proposal prerequisite P3. `Cargo.toml` names `tsp_sdk` as `=x.y.z` or `git = …, rev = "<40-hex>"`; the proposal row records the same version or commit and, for a fork, the upstream PR URL.
   - **Proof:** n/a (prerequisite) — evidence: the pinned line in `Cargo.toml` and `Cargo.lock`, plus the proposal row.
   - **Verify:** `cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name=="tsp_sdk") | .version, .source'` → one exact version or git source with `rev`; `scripts/pin-check` → exit 0.
@@ -121,11 +121,11 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
 
 ## 6. Spike S2
 
-- [ ] 6.1 S2: build `tsp_sdk` for wasm32, aarch64-apple-ios and aarch64-linux-android; run a direct and a nested two-party round trip natively; list its KEM and signature suites and the extension point; report whether its API can be bound through UniFFI; append results.
+- [x] 6.1 S2: build `tsp_sdk` for wasm32, aarch64-apple-ios and aarch64-linux-android; run a direct and a nested two-party round trip natively; list its KEM and signature suites and the extension point; report whether its API can be bound through UniFFI; append results.
   - **Spec:** Design D5 S2 exit criteria; adr:0020 (TSP is the only party-to-party transport) and adr:0021 (UniFFI/napi-rs bindings). Output: build status per target, round-trip logs, suite list, extension point, UniFFI-bindability notes (types crossing the boundary, async model).
   - **Proof:** n/a (spike) — evidence: `spikes/s2/` program, CI logs per target, "Spike results" entry.
   - **Verify:** `cargo build -p s2-spike --target wasm32-unknown-unknown && cargo build -p s2-spike --target aarch64-apple-ios && cargo ndk -t arm64-v8a build -p s2-spike` → each exit 0 or a recorded failure in "Spike results"; `cargo run -p s2-spike -- roundtrip --mode direct` and `--mode nested` → both print `delivered` and exit 0.
-- [ ] 6.2 S2 outcome: if no hybrid suite is pluggable, write an ADR amending adr:0016 and adr:0011 for the double-seal fallback (`amends::`), and open the upstream issue/PR.
+- [x] 6.2 S2 outcome: if no hybrid suite is pluggable, write an ADR amending adr:0016 and adr:0011 for the double-seal fallback (`amends::`), and open the upstream issue/PR.
   - **Spec:** Design D5 S2 fallback: inner payload sealed with X-Wing (5.8) before TSP sealing; recorded as `amends:: adr:0016` and `amends:: adr:0011`.
   - **Proof:** n/a (decision) — evidence: the ADR and the upstream issue/PR URL in "Spike results".
   - **Verify:** if S2 found no pluggable hybrid suite: `grep -lE 'adr:0016' docs/adr/*.md | xargs grep -l 'adr:0011' | xargs grep -l 'amends'` → one new ADR, and `tg check` → passes; otherwise "Spike results" states `hybrid suite: pluggable` and no ADR is required.

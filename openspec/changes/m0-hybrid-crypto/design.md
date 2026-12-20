@@ -170,4 +170,14 @@ Greenfield; no migration. Rollback means reverting the change.
 
 ## Spike results
 
-_To be filled by tasks 6.x and 7.x._
+### S2, `tsp_sdk` (2026-12-20)
+
+Pinned: `tsp_sdk = "=0.16.0"` (crates.io), `default-features = false, features = ["pq"]`, in `spikes/s2` (its own workspace, `spikes/Cargo.lock`). Without `async` it pulls no network stack (no reqwest, tokio, hyper or quinn).
+
+- **Targets.** `cargo build -p s2-spike` succeeds for `wasm32-unknown-unknown`, `aarch64-apple-ios` (Mach-O arm64) and `aarch64-linux-android` (`cargo ndk -t arm64-v8a`, NDK 27.0.11718014), with Rust 1.91.1.
+- **Round trips.** `cargo run -p s2-spike -- roundtrip --mode direct` and `--mode nested` print `delivered` natively, with the PQ suites (default) and with `--suite classical`; `tests/roundtrip.rs` runs both PQ round trips natively and on wasm32 (Node, `wasm-bindgen-test-runner`).
+- **Suites.** Encryption: HPKE-Base with X25519 or `MLKEM768-X25519`, which is X-Wing (HPKE KEM `0x647a`, `hpke` 0.14.1), the same KEM as `cz-crypto::seal`; the libsodium sealed box. Signatures: `Ed25519` or `MlDsa65`, one per VID. No composite signature.
+- **Extension point.** None for signatures: `VidSignatureKeyType`, the CESR `SignatureType` code (0, 1, 2) and the secure area's `KeyType` are closed enums, so a composite suite needs an upstream change to the wire format. Keys sit behind the `SecureArea` trait (`sign`, `key_agreement`, `kem_decapsulate`, nothing returns a key), but `SecureStore` is bound to the in-memory `SoftwareSecureArea`.
+- **Hybrid suite.** KEM: hybrid and built in, so no double seal is needed for confidentiality. Signature: not pluggable.
+- **Bindings (adr:0021).** `SecureStore` and `OwnedVid` are `Send + Sync` (checked at compile time), so the facade can hold a store per endpoint as a UniFFI/napi-rs object over the synchronous API. Received messages borrow the input buffer and must be copied into owned records at the boundary. `WalletState` export carries the secure area's keys, so the facade must not expose wallet export (adr:0014).
+- **Observations.** Nested VIDs are generated with the build's default suites, not the parent's (with `pq`, ML-DSA-65 even under a classical parent). The SDK draws randomness from the OS (`OsRng`), unlike `cz-crypto`, which takes it from the caller. It uses an older RustCrypto generation than the core (`hpke` 0.14, `ed25519-dalek` 2.2, `rand` 0.8; `ml-dsa` resolves to the same 0.1.3), so the two coexist as duplicate crates.

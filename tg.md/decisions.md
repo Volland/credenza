@@ -175,6 +175,16 @@ Every exchange between parties is a TSP message between VIDs; no REST or other s
 - motivated_by:: [[constraints#TSP wire protocol]] {weight: primary}
 - motivated_by:: [[decisions#Restrict-only policy]] {note: "one envelope and admission path for every request"}
 
+## ML-DSA-65 TSP envelopes
+
+TSP envelopes are sealed with X-Wing and signed with ML-DSA-65 through `tsp_sdk`'s post-quantum suites; the composite signature lives on the author-signed inner message until TSP has a composite type.
+
+- cites:: [[adr:0022]] {intent: citesAsSourceDocument}
+- amends:: [[decisions#Hybrid post-quantum crypto]]
+- amends:: [[decisions#VID methods and TSP stack]]
+- motivated_by:: [[constraints#TSP wire protocol]] {weight: primary, note: "no composite signature code in tsp_sdk 0.16"}
+- motivated_by:: [[decisions#Author-signed messages]]
+
 ## Language bindings
 
 One UniFFI facade generates Swift, Kotlin and Python bindings and napi-rs exposes it to Node; bindings are thin, never pass secret bytes and are the only crates allowed generated unsafe code.

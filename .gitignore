@@ -15,3 +15,6 @@ node_modules/
 # cargo-fuzz working files
 fuzz/corpus/
 fuzz/artifacts/
+
+# spike builds
+spikes/target/
