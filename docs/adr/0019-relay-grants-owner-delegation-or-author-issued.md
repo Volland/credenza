@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-19
 decision-makers: [Volodymyr Pavlyshyn]
 ---
@@ -60,3 +60,5 @@ An author relay grant with a long window lets the forwarder resubmit the author'
 ## More Information
 
 Amends [0013. Author-signed inner message](0013-author-signed-inner-message.md) (the meaning of "relay grant") and [0006. Grants as verifiable credentials](0006-grants-as-verifiable-credentials.md) (adds the `relay` grant kind, which is not part of any delegation chain). Specified by `[[openspec:authorization-model#Author bound to sender]]` in the change `m0-authz-model`.
+
+Reviewed by Volodymyr Pavlyshyn on 2026-12-20 and accepted as written: the model, the proofs and the differential oracle of `m0-authz-model` implement exactly these two forms of author binding.

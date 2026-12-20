@@ -4,7 +4,7 @@ All party-to-party communication is TSP (adr:0020). `Message.sender` and `Messag
 
 ## 1. ADR and preconditions
 
-- [ ] 1.1 Review ADR 0019 (relay grants) with the decision-maker; keep `status: proposed` until archive, then set `accepted`.
+- [x] 1.1 Review ADR 0019 (relay grants) with the decision-maker; keep `status: proposed` until archive, then set `accepted`.
   - **Spec:** `docs/adr/0019-relay-grants-owner-delegation-or-author-issued.md` states the two forms of author binding used by [[openspec:authorization-model#Author bound to sender]] and [[openspec:authorization-model#Relay grants are single-link]].
   - **Proof:** n/a (decision record). Evidence: a review note with the reviewer's name and date added under "More Information".
   - **Verify:** `grep -c '^status: proposed' docs/adr/0019-*.md` → `1`; `grep -c 'Reviewed by' docs/adr/0019-*.md` → `1`.
@@ -336,11 +336,11 @@ All proofs go in `lean/CredenzaProofs/Authz/<File>.lean`. Each index entry is ke
   - **Spec:** OpenSpec format of this change.
   - **Proof:** n/a.
   - **Verify:** `openspec validate m0-authz-model --strict` → "Change 'm0-authz-model' is valid".
-- [ ] 9.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including `lake exe policy-check --change m0-authz-model --strict` and the full oracle with no expired deviation.
+- [x] 9.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including `lake exe policy-check --change m0-authz-model --strict` and the full oracle with no expired deviation.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]] for this change.
   - **Proof:** the union of group 4 (proofs) and group 7 (refinement).
   - **Verify:** the CI workflow → green on both runners; `scripts/ci.sh` locally → exit 0.
-- [ ] 9.3 Set ADR 0019 to `accepted` and update `tg.md/decisions.md` accordingly.
+- [x] 9.3 Set ADR 0019 to `accepted` and update `tg.md/decisions.md` accordingly.
   - **Spec:** ADR 0019 front matter `status: accepted`. The `[[decisions#Relay grants]]` section is unchanged apart from its status.
   - **Proof:** n/a (decision record).
   - **Verify:** `grep -c '^status: accepted' docs/adr/0019-*.md` → `1`; `tg check` → pass.
