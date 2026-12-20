@@ -44,6 +44,12 @@ pub fn multibase(raw: &[u8]) -> String {
     format!("z{}", bs58::encode(raw).into_string())
 }
 
+/// Multibase `u`: base64url without padding (composite signatures, RFC 10073 values).
+pub fn multibase_u(raw: &[u8]) -> String {
+    use base64ct::{Base64UrlUnpadded, Encoding as _};
+    format!("u{}", Base64UrlUnpadded::encode_string(raw))
+}
+
 /// Counts verification calls; answers `true`.
 #[derive(Default)]
 pub struct Counting {

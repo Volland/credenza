@@ -220,6 +220,7 @@ dependencies = [
 name = "cz-crypto"
 version = "0.1.0"
 dependencies = [
+ "base64ct",
  "bs58",
  "chacha20",
  "chacha20poly1305",

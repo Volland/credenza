@@ -185,6 +185,15 @@ TSP envelopes are sealed with X-Wing and signed with ML-DSA-65 through `tsp_sdk`
 - motivated_by:: [[constraints#TSP wire protocol]] {weight: primary, note: "no composite signature code in tsp_sdk 0.16"}
 - motivated_by:: [[decisions#Author-signed messages]]
 
+## Composite did:webvh extension
+
+Owner did:webvh logs use a Credenza extension (`did:webvh:1.0+credenza-composite-v1`) whose update keys and log proofs are composite, because did:webvh 1.0 admits only `eddsa-jcs-2022`.
+
+- cites:: [[adr:0023]] {intent: citesAsSourceDocument}
+- amends:: [[decisions#VID methods and TSP stack]]
+- motivated_by:: [[decisions#Hybrid post-quantum crypto]] {weight: primary, note: "root keys are composite"}
+- motivated_by:: [[constraints#did:webvh]] {note: "v1.0 permits exactly eddsa-jcs-2022"}
+
 ## Language bindings
 
 One UniFFI facade generates Swift, Kotlin and Python bindings and napi-rs exposes it to Node; bindings are thin, never pass secret bytes and are the only crates allowed generated unsafe code.

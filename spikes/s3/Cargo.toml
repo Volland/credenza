@@ -1,0 +1,33 @@
+[package]
+name = "s3-spike"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Spike S3: an eddsa-rdfc-2022 + mldsa65-rdfc-2024 proof set; did:webvh with a composite key"
+
+[dependencies]
+# The stack m0-pinned-jsonld names as candidates (design D3): json-ld for expansion and to-RDF,
+# rdf-canon for RDFC-1.0. json-ld 0.23 needs Rust 1.96, so 0.21.
+json-ld = "=0.21.4"
+rdf-types = "=0.22.5"
+iref = "=3.2.2"
+rdf-canon = "=0.15.3"
+oxrdf = "=0.2.4"
+oxttl = "=0.1.8"
+pollster = "=0.4.0"
+serde_json = "1"
+sha2 = "=0.11.3"
+ed25519-dalek = { version = "=3.0.0", features = ["rand_core"] }
+ml-dsa = { version = "=0.1.3", features = ["rand_core"] }
+bs58 = "=0.5.1"
+base64 = "=0.22.1"
+sha2-010 = { package = "sha2", version = "=0.10.9" }  # the digest generation rdf-canon takes
+
+[dev-dependencies]
+wasm-bindgen-test = "=0.3.78"
+
+# json-ld 0.21 -> linked-data -> im -> rand_core 0.6 -> getrandom 0.2, which needs a backend on
+# wasm32 (finding for m0-pinned-jsonld: the JSON-LD stack brings a randomness source).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom-02 = { package = "getrandom", version = "=0.2.17", features = ["js"] }

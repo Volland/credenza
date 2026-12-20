@@ -1,0 +1,13 @@
+{
+  "@context": {
+    "@protected": true,
+    "CredenzaGrant": "urn:credenza:spike:grant:v0#CredenzaGrant",
+    "grant": {"@id": "urn:credenza:spike:grant:v0#grant", "@type": "@id", "@context": {
+      "@protected": true,
+      "protocol": {"@id": "urn:credenza:spike:grant:v0#protocol", "@type": "@id"},
+      "protocolPath": "urn:credenza:spike:grant:v0#protocolPath",
+      "actions": {"@id": "urn:credenza:spike:grant:v0#actions", "@container": "@set"},
+      "mayDelegate": {"@id": "urn:credenza:spike:grant:v0#mayDelegate", "@type": "http://www.w3.org/2001/XMLSchema#integer"}
+    }}
+  }
+}

@@ -5,29 +5,29 @@ Defines the hybrid post-quantum primitives Credenza uses for every signature and
 ## ADDED Requirements
 
 ### Requirement: Composite signature encoding
-A composite signature SHALL be the multibase base58btc encoding of two frames, Ed25519 then ML-DSA-65, each `unsigned-varint(code) ‖ unsigned-varint(length) ‖ bytes` with codes from the pinned code table, over `"credenza/composite/v1\0"` followed by the JCS canonical form of the payload; the halves SHALL be pure Ed25519 (RFC 8032) and pure ML-DSA-65 (FIPS 204) with an empty context. A composite public key SHALL use the same framing with the pinned key codes.
+A composite signature SHALL be an RFC 10073 `id-MLDSA65-Ed25519-SHA512` signature over the JCS canonical form of the payload with the application context `credenza/v1`, its value `mldsaSig ‖ ed25519Sig` written as multibase base64url without padding (`u`). A composite public key SHALL be the multibase base58btc encoding of two frames, ML-DSA-65 then Ed25519, each `unsigned-varint(code) ‖ unsigned-varint(length) ‖ bytes` with the key codes of the pinned code table.
 
 #### Scenario: Round trip
 - **WHEN** a payload is signed with a composite key and the signature is decoded
-- **THEN** both frames are present in order Ed25519 then ML-DSA-65 and each verifies over the domain-separated bytes
+- **THEN** the value holds an ML-DSA-65 then an Ed25519 signature and each verifies over the RFC 10073 message representative
 
 #### Scenario: Key order does not matter
 - **WHEN** the signed JSON payload is re-serialized with keys in another order and whitespace added
 - **THEN** the composite signature still verifies
 
 ### Requirement: Composite decoding is strict
-Decoding a composite signature or key SHALL fail with `MalformedSignature`, before any verification, for a missing frame, a truncated or overlong length, a length other than the algorithm's fixed size, an unknown code, frames in the wrong order or trailing bytes.
+Decoding a composite signature SHALL fail with `MalformedSignature`, before any verification, for a multibase prefix other than `u`, base64url that is not canonical (padding, another alphabet, non-zero unused bits) or a value whose length is not 3373 bytes. Decoding a composite key SHALL fail the same way for a missing frame, a truncated or overlong length, a length other than the algorithm's fixed size, an unknown code, frames in the wrong order or trailing bytes.
 
-#### Scenario: Malformed framing
-- **WHEN** a signature has a truncated length prefix or an unknown code
+#### Scenario: Malformed encoding
+- **WHEN** a signature has another multibase prefix, padding or a non-canonical last character
 - **THEN** decoding fails with `MalformedSignature` and nothing is verified
 
 #### Scenario: Stripped post-quantum half
-- **WHEN** the ML-DSA-65 frame of a valid composite signature is removed
+- **WHEN** the ML-DSA-65 signature of a valid composite signature is removed, leaving the 64-byte Ed25519 signature
 - **THEN** decoding fails with `MalformedSignature` and nothing is verified
 
 #### Scenario: Trailing bytes
-- **WHEN** one byte is appended after the ML-DSA-65 frame
+- **WHEN** one byte is appended after the Ed25519 signature
 - **THEN** decoding fails with `MalformedSignature`
 
 ### Requirement: Both halves must verify
@@ -53,18 +53,18 @@ A decoded composite signature SHALL be accepted only when both its Ed25519 half 
 A half of a composite signature SHALL NOT verify as a stand-alone Ed25519 or ML-DSA-65 signature over the bare JCS payload, and a stand-alone signature over the bare payload SHALL NOT be accepted as a half.
 
 #### Scenario: Lifted Ed25519 half
-- **WHEN** the Ed25519 half is checked as an ordinary Ed25519 signature over the JCS payload without the prefix
+- **WHEN** the Ed25519 half is checked as an ordinary Ed25519 signature over the bare JCS payload
 - **THEN** verification fails
 
 #### Scenario: Stand-alone signature as a half
-- **WHEN** a stand-alone ML-DSA-65 signature over the bare JCS payload is framed as the second half of a composite signature
+- **WHEN** a stand-alone ML-DSA-65 signature over the bare JCS payload, with an empty context, takes the place of the ML-DSA-65 half of a composite signature
 - **THEN** verification fails with `SignatureInvalid`
 
 ### Requirement: Frozen vectors use pinned codes
-Composite signature and key vectors SHALL be frozen, and composite signatures SHALL be handed to any component that persists or publishes them, only with codes from the pinned code table; the vector check SHALL fail when a frozen vector uses a code from the multicodec private-use range.
+Composite signature and key vectors SHALL be frozen, and composite keys SHALL be handed to any component that persists or publishes them, only with codes from the pinned code table; the vector check SHALL fail when a frozen vector uses a code from the multicodec private-use range.
 
 #### Scenario: Private-use code in a frozen vector
-- **WHEN** a frozen composite vector's ML-DSA-65 frame uses a code from the private-use range
+- **WHEN** a frozen composite vector's key has an ML-DSA-65 frame whose code is in the private-use range
 - **THEN** the vector check fails and names the vector and code
 
 ### Requirement: X-Wing seal
@@ -87,7 +87,7 @@ Sealing SHALL use HPKE base mode (RFC 9180) with the X-Wing KEM at the pinned dr
 - **THEN** opening fails with `OpenFailed`
 
 ### Requirement: Known-answer vectors
-Every primitive SHALL pass its published known-answer vectors — NIST ACVP for ML-DSA-65 (deterministic variant) and ML-KEM-768, the X-Wing vectors of the pinned draft revision, RFC 8032 for Ed25519, RFC 8785 for JCS — and Credenza's frozen composite vectors, on native and wasm32 targets.
+Every primitive SHALL pass its published known-answer vectors — NIST ACVP for ML-DSA-65 (deterministic variant) and ML-KEM-768, the X-Wing vectors of the pinned draft revision, RFC 8032 for Ed25519, RFC 8785 for JCS, RFC 10073 Appendix E for the composite signature — and Credenza's frozen composite vectors, on native and wasm32 targets.
 
 #### Scenario: Vectors on wasm32
 - **WHEN** the vector tests run under a wasm32 test runner

@@ -1,8 +1,9 @@
 # Draft: multicodec pull request for ML-DSA signature codes
 
-Status: **draft, not submitted.** To be opened by the maintainer against
-`multiformats/multicodec` (`table.csv`). Decided 2026-12-20 (m0-hybrid-crypto, S3 code pinning):
-Credenza registers the missing code upstream instead of reusing key codes or keeping its own.
+Status: **draft, not submitted; no longer needed by Credenza.** Written 2026-12-20 for the own
+composite framing; the same day D2 switched to RFC 10073, whose signatures carry no multicodec
+codes. Kept for the maintainer to submit or drop: the codes would still serve stand-alone
+ML-DSA signatures in varsig.
 
 Base: `table.csv` at commit `7765808ce7d3c6a3d1eb11e549a579a506dafe0a` (2026-12-17). The three
 codes below are unassigned there.

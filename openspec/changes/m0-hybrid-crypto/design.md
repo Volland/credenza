@@ -74,22 +74,23 @@ Any failing or unsupported proof rejects. Breaks every credential carrying a sui
 - motivated_by:: [[constraints#JSON canonicalization]]
 - motivated_by:: [[constraints#Tiramemsu never forgets]] {note: "the encoding is permanent once persisted"}
 
-- **Message bytes.** `M = "credenza/composite/v1\0" ‖ JCS(payload)`.
-- **Halves.** Ed25519: pure RFC 8032 over `M`. ML-DSA-65: pure FIPS 204 `ML-DSA.Sign` over `M` with an empty context string, hedged randomness in production, deterministic variant only in known-answer tests.
-- **Frames.** `sig = multibase('z', frame(code_ed25519_sig, ed_sig) ‖ frame(code_mldsa65_sig, mldsa_sig))`, `frame(c, b) = uvarint(c) ‖ uvarint(len b) ‖ b`. Decoding is strict: exactly two frames, in that order, lengths equal to the algorithms' fixed sizes, no trailing bytes.
-- **Keys.** The same framing over `(ed25519-pub, mldsa-65-pub)` with the key codes.
-- **Code table** (pinned by S3 in `design.md` → *Pinned code table* below). `0xED` is the multicodec `ed25519-pub` code and is used only for keys; signature frames use signature codes. Until S3 pins them, tests use private-use codes and the vector check refuses to freeze any vector that uses them.
+Revised 2026-12-20 after S3: the IETF option is chosen, because the draft became RFC 10073 before M1 persists any composite signature (the option's own re-evaluation condition).
+
+- **Algorithm.** RFC 10073 `id-MLDSA65-Ed25519-SHA512` (OID 1.3.6.1.5.5.7.6.48) with `M = JCS(payload)` and the application context `ctx = "credenza/v1"`: `M' = Prefix ‖ Label ‖ len(ctx) ‖ ctx ‖ SHA-512(M)`, Prefix `"CompositeAlgorithmSignatures2025"`, Label `"COMPSIG-MLDSA65-Ed25519-SHA512"`. ML-DSA-65 signs `M'` with the Label as its FIPS 204 context (hedged in production, deterministic only in known-answer tests); Ed25519 (RFC 8032) signs `M'`.
+- **Signature.** `multibase('u', mldsaSig ‖ ed25519Sig)` (base64url, no padding, 3309 + 64 bytes). Decoding is strict: prefix `u`, canonical base64url, exactly 3373 bytes.
+- **Keys.** `multibase('z', frame(mldsa-65-pub, pk_ml) ‖ frame(ed25519-pub, pk_ed))`, `frame(c, b) = uvarint(c) ‖ uvarint(len b) ‖ b`, in RFC 10073 order; decoding is strict (two frames in order, fixed lengths, minimal varints, no trailing bytes). The RFC's raw key `pk_ml ‖ pk_ed` converts both ways.
+- **Code table** (*Pinned code table* below): only the two key codes, both registered. Signatures carry no codes; RFC 10073 fixes their layout.
 - **Verification** returns `CompositeCheck`; `acceptComposite` decides; comparisons of secret material use `subtle`.
 
-<option id="own-framing" outcome="chosen">
+<option id="own-framing" outcome="rejected">
 
-Credenza's own `credenza/composite/v1` framing over JCS. It matches the JSON + JCS encoding of tiramemsu signed bundles and ADR 0013, works for every object Credenza signs (messages, grants, bundles, change sets) and needs no X.509/ASN.1 stack in wasm32. The name always carries the `credenza/…/v1` tag so it is never mistaken for the IETF scheme.
+Credenza's own `credenza/composite/v1` framing over JCS, each half a multicodec frame. Built and tested first; replaced once RFC 10073 was published, since it was never interoperable and its ML-DSA signature code was not registered.
 
 </option>
 
-<option id="ietf-composite" outcome="deferred">
+<option id="ietf-composite" outcome="chosen">
 
-The IETF LAMPS composite ML-DSA-65+Ed25519 signature (draft-ietf-lamps-pq-composite-sigs). Standard identifiers and interop, but it is an X.509/CMS-oriented draft still changing, and its pre-hash and prefix rules differ. Re-evaluate at S3: if it is an RFC before M1 persists the first composite signature, switching costs only the vectors.
+RFC 10073 `id-MLDSA65-Ed25519-SHA512` (formerly draft-ietf-lamps-pq-composite-sigs) over JCS. Standard algorithm and published vectors; the signature needs only its fixed layout, not an X.509/ASN.1 stack, so it works in wasm32. Its prefix, label and context bind both halves to the composite, which is the domain separation the own framing provided.
 
 </option>
 
@@ -142,21 +143,21 @@ Each spike ends with a short report under **Spike results**. A result that chang
 
 ### Pinned code table
 
-Source: multicodec `table.csv` at commit `7765808ce7d3c6a3d1eb11e549a579a506dafe0a` (2026-12-17). Decided 2026-12-20: the missing ML-DSA signature code is registered upstream (draft PR in `upstream/multicodec-mldsa-sig.md`) rather than reusing key codes or keeping a Credenza-only code.
+Source: multicodec `table.csv` at commit `7765808ce7d3c6a3d1eb11e549a579a506dafe0a` (2026-12-17). With RFC 10073 (D2, revised 2026-12-20) signatures carry no codes, so only the key codes are pinned and the proposed ML-DSA signature code (`upstream/multicodec-mldsa-sig.md`) is no longer needed by Credenza.
 
 | Name | Use | Code | Status |
 |---|---|---|---|
-| `ed25519-pub` | composite key, classical half | `0xed` | registered (draft) |
-| `mldsa-65-pub` | composite key, post-quantum half | `0x1211` | registered (draft) |
-| `eddsa` (varsig) | composite signature, classical half | `0xd0ed` | registered (draft) |
-| `mldsa-65-sig` (varsig) | composite signature, post-quantum half | `0xd01211` proposed; `0x301211` private-use until merged | pending upstream |
+| `mldsa-65-pub` | composite key, first frame | `0x1211` | registered (draft) |
+| `ed25519-pub` | composite key, second frame | `0xed` | registered (draft) |
+| RFC 10073 `id-MLDSA65-Ed25519-SHA512` | composite signature (no code) | OID 1.3.6.1.5.5.7.6.48 | RFC 10073 (November 2026) |
+| X-Wing KEM | seal (D3) | `draft-connolly-cfrg-xwing-kem-06` | pinned revision |
 
-Until `mldsa-65-sig` is registered, `CODES.ml_dsa_65_sig` is private-use and task 5.10 cannot freeze vectors.
+Frozen vectors: `crates/cz-crypto/tests/vectors/composite/v1.json` (task 5.10).
 
 ## Risks / Trade-offs
 
 - **PQ crates and drafts change** (ML-DSA multikey codes, X-Wing revision, DI suite names). → Exact pins; a change means a new suite id or a `v2` tag; old suites stay verifiable (adr:0016).
-- **Own composite encoding is not interoperable.** → `credenza/…/v1` naming; IETF option re-evaluated at S3 before anything is persisted.
+- **Composite signatures follow RFC 10073 as published.** → Its published vectors run in the known-answer tests; a later revision would get a new context or version tag; old signatures stay verifiable (adr:0016).
 - **Signature size** (~3.4 KB per ML-DSA-65 half). → Accepted by ADR 0013; no mitigation in M0.
 - **Pre-1.0 RustCrypto PQ crates.** → Pinned exactly, ACVP vectors, `cargo deny` advisories.
 
@@ -169,6 +170,17 @@ Greenfield; no migration. Rollback means reverting the change.
 - Whether ML-DSA signing should be deterministic in production for reproducible signatures; hedged is the FIPS 204 default and is chosen until a reason appears.
 
 ## Spike results
+
+### S3, ML-DSA in Data Integrity and `did:webvh` (2026-12-20)
+
+Pinned drafts: W3C VCWG *Quantum-Resistant Cryptosuites* (`w3c/vc-di-quantum-resistant` @ `7024c66ebe50b07970b192f591174933a351ad0c`, 2026-12-14), suite `mldsa65-rdfc-2024`; `eddsa-rdfc-2022` from `w3c/vc-di-eddsa` @ `07cb4c563ede1ab4bbffeaeb3d233f9845beae11` (2026-12-15); did:webvh v1.0 (`identity.foundation/didwebvh/v1.0`, repository @ `b471e09b0f85f48bc3d42bdc325daad4c7dcf5be`, 2026-12-17). Spike: `spikes/s3` with `json-ld` 0.21.4 and `rdf-canon` 0.15.3 (the m0-pinned-jsonld candidates), contexts pinned by SHA-256 and loaded offline.
+
+- **Proof set (task 2.1).** `cargo run -p s3-spike -- prove-verify spikes/s3/fixtures/credenza-grant.json` adds an `eddsa-rdfc-2022` and an `mldsa65-rdfc-2024` proof to a `CredenzaGrant` (spike context `urn:credenza:spike:grant:v0`) and prints `eddsa-rdfc-2022: verified`, `mldsa65-rdfc-2024: verified`. A changed scope breaks both; stripping the ML-DSA proof leaves the Ed25519 one valid (nothing binds a proof set, design D2), which the acceptance model's proof strength reports as `classical`. The tests run natively and on wasm32.
+- **Vectors.** The published `eddsa-rdfc-2022` vector is reproduced exactly (canonical document, canonical proof configuration, hashData and the Ed25519 `proofValue`); the `mldsa65-rdfc-2024` vector's intermediates are reproduced and its signature verifies.
+- **`mldsa65-rdfc-2024` as implemented by the draft.** Pure ML-DSA-65 with an empty context string; hashData is SHA-384(canonical proof configuration) ‖ SHA-384(canonical document); RDFC-1.0 labels blank nodes with **SHA-384**, not the default SHA-256, so a canonicalizer must take the hash as a parameter; `proofValue` is multibase `u` (base64url); keys are Multikey `0x1211` (prefix `0x9124`), `u`-encoded in the vectors.
+- **JSON-LD stack.** `json-ld` 0.21 pulls `getrandom` 0.2 (through `linked-data` → `im` → `rand_core` 0.6), which needs the `js` backend on wasm32; with it the stack builds and runs on wasm32. Input for m0-pinned-jsonld: the core's JSON-LD crate brings a randomness source, against the effect-free core (feature-check), and `json-ld` 0.23 needs Rust 1.96.
+- **`did:webvh` (task 2.2).** v1.0 permits "exactly `eddsa-jcs-2022`" for log-entry and witness proofs, and a resolver MUST reject any other cryptosuite; `updateKeys` are therefore Ed25519 Multikeys. A composite or ML-DSA update key cannot appear in a conforming log: the method needs an extension (a method version that admits a post-quantum suite). The implementers' guide calls pre-rotation "post-quantum safe" because the next key is committed only by its hash, and suggests rotating to quantum-safe keys, which v1.0's normative text does not yet allow. Decision (2026-12-20, adr:0023, amends adr:0011): owner DIDs use a Credenza extension, `did:webvh:1.0+credenza-composite-v1`, with composite update keys and `credenza-composite-jcs-v1` log proofs; Credenza's resolver accepts it and standard 1.0 logs.
+- **IETF composite signatures (task 2.3).** `draft-ietf-lamps-pq-composite-sigs` was published as **RFC 10073** (November 2026, revision -19, Standards Track): `id-MLDSA65-Ed25519-SHA512`, `M' = Prefix ‖ Label ‖ len(ctx) ‖ ctx ‖ SHA-512(M)`, ML-DSA-65 signs `M'` with context = Label, signature = raw `mldsaSig ‖ ed25519Sig` (3309 + 64 bytes), public key = `mldsaPK ‖ ed25519PK`. This meets D2's re-evaluation condition (an RFC before M1 persists a composite signature); decided 2026-12-20 to switch, with context `credenza/v1`. `cz-crypto` now passes RFC 10073 Appendix E (`kat_rfc10073_mldsa65_ed25519`: key from `sk`, both published signatures, context binding) and freezes its own vectors with the two registered key codes.
 
 ### S2, `tsp_sdk` (2026-12-20)
 

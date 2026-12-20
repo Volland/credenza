@@ -60,8 +60,8 @@ Case kinds and their coverage buckets are registered in `lean/oracle/kinds.toml`
 - cites:: [[decisions-crypto#Pinned JCS crate]] {intent: usesMethodIn}
 - cites:: [[decisions#Hybrid post-quantum crypto]] {intent: citesAsAuthority}
 
-The library takes randomness from its caller and never serializes a private key. Known-answer vectors (NIST ACVP, X-Wing draft-06, RFC 8032, RFC 8785) live in `crates/cz-crypto/tests/vectors` with their sources and run natively and on wasm32. The oracle's `accept` kind compares `cz-crypto::accept` with the Lean functions over `lean/oracle/cases/hybrid-signatures.jsonl` and generated cases.
+The library takes randomness from its caller and never serializes a private key. Known-answer vectors (NIST ACVP, X-Wing draft-06, RFC 8032, RFC 8785, RFC 10073) and Credenza's frozen composite vectors live in `crates/cz-crypto/tests/vectors` with their sources and run natively and on wasm32. The oracle's `accept` kind compares `cz-crypto::accept` with the Lean functions over `lean/oracle/cases/hybrid-signatures.jsonl` and generated cases.
 
-Its four parsers are fuzzed (`fuzz/fuzz_targets/{composite_sig,composite_key,jcs,seal_public_key}.rs`): none may panic, accepted keys re-encode to their input, and JCS output canonicalizes to itself.
+Its four parsers are fuzzed (`fuzz/fuzz_targets/{composite_sig,composite_key,jcs,seal_public_key}.rs`): none may panic, accepted keys and signatures re-encode to their input, and JCS output canonicalizes to itself.
 
 - cites:: [[decisions-m0#Parser-fuzzing registry]] {intent: usesMethodIn}

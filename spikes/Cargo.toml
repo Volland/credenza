@@ -1,7 +1,7 @@
 # Spikes of m0-hybrid-crypto (design D5). Their own workspace: they pull crates the core workspace
 # does not admit (tsp_sdk and its older RustCrypto generation), and nothing here ships.
 [workspace]
-members = ["s2"]
+members = ["s2", "s3"]
 resolver = "3"
 
 [workspace.package]

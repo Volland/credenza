@@ -38,24 +38,24 @@ Any failing or unsupported proof rejects: breaks every credential carrying a sui
 
 ## Composite signature encoding
 
-A composite signature is an Ed25519 and an ML-DSA-65 signature over `"credenza/composite/v1\0" ‖ JCS(payload)`, framed as multicodec code, length and bytes, in multibase base58btc.
+A composite signature is an RFC 10073 `id-MLDSA65-Ed25519-SHA512` signature over `JCS(payload)` with context `credenza/v1`, written as multibase base64url of `mldsaSig ‖ ed25519Sig`.
 
 - motivated_by:: [[decisions#Hybrid post-quantum crypto]] {weight: primary}
 - motivated_by:: [[constraints#JSON canonicalization]]
 - motivated_by:: [[constraints#Tiramemsu never forgets]] {note: "the encoding is permanent once persisted"}
 - motivated_by:: [[glossary#Composite signature]]
 
-Decoding is strict (two frames in order, fixed lengths, minimal varints, no trailing bytes). Keys use the same framing with the key codes `ed25519-pub` and `mldsa-65-pub`; the Ed25519 signature half uses the varsig `eddsa`. Multicodec has no ML-DSA signature code, so Credenza proposes `mldsa-65-sig` (0xd01211) upstream and keeps a private-use code until it merges; frozen vectors refuse private-use codes.
+Decoding is strict (prefix `u`, canonical base64url, exactly 3373 bytes). Keys are two multicodec frames in RFC order, `mldsa-65-pub` then `ed25519-pub`, both registered; frozen vectors refuse private-use codes. The own framing came first and was replaced on 2026-12-20, when spike S3 found the IETF draft published as RFC 10073 before anything was persisted.
 
-<option id="own-framing" outcome="chosen">
+<option id="own-framing" outcome="rejected">
 
-Credenza's own `credenza/composite/v1` framing over JCS: matches tiramemsu's JSON + JCS signed bundles, covers every object Credenza signs and needs no X.509/ASN.1 stack in wasm32.
+Credenza's own `credenza/composite/v1` framing over JCS, each half a multicodec frame: not interoperable, and its ML-DSA signature code was never registered.
 
 </option>
 
-<option id="ietf-composite" outcome="deferred">
+<option id="ietf-composite" outcome="chosen">
 
-The IETF LAMPS composite ML-DSA-65+Ed25519 signature: standard identifiers, but an X.509-oriented draft still changing. Re-evaluated at S3; switching before M1 persists a signature costs only the vectors.
+RFC 10073 composite ML-DSA-65 + Ed25519 over JCS: a standard algorithm with published vectors; its fixed signature layout needs no X.509/ASN.1 stack in wasm32, and its prefix, label and context bind both halves to the composite.
 
 </option>
 

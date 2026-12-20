@@ -58,6 +58,7 @@ hpke = { version = "=0.15.3", default-features = false, features = ["alloc", "ml
 zeroize = { version = "=1.9.2", default-features = false, features = ["alloc", "derive"] }
 subtle = { version = "=2.6.1", default-features = false }
 secrecy = { version = "=0.10.3", default-features = false }
+base64ct = { version = "=1.8.3", default-features = false, features = ["alloc"] }
 bs58 = { version = "=0.5.1", default-features = false, features = ["alloc"] }
 rand_core = { version = "=0.10.1", default-features = false }
 chacha20 = { version = "=0.10.2", default-features = false, features = ["rng"] }

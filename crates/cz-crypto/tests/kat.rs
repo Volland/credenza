@@ -211,3 +211,48 @@ fn kat_rfc8032_ed25519() {
     }
     assert_eq!(v.len(), 5);
 }
+
+fn b64(v: &Value, k: &str) -> Vec<u8> {
+    use base64ct::{Base64, Encoding as _};
+    Base64::decode_vec(v[k].as_str().unwrap()).unwrap()
+}
+
+/// RFC 10073 Appendix E, `id-MLDSA65-Ed25519-SHA512`: the key from `sk` is `pk`, both published
+/// signatures (empty and non-empty context) verify, and a fresh signature verifies under `pk`.
+// @tg: verifies:: [[openspec:hybrid-signatures#Known-answer vectors]]
+#[wasm_bindgen_test]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn kat_rfc10073_mldsa65_ed25519() {
+    use cz_crypto::accept::{CompositeCheck, accept_composite};
+    use cz_crypto::composite::{
+        CompositePublicKey, CompositeSignature, CompositeSigningKey, Primitives, check_rfc10073,
+    };
+    let t: Value =
+        serde_json::from_str(include_str!("vectors/rfc10073/mldsa65-ed25519-sha512.json")).unwrap();
+    let (m, ctx) = (b64(&t, "m"), b64(&t, "ctx"));
+    let sk = CompositeSigningKey::from_rfc10073(&b64(&t, "sk").try_into().unwrap());
+    let pk = CompositePublicKey::from_rfc10073(&b64(&t, "pk")).unwrap();
+    assert_eq!(sk.public_key(), pk);
+    assert_eq!(pk.to_rfc10073(), b64(&t, "pk"));
+    let both = CompositeCheck {
+        ed25519: true,
+        ml_dsa_65: true,
+    };
+    for (sig, c) in [("s", &b""[..]), ("sWithContext", &ctx[..])] {
+        let s = CompositeSignature::from_bytes(&b64(&t, sig)).unwrap();
+        assert_eq!(s.to_bytes(), b64(&t, sig));
+        assert_eq!(
+            check_rfc10073(&mut Primitives, &pk, &m, c, &s).unwrap(),
+            both,
+            "{sig}"
+        );
+        // The context is bound: the other context fails both halves.
+        let other: &[u8] = if c.is_empty() { &ctx } else { b"" };
+        let r = check_rfc10073(&mut Primitives, &pk, &m, other, &s).unwrap();
+        assert!(!r.ed25519 && !r.ml_dsa_65, "{sig} under the other context");
+    }
+    let fresh = sk.sign_rfc10073(&m, &ctx, &mut common::rng(9)).unwrap();
+    assert!(accept_composite(
+        check_rfc10073(&mut Primitives, &pk, &m, &ctx, &fresh).unwrap()
+    ));
+}

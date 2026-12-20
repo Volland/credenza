@@ -61,7 +61,9 @@ P3 is needed only to close spike S2 and blocks M2, not this change's archive: if
 
 P3 status (2026-12-20, spike S2): `tsp_sdk` `=0.16.0` from crates.io, features `pq` without `async`; builds for wasm32, iOS and Android; hybrid KEM (X-Wing) built in, no composite signature suite (design "Spike results").
 
-**Dependencies:** RustCrypto `ml-dsa`, `ml-kem`, `sha2`, `hkdf`, `chacha20poly1305`; `ed25519-dalek` 3.0 (amended from 2.2 on 2026-12-20: 3.0 shares digest 0.11, signature 3 and rand_core 0.10 with the PQ crates, so cz-crypto carries one RustCrypto generation); `x25519-dalek` 3.0; `hpke` (0.15 implements X-Wing through RustCrypto `x-wing`); `zeroize`, `subtle`, `secrecy`; `serde_json_canonicalizer`; `bs58` or `multibase` — all pinned exactly (`=x.y.z`) while the PQ crates are pre-1.0.
+P5 status (2026-12-20, spike S3): W3C *Quantum-Resistant Cryptosuites* `w3c/vc-di-quantum-resistant` @ `7024c66e` (2026-12-14), suite `mldsa65-rdfc-2024`; multicodec table @ `7765808c` (2026-12-17) with key codes `mldsa-65-pub` 0x1211 and `ed25519-pub` 0xed, both registered; X-Wing `draft-connolly-cfrg-xwing-kem-06`. Composite signatures follow RFC 10073 (November 2026) and need no signature code (design D2, revised).
+
+**Dependencies:** RustCrypto `ml-dsa`, `ml-kem`, `sha2`, `hkdf`, `chacha20poly1305`; `ed25519-dalek` 3.0 (amended from 2.2 on 2026-12-20: 3.0 shares digest 0.11, signature 3 and rand_core 0.10 with the PQ crates, so cz-crypto carries one RustCrypto generation); `x25519-dalek` 3.0; `hpke` (0.15 implements X-Wing through RustCrypto `x-wing`); `zeroize`, `subtle`, `secrecy`; `serde_json_canonicalizer`; `bs58` (keys) and `base64ct` (RFC 10073 signatures) — all pinned exactly (`=x.y.z`) while the PQ crates are pre-1.0.
 
 **Reversibility:** the composite encoding is irreversible once a signature is persisted. Nothing is persisted in M0; vectors are frozen only after the codes are pinned (requirement "Frozen vectors use pinned codes"), and M1 must not persist composite signatures before that.
 

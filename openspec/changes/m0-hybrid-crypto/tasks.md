@@ -6,10 +6,10 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Spec:** Proposal prerequisite P3. `Cargo.toml` names `tsp_sdk` as `=x.y.z` or `git = …, rev = "<40-hex>"`; the proposal row records the same version or commit and, for a fork, the upstream PR URL.
   - **Proof:** n/a (prerequisite) — evidence: the pinned line in `Cargo.toml` and `Cargo.lock`, plus the proposal row.
   - **Verify:** `cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name=="tsp_sdk") | .version, .source'` → one exact version or git source with `rev`; `scripts/pin-check` → exit 0.
-- [ ] 1.2 PREREQUISITE, owner W3C CCG / multiformats / IRTF CFRG, outside this repository: pin the W3C quantum-safe cryptosuite draft (URL and date), the X-Wing draft revision and the multicodec key and signature codes in design.md (S3 input).
+- [x] 1.2 PREREQUISITE, owner W3C CCG / multiformats / IRTF CFRG, outside this repository: pin the W3C quantum-safe cryptosuite draft (URL and date), the X-Wing draft revision and the multicodec key and signature codes in design.md (S3 input).
   - **Spec:** Proposal prerequisite P5; design D2 "Pinned code table" and D3. Each entry has a name, value or revision, and source (URL + date, or multicodec table commit).
   - **Proof:** n/a (prerequisite) — evidence: the filled table in design.md.
-  - **Verify:** `grep -A12 '### Pinned code table' openspec/changes/m0-hybrid-crypto/design.md | grep -c '0x'` → ≥ 4 (Ed25519 key, Ed25519 sig, ML-DSA-65 key, ML-DSA-65 sig); `grep -E 'draft-connolly-cfrg-xwing-kem-[0-9]{2}' openspec/changes/m0-hybrid-crypto/design.md` → one match.
+  - **Verify:** `grep -A12 '### Pinned code table' openspec/changes/m0-hybrid-crypto/design.md | grep -c '0x'` → ≥ 2 (ML-DSA-65 key, Ed25519 key; RFC 10073 signatures carry no codes, D2 revised 2026-12-20); `grep -E 'draft-connolly-cfrg-xwing-kem-[0-9]{2}' openspec/changes/m0-hybrid-crypto/design.md` → at least one match.
 - [x] 1.3 Confirm `m0-toolchain` and `m0-authz-model` (oracle, kind registry) are archived.
   - **Spec:** M0 sequence in the proposal: this change depends on the workspace, `policy-check` and the oracle kind registry.
   - **Proof:** n/a — evidence: archived change folders.
@@ -17,18 +17,18 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
 
 ## 2. Spike S3 first (it pins the codes the encoding needs)
 
-- [ ] 2.1 S3: produce and verify a `[eddsa-rdfc-2022, <ML-DSA suite>]` proof set on a sample `CredenzaGrant`; append results under "Spike results".
+- [x] 2.1 S3: produce and verify a `[eddsa-rdfc-2022, <ML-DSA suite>]` proof set on a sample `CredenzaGrant`; append results under "Spike results".
   - **Spec:** Design D5 S3 exit criterion 1. Input: `spikes/s3/fixtures/credenza-grant.json` (a `CredenzaGrant` VC). Output: the same VC with a two-proof `proof` array, both verifiable with the pinned draft's suite id.
   - **Proof:** n/a (spike) — evidence: `spikes/s3/` program and its log, summarized under "Spike results" with the suite id and draft date.
   - **Verify:** `cargo run -p s3-spike -- prove-verify spikes/s3/fixtures/credenza-grant.json` → prints `eddsa-rdfc-2022: verified` and `<mldsa suite>: verified`, exit 0.
-- [ ] 2.2 S3: resolve a `did:webvh` log with a composite update key, or record the method extension needed; amend adr:0011 if the decision changes.
+- [x] 2.2 S3: resolve a `did:webvh` log with a composite update key, or record the method extension needed; amend adr:0011 if the decision changes.
   - **Spec:** Design D5 S3 exit criterion 2; `[[constraints#did:webvh]]`. Input: a generated `did.jsonl` whose `updateKeys` holds a composite multikey. Output: resolved DID document, or a written gap list.
   - **Proof:** n/a (spike) — evidence: resolver log under "Spike results"; if amended, a new ADR with `amends:: adr:0011`.
   - **Verify:** `cargo run -p s3-spike -- resolve-webvh spikes/s3/fixtures/did.jsonl` → exit 0 with the DID document, OR `grep -l 'amends' docs/adr/00*-*.md | xargs grep -l 'adr:0011'` → one ADR file.
-- [ ] 2.3 S3: fill the "Pinned code table" in design.md; record the IETF composite draft's status and re-confirm D2's choice.
+- [x] 2.3 S3: fill the "Pinned code table" in design.md; record the IETF composite draft's status and re-confirm D2's choice.
   - **Spec:** `[[openspec:hybrid-signatures#Frozen vectors use pinned codes]]`; design D2 options `own-framing` / `ietf-composite`.
   - **Proof:** n/a — evidence: the table and a dated note on the IETF draft revision in "Spike results".
-  - **Verify:** same `grep` as 1.2 → ≥ 4 codes, none in `0x300000–0x3fffff`: `grep -oE '0x3[0-9a-f]{5}' …/design.md | wc -l` → 0.
+  - **Verify:** same `grep` as 1.2 → ≥ 2 codes, none in `0x300000–0x3fffff`: `grep -oE '0x3[0-9a-f]{5}' …/design.md | wc -l` → 0.
 
 ## 3. Lean acceptance model (hybrid-signatures) — Lean first
 
@@ -87,17 +87,17 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Proof:** n/a (ordinary) — evidence: `crates/cz-crypto/tests/vectors/rfc8785/*.json` (RFC 8785 Appendix vectors) and `tests/jcs_tiramemsu_corpus.rs`.
   - **Verify:** `cargo test -p cz-crypto jcs_` → all RFC 8785 vectors and the shared-corpus comparison pass.
 - [x] 5.5 Composite framing: strict decoder (`decode_composite_signature`, `decode_composite_key`) with `MalformedSignature` on every malformed shape ("Composite decoding is strict").
-  - **Spec:** `[[openspec:hybrid-signatures#Composite decoding is strict]]` scenarios Malformed framing, Stripped post-quantum half, Trailing bytes. Accepts exactly `z` + base58btc(`uvarint(code_ed) ‖ uvarint(64) ‖ 64 B ‖ uvarint(code_ml) ‖ uvarint(3309) ‖ 3309 B`); keys: 32 B and 1952 B.
+  - **Spec:** `[[openspec:hybrid-signatures#Composite decoding is strict]]` scenarios Malformed encoding, Stripped post-quantum half, Trailing bytes. Signatures (D2 revised 2026-12-20): exactly `u` + canonical base64url of 3309 + 64 B; keys: `z` + base58btc(`uvarint(code_ml) ‖ uvarint(1952) ‖ 1952 B ‖ uvarint(code_ed) ‖ uvarint(32) ‖ 32 B`).
   - **Proof:** n/a (ordinary) — evidence: negative tests `decode_*` and fuzz target from 5.12.
   - **Verify:** `cargo test -p cz-crypto decode_composite` → every malformed fixture returns `MalformedSignature`, no verification call recorded (mock verifier counter = 0).
-- [x] 5.6 Composite sign/verify over the domain-separated bytes; pure Ed25519, pure ML-DSA-65 with empty context, hedged signing; `CompositeCheck` result; constant-time paths.
-  - **Spec:** `[[openspec:hybrid-signatures#Composite signature encoding]]` scenarios Round trip, Key order does not matter; `[[openspec:hybrid-signatures#Both halves must verify]]` scenarios Corrupted classical half, Corrupted post-quantum half. Message bytes `M = "credenza/composite/v1\0" ‖ JCS(payload)`; `verify -> CompositeCheck`; `accept_composite(false, _) | (_, false) → SignatureInvalid`.
+- [x] 5.6 Composite sign/verify per RFC 10073 `id-MLDSA65-Ed25519-SHA512` (D2 revised 2026-12-20; first built over the own framing); hedged signing; `CompositeCheck` result; constant-time paths.
+  - **Spec:** `[[openspec:hybrid-signatures#Composite signature encoding]]` scenarios Round trip, Key order does not matter; `[[openspec:hybrid-signatures#Both halves must verify]]` scenarios Corrupted classical half, Corrupted post-quantum half. Message `M = JCS(payload)`, context `credenza/v1`; `verify -> CompositeCheck`; `accept_composite(false, _) | (_, false) → SignatureInvalid`.
   - **Proof:** acceptance semantics proven by `composite_needs_both` (3.2); primitives — n/a (ordinary) — evidence: round-trip and bit-flip tests.
   - **Verify:** `cargo test -p cz-crypto composite_` → round trip, reordered-keys and both bit-flip tests pass.
-- [x] 5.7 Domain-separation negative tests (lifted Ed25519 half; stand-alone ML-DSA signature framed as a half).
+- [x] 5.7 Domain-separation negative tests (lifted Ed25519 half; stand-alone ML-DSA signature in place of a half).
   - **Spec:** `[[openspec:hybrid-signatures#Domain separation]]` scenarios Lifted Ed25519 half, Stand-alone signature as a half.
   - **Proof:** n/a (ordinary) — evidence: `tests/domain_separation.rs`.
-  - **Verify:** `cargo test -p cz-crypto domain_separation` → both tests pass (lifted half fails `ed25519_dalek::Verifier`; framed stand-alone → `SignatureInvalid`).
+  - **Verify:** `cargo test -p cz-crypto domain_separation` → both tests pass (lifted half fails `ed25519_dalek::Verifier`; stand-alone in place of the half → `SignatureInvalid`).
 - [x] 5.8 X-Wing KEM per the pinned revision and HPKE base-mode seal/open; `OpenFailed` on wrong key, modified encapsulated key, ciphertext or associated data.
   - **Spec:** `[[openspec:hybrid-signatures#X-Wing seal]]` scenarios Round trip, Tampered ciphertext, Wrong recipient key, Modified associated data. HPKE RFC 9180 base mode, KEM X-Wing (pinned revision), KDF HKDF-SHA256, AEAD ChaCha20-Poly1305. Used as the application-level seal of TSP payloads and change sets; no transport is opened here.
   - **Proof:** n/a (ordinary) — evidence: `tests/xwing_seal.rs` and X-Wing vectors (5.9).
@@ -106,7 +106,7 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Spec:** `[[openspec:hybrid-signatures#Known-answer vectors#Vectors on wasm32]]`. Vector sources: NIST ACVP-Server JSON (ML-DSA keyGen/sigGen/sigVer, ML-KEM keyGen/encapDecap), the pinned X-Wing draft's test vectors, RFC 8032 §7.1.
   - **Proof:** n/a (ordinary) — evidence: `crates/cz-crypto/tests/vectors/{acvp,xwing,rfc8032}/` with a `SOURCES.md` listing commit or RFC section.
   - **Verify:** `cargo test -p cz-crypto kat_` → all pass; `cargo test --target wasm32-unknown-unknown -p cz-crypto --test kat` (runner `wasm-bindgen-test-runner`, `.cargo/config.toml`) → same count passes.
-- [ ] 5.10 Freeze composite vectors with pinned codes; vector check failing on private-use codes.
+- [x] 5.10 Freeze composite vectors with pinned codes; vector check failing on private-use codes.
   - **Spec:** `[[openspec:hybrid-signatures#Frozen vectors use pinned codes#Private-use code in a frozen vector]]`. Frozen file `tests/vectors/composite/v1.json`; check rejects any code in `0x300000–0x3fffff`.
   - **Proof:** n/a (ordinary) — evidence: frozen file + `vector_check` test with a seeded private-use fixture.
   - **Verify:** `cargo test -p cz-crypto vector_check` → frozen set passes; seeded fixture fails naming the vector and code.
@@ -132,11 +132,11 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
 
 ## 7. Annotations
 
-- [ ] 7.1 Annotate implementations with `@tg: implements:: [[openspec:hybrid-signatures#<Requirement>]]` (encoding, strict decoding, both halves, domain separation, frozen vectors, X-Wing seal, known-answer vectors, failing proofs, proof strength, acceptance cases in the oracle, secret key hygiene).
+- [x] 7.1 Annotate implementations with `@tg: implements:: [[openspec:hybrid-signatures#<Requirement>]]` (encoding, strict decoding, both halves, domain separation, frozen vectors, X-Wing seal, known-answer vectors, failing proofs, proof strength, acceptance cases in the oracle, secret key hygiene).
   - **Spec:** config rule "annotate the code that implements each requirement"; all 11 requirements of `hybrid-signatures`.
   - **Proof:** n/a — evidence: `implements` edges in the graph.
   - **Verify:** `tg edges --type implements | grep -c 'openspec:hybrid-signatures#'` → ≥ 11 distinct requirements; `tg trace hybrid-signatures --gaps` → no unimplemented requirement.
-- [ ] 7.2 Annotate every scenario's test with `@tg: verifies:: [[openspec:hybrid-signatures#<Requirement>#<Scenario>]]` directly above it, including the `Differential` ones in the oracle suite.
+- [x] 7.2 Annotate every scenario's test with `@tg: verifies:: [[openspec:hybrid-signatures#<Requirement>#<Scenario>]]` directly above it, including the `Differential` ones in the oracle suite.
   - **Spec:** config rule "annotate the test that proves each scenario"; every scenario of `specs/hybrid-signatures/spec.md` (Machine-checked ones are covered by the theorem index, the rest by tests).
   - **Proof:** n/a — evidence: `verifies` edges.
   - **Verify:** `tg trace hybrid-signatures --gaps` → no unverified scenario.
@@ -151,7 +151,7 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Spec:** config design and tasks rules on decisions and constraints.
   - **Proof:** n/a — evidence: typed sections and edges.
   - **Verify:** `tg cypher "MATCH (d:Decision)-[:motivated_by]->(x) WHERE d.title CONTAINS 'composite' RETURN count(d)"` → ≥ 1; `tg ontology check` → passes.
-- [ ] 8.3 Run `tg check`, `tg ontology check`, `tg trace hybrid-signatures --gaps`; close every gap.
+- [x] 8.3 Run `tg check`, `tg ontology check`, `tg trace hybrid-signatures --gaps`; close every gap.
   - **Spec:** config final tg rule.
   - **Proof:** n/a.
   - **Verify:** `tg check && tg ontology check && tg trace hybrid-signatures --gaps` → all pass, gap list empty.
@@ -166,7 +166,7 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Spec:** `[[openspec:build-toolchain#Single CI entry point]]`.
   - **Proof:** all theorems of section 3 indexed and passing; oracle agreement of 5.3.
   - **Verify:** `scripts/ci.sh` → exit 0 on both CI runners (workflow run URLs recorded in the PR).
-- [ ] 9.3 Update design.md "Spike results" and the proposal's prerequisite table with pinned versions.
+- [x] 9.3 Update design.md "Spike results" and the proposal's prerequisite table with pinned versions.
   - **Spec:** proposal prerequisites P3, P5; design "Spike results".
   - **Proof:** n/a.
   - **Verify:** `grep -c '_To be filled' openspec/changes/m0-hybrid-crypto/design.md` → 0.

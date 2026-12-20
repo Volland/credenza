@@ -1,42 +1,52 @@
-//! Composite Ed25519 + ML-DSA-65 signatures and keys (m0-hybrid-crypto design D2, adr:0016).
+//! Composite ML-DSA-65 + Ed25519 signatures and keys (m0-hybrid-crypto design D2, adr:0016).
 //!
-//! - Message bytes: `M = "credenza/composite/v1\0" ‖ JCS(payload)`.
-//! - Halves: pure Ed25519 (RFC 8032) and pure ML-DSA-65 (FIPS 204) with an empty context,
-//!   hedged (randomized) signing.
-//! - Encoding: `multibase('z', frame(ed) ‖ frame(ml))`, `frame(c, b) = uvarint(c) ‖ uvarint(len b) ‖ b`.
-//!   Decoding is strict: exactly two frames in that order, the algorithms' fixed lengths, minimal
-//!   varints, no trailing bytes; anything else is [`CryptoError::MalformedSignature`], before any
-//!   verification.
+//! - Signature algorithm: RFC 10073 `id-MLDSA65-Ed25519-SHA512` (OID 1.3.6.1.5.5.7.6.48), with the
+//!   message `M = JCS(payload)` and the application context [`CTX`]:
+//!   `M' = Prefix ‖ Label ‖ len(ctx) ‖ ctx ‖ SHA-512(M)`; ML-DSA-65 signs `M'` with context
+//!   `Label` (hedged), Ed25519 signs `M'` (RFC 8032), and the value is `mldsaSig ‖ ed25519Sig`
+//!   (3309 + 64 bytes), written as multibase `u` (base64url, no padding).
+//! - Keys: RFC 10073 order, two Multikeys framed as
+//!   `multibase('z', frame(mldsa-65-pub) ‖ frame(ed25519-pub))`,
+//!   `frame(c, b) = uvarint(c) ‖ uvarint(len b) ‖ b`, both codes registered in multicodec.
+//! - Decoding is strict: the multibase prefix, canonical base64url, the fixed lengths, two key
+//!   frames in order with minimal varints, no trailing bytes; anything else is
+//!   [`CryptoError::MalformedSignature`], before any verification.
 //! - Verification returns a [`CompositeCheck`]; [`crate::accept::accept_composite`] decides.
 
 use crate::accept::{CompositeCheck, accept_composite};
 use crate::jcs;
 use alloc::string::String;
 use alloc::vec::Vec;
+use base64ct::{Base64UrlUnpadded, Encoding as _};
 use core::fmt;
 use ed25519_dalek::Signer as _;
 use ml_dsa::{EncodedSignature, EncodedVerifyingKey, KeyExport as _, Keypair as _, MlDsa65};
 use rand_core::CryptoRng;
+use sha2::{Digest as _, Sha512};
 use subtle::{Choice, ConstantTimeEq};
 use zeroize::ZeroizeOnDrop;
 
-/// The domain-separation prefix of every composite signature.
-pub const DOMAIN: &[u8] = b"credenza/composite/v1\0";
+/// RFC 10073 prefix: ASCII "CompositeAlgorithmSignatures2025".
+pub const PREFIX: &[u8] = b"CompositeAlgorithmSignatures2025";
+/// RFC 10073 label of `id-MLDSA65-Ed25519-SHA512`; also the ML-DSA context string.
+pub const LABEL: &[u8] = b"COMPSIG-MLDSA65-Ed25519-SHA512";
+/// Credenza's application context (domain separation from other users of the algorithm).
+pub const CTX: &[u8] = b"credenza/v1";
 pub const ED25519_PUB_LEN: usize = 32;
 pub const ED25519_SIG_LEN: usize = 64;
 pub const ML_DSA_65_PUB_LEN: usize = 1952;
 pub const ML_DSA_65_SIG_LEN: usize = 3309;
+/// `mldsaSig ‖ ed25519Sig`.
+pub const COMPOSITE_SIG_LEN: usize = ML_DSA_65_SIG_LEN + ED25519_SIG_LEN;
 
 /// The multicodec range reserved for private use; never frozen or persisted (design D2).
 pub const PRIVATE_USE: core::ops::RangeInclusive<u64> = 0x30_0000..=0x3f_ffff;
 
-/// The frame codes of composite keys and signatures.
+/// The frame codes of composite keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CodeTable {
     pub ed25519_pub: u64,
     pub ml_dsa_65_pub: u64,
-    pub ed25519_sig: u64,
-    pub ml_dsa_65_sig: u64,
 }
 
 impl CodeTable {
@@ -45,8 +55,6 @@ impl CodeTable {
         [
             ("ed25519-pub", self.ed25519_pub),
             ("mldsa-65-pub", self.ml_dsa_65_pub),
-            ("ed25519-sig", self.ed25519_sig),
-            ("mldsa-65-sig", self.ml_dsa_65_sig),
         ]
         .into_iter()
         .filter(|(_, c)| PRIVATE_USE.contains(c))
@@ -54,21 +62,44 @@ impl CodeTable {
     }
 }
 
-/// The codes in use (design "Pinned code table", multicodec table commit `7765808c`): keys use
-/// `ed25519-pub` (0xed) and `mldsa-65-pub` (0x1211), the Ed25519 half the varsig `eddsa` (0xd0ed).
-/// The table has no ML-DSA signature code: the ML-DSA half stays private-use until the proposed
-/// `mldsa-65-sig` (0xd01211) is registered, and no vector using it is frozen.
+/// The key codes (design "Pinned code table", multicodec table commit `7765808c`): `ed25519-pub`
+/// (0xed) and `mldsa-65-pub` (0x1211). Signatures carry no codes: RFC 10073 fixes the layout.
 pub const CODES: CodeTable = CodeTable {
     ed25519_pub: 0xed,
     ml_dsa_65_pub: 0x1211,
-    ed25519_sig: 0xd0ed,
-    ml_dsa_65_sig: 0x30_1211,
 };
+
+/// The frame codes of an encoded composite key, in order, whatever the code table: what a
+/// frozen-vector or persistence check inspects before it trusts an encoding.
+// @tg: implements:: [[openspec:hybrid-signatures#Frozen vectors use pinned codes]]
+pub fn key_frame_codes(s: &str) -> Result<[u64; 2], CryptoError> {
+    let body = s.strip_prefix('z').ok_or(CryptoError::MalformedSignature(
+        "multibase prefix is not 'z'",
+    ))?;
+    let raw = bs58::decode(body)
+        .into_vec()
+        .map_err(|_| CryptoError::MalformedSignature("base58btc"))?;
+    let mut at = 0usize;
+    let mut codes = [0u64; 2];
+    for c in &mut codes {
+        *c = take_uvarint(&raw, &mut at)?;
+        let n = usize::try_from(take_uvarint(&raw, &mut at)?)
+            .map_err(|_| CryptoError::MalformedSignature("frame length"))?;
+        at = at
+            .checked_add(n)
+            .filter(|&e| e <= raw.len())
+            .ok_or(CryptoError::MalformedSignature("truncated frame"))?;
+    }
+    if at != raw.len() {
+        return Err(CryptoError::MalformedSignature("trailing bytes"));
+    }
+    Ok(codes)
+}
 
 /// Failures of composite signatures. Variants carry no key material.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum CryptoError {
-    /// The encoding is not exactly two well-formed frames (strict decoding).
+    /// The encoding is not canonical (strict decoding).
     #[error("malformed composite signature or key: {0}")]
     MalformedSignature(&'static str),
     /// A half did not verify (`acceptComposite` is false).
@@ -174,11 +205,11 @@ fn decode_two(s: &str, codes: (u64, u64), lens: (usize, usize)) -> Result<Vec<u8
 
 // --- keys and signatures -------------------------------------------------------------------------
 
-/// A decoded composite signature: the two halves, framing already checked.
+/// A decoded composite signature: the two halves, layout already checked.
 #[derive(Clone, PartialEq, Eq)]
 pub struct CompositeSignature {
-    pub ed25519: [u8; ED25519_SIG_LEN],
     pub ml_dsa_65: Vec<u8>,
+    pub ed25519: [u8; ED25519_SIG_LEN],
 }
 
 impl fmt::Debug for CompositeSignature {
@@ -187,30 +218,54 @@ impl fmt::Debug for CompositeSignature {
     }
 }
 
-/// Strictly decode a composite signature (`"Composite decoding is strict"`).
-// @tg: implements:: [[openspec:hybrid-signatures#Composite decoding is strict]]
-pub fn decode_composite_signature(
-    s: &str,
-    codes: &CodeTable,
-) -> Result<CompositeSignature, CryptoError> {
-    let raw = decode_two(
-        s,
-        (codes.ed25519_sig, codes.ml_dsa_65_sig),
-        (ED25519_SIG_LEN, ML_DSA_65_SIG_LEN),
-    )?;
-    // Frames are re-read rather than sliced by offset: lengths are fixed, the varint widths are not.
-    let mut at = 0usize;
-    let e = take_frame(&raw, &mut at, codes.ed25519_sig, ED25519_SIG_LEN)?;
-    let m = take_frame(&raw, &mut at, codes.ml_dsa_65_sig, ML_DSA_65_SIG_LEN)?;
-    let mut ed25519 = [0u8; ED25519_SIG_LEN];
-    ed25519.copy_from_slice(e);
-    Ok(CompositeSignature {
-        ed25519,
-        ml_dsa_65: m.to_vec(),
-    })
+impl CompositeSignature {
+    /// The RFC 10073 signature value, `mldsaSig ‖ ed25519Sig`.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut b = Vec::with_capacity(COMPOSITE_SIG_LEN);
+        b.extend_from_slice(&self.ml_dsa_65);
+        b.extend_from_slice(&self.ed25519);
+        b
+    }
+
+    /// Split an RFC 10073 signature value of exactly [`COMPOSITE_SIG_LEN`] bytes.
+    pub fn from_bytes(raw: &[u8]) -> Result<Self, CryptoError> {
+        if raw.len() != COMPOSITE_SIG_LEN {
+            return Err(CryptoError::MalformedSignature("signature length"));
+        }
+        let (m, e) = raw.split_at(ML_DSA_65_SIG_LEN);
+        let ed25519: [u8; ED25519_SIG_LEN] = e
+            .try_into()
+            .map_err(|_| CryptoError::MalformedSignature("signature length"))?;
+        Ok(Self {
+            ml_dsa_65: m.to_vec(),
+            ed25519,
+        })
+    }
+
+    /// Multibase `u` (base64url, no padding).
+    pub fn encode(&self) -> String {
+        let mut s = String::from("u");
+        s.push_str(&Base64UrlUnpadded::encode_string(&self.to_bytes()));
+        s
+    }
 }
 
-/// A composite public key: Ed25519 then ML-DSA-65.
+/// Strictly decode a composite signature (`"Composite decoding is strict"`).
+// @tg: implements:: [[openspec:hybrid-signatures#Composite decoding is strict]]
+pub fn decode_composite_signature(s: &str) -> Result<CompositeSignature, CryptoError> {
+    let body = s.strip_prefix('u').ok_or(CryptoError::MalformedSignature(
+        "multibase prefix is not 'u'",
+    ))?;
+    let raw = Base64UrlUnpadded::decode_vec(body)
+        .map_err(|_| CryptoError::MalformedSignature("base64url"))?;
+    // Canonical form only: one encoding per signature value.
+    if Base64UrlUnpadded::encode_string(&raw) != body {
+        return Err(CryptoError::MalformedSignature("non-canonical base64url"));
+    }
+    CompositeSignature::from_bytes(&raw)
+}
+
+/// A composite public key: ML-DSA-65 then Ed25519 (RFC 10073 order).
 #[derive(Clone, PartialEq)]
 pub struct CompositePublicKey {
     ed25519: ed25519_dalek::VerifyingKey,
@@ -227,10 +282,41 @@ impl CompositePublicKey {
     /// The multibase encoding with the key codes of `codes`.
     pub fn encode(&self, codes: &CodeTable) -> String {
         encode_two(
-            (codes.ed25519_pub, codes.ml_dsa_65_pub),
-            self.ed25519.as_bytes(),
+            (codes.ml_dsa_65_pub, codes.ed25519_pub),
             self.ml_dsa_65.encode().as_slice(),
+            self.ed25519.as_bytes(),
         )
+    }
+
+    /// The RFC 10073 public key, `mldsaPK ‖ ed25519PK`.
+    pub fn to_rfc10073(&self) -> Vec<u8> {
+        let mut b = Vec::with_capacity(ML_DSA_65_PUB_LEN + ED25519_PUB_LEN);
+        b.extend_from_slice(self.ml_dsa_65.encode().as_slice());
+        b.extend_from_slice(self.ed25519.as_bytes());
+        b
+    }
+
+    /// Parse an RFC 10073 public key, `mldsaPK ‖ ed25519PK`.
+    pub fn from_rfc10073(raw: &[u8]) -> Result<Self, CryptoError> {
+        if raw.len() != ML_DSA_65_PUB_LEN + ED25519_PUB_LEN {
+            return Err(CryptoError::MalformedSignature("key length"));
+        }
+        let (m, e) = raw.split_at(ML_DSA_65_PUB_LEN);
+        Self::from_halves(m, e)
+    }
+
+    fn from_halves(m: &[u8], e: &[u8]) -> Result<Self, CryptoError> {
+        let e: [u8; ED25519_PUB_LEN] = e
+            .try_into()
+            .map_err(|_| CryptoError::MalformedSignature("key"))?;
+        let ed25519 = ed25519_dalek::VerifyingKey::from_bytes(&e)
+            .map_err(|_| CryptoError::MalformedSignature("Ed25519 key is not a curve point"))?;
+        let m = EncodedVerifyingKey::<MlDsa65>::try_from(m)
+            .map_err(|_| CryptoError::MalformedSignature("ML-DSA-65 key"))?;
+        Ok(Self {
+            ed25519,
+            ml_dsa_65: ml_dsa::VerifyingKey::<MlDsa65>::decode(&m),
+        })
     }
 
     pub fn ed25519(&self) -> &ed25519_dalek::VerifyingKey {
@@ -247,23 +333,14 @@ impl CompositePublicKey {
 pub fn decode_composite_key(s: &str, codes: &CodeTable) -> Result<CompositePublicKey, CryptoError> {
     let raw = decode_two(
         s,
-        (codes.ed25519_pub, codes.ml_dsa_65_pub),
-        (ED25519_PUB_LEN, ML_DSA_65_PUB_LEN),
+        (codes.ml_dsa_65_pub, codes.ed25519_pub),
+        (ML_DSA_65_PUB_LEN, ED25519_PUB_LEN),
     )?;
+    // Frames are re-read rather than sliced by offset: lengths are fixed, the varint widths are not.
     let mut at = 0usize;
-    let e = take_frame(&raw, &mut at, codes.ed25519_pub, ED25519_PUB_LEN)?;
     let m = take_frame(&raw, &mut at, codes.ml_dsa_65_pub, ML_DSA_65_PUB_LEN)?;
-    let e: [u8; ED25519_PUB_LEN] = e
-        .try_into()
-        .map_err(|_| CryptoError::MalformedSignature("key"))?;
-    let ed25519 = ed25519_dalek::VerifyingKey::from_bytes(&e)
-        .map_err(|_| CryptoError::MalformedSignature("Ed25519 key is not a curve point"))?;
-    let m = EncodedVerifyingKey::<MlDsa65>::try_from(m)
-        .map_err(|_| CryptoError::MalformedSignature("ML-DSA-65 key"))?;
-    Ok(CompositePublicKey {
-        ed25519,
-        ml_dsa_65: ml_dsa::VerifyingKey::<MlDsa65>::decode(&m),
-    })
+    let e = take_frame(&raw, &mut at, codes.ed25519_pub, ED25519_PUB_LEN)?;
+    CompositePublicKey::from_halves(m, e)
 }
 
 /// A composite private key. Both halves zeroize on drop; it has no `Serialize`, and `Debug` shows
@@ -319,6 +396,19 @@ impl CompositeSigningKey {
         }
     }
 
+    /// The key of an RFC 10073 private key, `mldsaSeed ‖ ed25519SK` (64 bytes).
+    pub fn from_rfc10073(sk: &[u8; 64]) -> Self {
+        let (m, e) = sk.split_at(32);
+        let mut ml = [0u8; 32];
+        let mut ed = [0u8; 32];
+        ml.copy_from_slice(m);
+        ed.copy_from_slice(e);
+        let k = Self::from_seeds(&ed, &ml);
+        zeroize::Zeroize::zeroize(&mut ed);
+        zeroize::Zeroize::zeroize(&mut ml);
+        k
+    }
+
     pub fn public_key(&self) -> CompositePublicKey {
         CompositePublicKey {
             ed25519: self.ed25519.verifying_key(),
@@ -326,47 +416,56 @@ impl CompositeSigningKey {
         }
     }
 
-    /// Sign a JSON payload: JCS, the domain prefix, both halves, the composite encoding.
+    /// Sign a JSON payload: `M = JCS(payload)`, RFC 10073 with context [`CTX`].
     // @tg: implements:: [[openspec:hybrid-signatures#Composite signature encoding]]
     pub fn sign<R: CryptoRng + ?Sized>(
         &self,
         payload_json: &[u8],
-        codes: &CodeTable,
         rng: &mut R,
     ) -> Result<String, CryptoError> {
-        let m = message(payload_json)?;
-        self.sign_message(&m, codes, rng)
+        let m = jcs::canonicalize(payload_json).map_err(|_| CryptoError::NonCanonicalPayload)?;
+        Ok(self.sign_rfc10073(&m, CTX, rng)?.encode())
     }
 
-    /// Sign already domain-separated message bytes (used by [`Self::sign`] and the vector tests).
-    fn sign_message<R: CryptoRng + ?Sized>(
+    /// RFC 10073 `Composite-ML-DSA.Sign(sk, M, ctx)` (hedged ML-DSA).
+    pub fn sign_rfc10073<R: CryptoRng + ?Sized>(
         &self,
         m: &[u8],
-        codes: &CodeTable,
+        ctx: &[u8],
         rng: &mut R,
-    ) -> Result<String, CryptoError> {
-        let ed = self.ed25519.sign(m);
+    ) -> Result<CompositeSignature, CryptoError> {
+        let mp = representative(m, ctx)?;
         let ml = self
             .ml_dsa_65
             .expanded_key()
-            .sign_randomized(m, b"", rng)
+            .sign_randomized(&mp, LABEL, rng)
             .map_err(|_| CryptoError::SigningFailed)?;
-        Ok(encode_two(
-            (codes.ed25519_sig, codes.ml_dsa_65_sig),
-            &ed.to_bytes(),
-            ml.encode().as_slice(),
-        ))
+        let ed = self.ed25519.sign(&mp);
+        Ok(CompositeSignature {
+            ml_dsa_65: ml.encode().as_slice().to_vec(),
+            ed25519: ed.to_bytes(),
+        })
     }
 }
 
-/// `"credenza/composite/v1\0" ‖ JCS(payload)`.
+/// RFC 10073 message representative `M' = Prefix ‖ Label ‖ len(ctx) ‖ ctx ‖ SHA-512(M)`; the
+/// prefix and label keep each half from verifying as a stand-alone signature over `M`.
 // @tg: implements:: [[openspec:hybrid-signatures#Domain separation]]
+pub fn representative(m: &[u8], ctx: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    let n = u8::try_from(ctx.len()).map_err(|_| CryptoError::SigningFailed)?;
+    let mut mp = Vec::with_capacity(PREFIX.len() + LABEL.len() + 1 + ctx.len() + 64);
+    mp.extend_from_slice(PREFIX);
+    mp.extend_from_slice(LABEL);
+    mp.push(n);
+    mp.extend_from_slice(ctx);
+    mp.extend_from_slice(&Sha512::digest(m));
+    Ok(mp)
+}
+
+/// Credenza's representative of a JSON payload: `M = JCS(payload)`, context [`CTX`].
 pub fn message(payload_json: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    let c = jcs::canonicalize(payload_json).map_err(|_| CryptoError::NonCanonicalPayload)?;
-    let mut m = Vec::with_capacity(DOMAIN.len().saturating_add(c.len()));
-    m.extend_from_slice(DOMAIN);
-    m.extend_from_slice(&c);
-    Ok(m)
+    let m = jcs::canonicalize(payload_json).map_err(|_| CryptoError::NonCanonicalPayload)?;
+    representative(&m, CTX)
 }
 
 /// The two half verifications; [`Primitives`] is the real one, tests count calls with a mock.
@@ -380,7 +479,7 @@ pub trait HalfVerifier {
     fn ml_dsa_65(&mut self, key: &ml_dsa::VerifyingKey<MlDsa65>, m: &[u8], sig: &[u8]) -> bool;
 }
 
-/// Strict Ed25519 (`verify_strict`) and ML-DSA-65 with an empty context.
+/// Strict Ed25519 (`verify_strict`) and ML-DSA-65 with the RFC 10073 label as context.
 pub struct Primitives;
 
 impl HalfVerifier for Primitives {
@@ -399,26 +498,37 @@ impl HalfVerifier for Primitives {
             return false;
         };
         match ml_dsa::Signature::<MlDsa65>::decode(&enc) {
-            Some(s) => key.verify_with_context(m, b"", &s),
+            Some(s) => key.verify_with_context(m, LABEL, &s),
             None => false,
         }
     }
 }
 
-/// Decode strictly, then check both halves over the domain-separated payload.
+/// The half checks of an RFC 10073 signature over `M` with context `ctx`.
+pub fn check_rfc10073(
+    v: &mut impl HalfVerifier,
+    key: &CompositePublicKey,
+    m: &[u8],
+    ctx: &[u8],
+    s: &CompositeSignature,
+) -> Result<CompositeCheck, CryptoError> {
+    let mp = representative(m, ctx)?;
+    Ok(CompositeCheck {
+        ed25519: v.ed25519(&key.ed25519, &mp, &s.ed25519),
+        ml_dsa_65: v.ml_dsa_65(&key.ml_dsa_65, &mp, &s.ml_dsa_65),
+    })
+}
+
+/// Decode strictly, then check both halves over the payload's representative.
 pub fn check_with(
     v: &mut impl HalfVerifier,
     key: &CompositePublicKey,
     payload_json: &[u8],
     sig: &str,
-    codes: &CodeTable,
 ) -> Result<CompositeCheck, CryptoError> {
-    let s = decode_composite_signature(sig, codes)?;
-    let m = message(payload_json)?;
-    Ok(CompositeCheck {
-        ed25519: v.ed25519(&key.ed25519, &m, &s.ed25519),
-        ml_dsa_65: v.ml_dsa_65(&key.ml_dsa_65, &m, &s.ml_dsa_65),
-    })
+    let s = decode_composite_signature(sig)?;
+    let m = jcs::canonicalize(payload_json).map_err(|_| CryptoError::NonCanonicalPayload)?;
+    check_rfc10073(v, key, &m, CTX, &s)
 }
 
 /// The half checks of a composite signature over a JSON payload.
@@ -426,20 +536,14 @@ pub fn check(
     key: &CompositePublicKey,
     payload_json: &[u8],
     sig: &str,
-    codes: &CodeTable,
 ) -> Result<CompositeCheck, CryptoError> {
-    check_with(&mut Primitives, key, payload_json, sig, codes)
+    check_with(&mut Primitives, key, payload_json, sig)
 }
 
 /// Verify a composite signature: both halves must verify (`acceptComposite`).
 // @tg: implements:: [[openspec:hybrid-signatures#Both halves must verify]] {note: "primitives feed acceptComposite"}
-pub fn verify(
-    key: &CompositePublicKey,
-    payload_json: &[u8],
-    sig: &str,
-    codes: &CodeTable,
-) -> Result<(), CryptoError> {
-    if accept_composite(check(key, payload_json, sig, codes)?) {
+pub fn verify(key: &CompositePublicKey, payload_json: &[u8], sig: &str) -> Result<(), CryptoError> {
+    if accept_composite(check(key, payload_json, sig)?) {
         Ok(())
     } else {
         Err(CryptoError::SignatureInvalid)

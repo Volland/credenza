@@ -51,13 +51,13 @@ Source: did:webvh specification (DIF).
 
 ## Post-quantum primitives
 
-ML-KEM and ML-DSA are standardized in FIPS 203 and 204; X-Wing is an IETF draft hybrid KEM; the W3C ML-DSA cryptosuite and ML-DSA multikey codecs are drafts.
+ML-KEM and ML-DSA are standardized in FIPS 203 and 204; X-Wing is an IETF draft hybrid KEM; the composite ML-DSA signature is RFC 10073; the W3C ML-DSA cryptosuite and ML-DSA multikey codecs are drafts.
 
-Source: NIST FIPS 203, FIPS 204, draft-connolly-cfrg-xwing-kem, W3C quantum-safe cryptosuites draft.
+Source: NIST FIPS 203, FIPS 204, RFC 10073 (composite ML-DSA, November 2026), draft-connolly-cfrg-xwing-kem, W3C quantum-resistant cryptosuites draft (`w3c/vc-di-quantum-resistant` @ 7024c66e, 2026-12-14, suite `mldsa65-rdfc-2024`).
 
 - constrains:: [[adr:0016]] {strength: must, note: "drafts pinned; new suite id on change"}
 - constrains:: [[decisions-crypto#X-Wing seal]] {strength: must, note: "draft-connolly-cfrg-xwing-kem-06, KEM id 0x647a"}
-- constrains:: [[decisions-crypto#Composite signature encoding]] {strength: must, note: "FIPS 204 pure ML-DSA-65, empty context"}
+- constrains:: [[decisions-crypto#Composite signature encoding]] {strength: must, note: "RFC 10073 id-MLDSA65-Ed25519-SHA512"}
 
 ## Right to erasure
 

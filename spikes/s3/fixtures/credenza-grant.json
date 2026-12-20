@@ -1,0 +1,19 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "urn:credenza:spike:grant:v0"
+  ],
+  "type": ["VerifiableCredential", "CredenzaGrant"],
+  "issuer": "did:webvh:QmSpikeOwner:example.com:alice",
+  "validFrom": "2026-12-20T00:00:00Z",
+  "validUntil": "2027-12-20T00:00:00Z",
+  "credentialSubject": {
+    "id": "did:peer:2.Vz6MkSpikeGrantee",
+    "grant": {
+      "protocol": "https://example.com/protocols/notes/v1",
+      "protocolPath": "note",
+      "actions": ["read", "write"],
+      "mayDelegate": 1
+    }
+  }
+}
