@@ -170,6 +170,15 @@ footer { background: var(--wood); color: #e9d9b6; padding: 40px 0; font-size: 0.
 footer a { color: var(--gold-2); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 40px; justify-content: space-between; }
 
+/* legal pages */
+.legal { padding: 48px 0 64px; }
+.legal .wrap { max-width: 760px; }
+.legal h1 { font-size: clamp(2rem, 4vw, 2.6rem); margin: 0 0 1.4rem; }
+.legal h2 { font-size: 1.3rem; margin: 2rem 0 0.5rem; }
+.legal ul { padding-left: 1.2rem; }
+.legal-foot { margin-top: 2.4rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.92rem; }
+footer .legal-links { flex-basis: 100%; }
+
 @media (max-width: 980px) {
   .hero .wrap { grid-template-columns: 1fr; }
   .hero img { max-width: 220px; order: -1; }
