@@ -1,0 +1,11 @@
+# Seeded violation: a dependency with a published RustSec advisory (RUSTSEC-2021-0003).
+[package]
+name = "advisory-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+smallvec = "=1.6.0"
+
+[workspace]

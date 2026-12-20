@@ -1,0 +1,15 @@
+[package]
+name = "cz-oracle"
+description = "Differential harness comparing Rust with the Lean model."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []

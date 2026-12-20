@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Pin check (design D3): pins, lint inheritance, unsafe baseline, Lake revs, advisory expiries.
+
+  scripts/pin-check [--root DIR]      check a repository tree (default: this repository)
+  scripts/pin-check --self-test [GROUP...]
+                                      run the seeded fixtures; GROUP is `pin-check`, `lints` or
+                                      `advisories` (default: all). Exit 0 only if every fixture fails with
+                                      exactly its expected message and the clean base passes.
+"""
+# @tg: implements:: [[openspec:build-toolchain#Pinned toolchains]]
+# @tg: implements:: [[openspec:build-toolchain#Supply-chain gate]] {note: "advisory ignore expiry"}
+# @tg: implements:: [[openspec:build-toolchain#Safety baseline in every crate]] {note: "generated FFI exemption"}
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+FIXTURES = REPO / "scripts" / "fixtures"
+WORK = REPO / "target" / "pin-check-fixtures"
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+
+
+def today() -> datetime.date:
+    forced = os.environ.get("PIN_CHECK_TODAY")
+    if forced:
+        return datetime.date.fromisoformat(forced)
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def members(root: Path, manifest: dict) -> list[Path]:
+    out = []
+    for pattern in manifest.get("workspace", {}).get("members", []):
+        out.extend(sorted(p for p in root.glob(pattern) if (p / "Cargo.toml").exists()))
+    return out
+
+
+def strip_comments(line: str) -> str:
+    return line.split("//", 1)[0]
+
+
+def check(root: Path) -> list[str]:
+    errors: list[str] = []
+    manifest_path = root / "Cargo.toml"
+    manifest = tomllib.loads(manifest_path.read_text())
+
+    # Cargo.lock committed and up to date with the manifests.
+    lock_ok = (root / "Cargo.lock").exists() and subprocess.run(
+        ["cargo", "metadata", "--locked", "--offline", "--format-version", "1",
+         "--manifest-path", str(manifest_path)],
+        capture_output=True,
+    ).returncode == 0
+    if not lock_ok:
+        errors.append("Cargo.lock missing or stale")
+
+    generated = set(
+        manifest.get("workspace", {}).get("metadata", {}).get("credenza", {})
+        .get("generated-unsafe", [])
+    )
+    for crate_dir in members(root, manifest):
+        crate = tomllib.loads((crate_dir / "Cargo.toml").read_text())
+        name = crate.get("package", {}).get("name", crate_dir.name)
+        if crate.get("lints", {}).get("workspace") is not True:
+            errors.append(f"crate does not inherit workspace lints: {name}")
+        roots = [p for p in (crate_dir / "src" / "lib.rs", crate_dir / "src" / "main.rs") if p.exists()]
+        if name in generated:
+            # Generated-unsafe crates: no `unsafe` token in their own sources (macro output is not here).
+            for src in sorted((crate_dir / "src").rglob("*.rs")):
+                for n, line in enumerate(src.read_text().splitlines(), start=1):
+                    if re.search(r"\bunsafe\b", strip_comments(line)):
+                        rel = src.relative_to(root).as_posix()
+                        errors.append(f"hand-written unsafe in binding crate: {rel}:{n}")
+        elif not any("#![forbid(unsafe_code)]" in p.read_text() for p in roots):
+            errors.append(f"crate lacks forbid(unsafe_code): {name}")
+
+    # Every Lake manifest entry pinned to an exact revision.
+    lake = root / "lean" / "lake-manifest.json"
+    if lake.exists():
+        for pkg in json.loads(lake.read_text()).get("packages", []):
+            if pkg.get("type", "git") == "git" and not HEX40.match(str(pkg.get("rev", ""))):
+                errors.append(f"lake manifest entry without exact rev: {pkg.get('name', '?')}")
+
+    # Advisory ignores: { id, reason } followed by `# expires: YYYY-MM-DD`, not yet past.
+    deny = root / "deny.toml"
+    if deny.exists():
+        text = deny.read_text()
+        block = re.search(r"(?ms)^\[advisories\].*?^ignore\s*=\s*\[(.*?)^\]", text)
+        body = block.group(1) if block else ""
+        for m in re.finditer(r"\{([^}]*)\}([^\n]*)(?:\n\s*(#[^\n]*))?", body):
+            fields, trailing, nextline = m.group(1), m.group(2), m.group(3) or ""
+            ident = re.search(r'id\s*=\s*"([^"]+)"', fields)
+            ident_s = ident.group(1) if ident else "?"
+            exp = re.search(r"#\s*expires:\s*(\d{4}-\d{2}-\d{2})", trailing + " " + nextline)
+            if not re.search(r'reason\s*=\s*"[^"]+"', fields) or not exp:
+                errors.append(f"advisory ignore without reason or expiry: {ident_s}")
+            elif datetime.date.fromisoformat(exp.group(1)) < today():
+                errors.append(f"expired advisory ignore: {ident_s} (expired {exp.group(1)})")
+    return errors
+
+
+# ---------------------------------------------------------------- self-test
+
+def overlay(case: Path, dest: Path) -> None:
+    """Copy the clean base tree, then the case's files over it; REMOVE lists files to delete."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(FIXTURES / "pin-check" / "base", dest)
+    if case.name != "base":
+        for src in case.rglob("*"):
+            rel = src.relative_to(case)
+            if src.is_file() and rel.name != "REMOVE" and rel.name != "EXPECT":
+                (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dest / rel)
+        remove = case / "REMOVE"
+        if remove.exists():
+            for line in remove.read_text().split():
+                (dest / line).unlink(missing_ok=True)
+
+
+# Seeded cases: fixture directory under scripts/fixtures/pin-check/ (overlaid on base/).
+PIN_CASES = [
+    "base",
+    # @tg: verifies:: [[openspec:build-toolchain#Pinned toolchains#Floating Lake dependency]]
+    "floating-lake",
+    # @tg: verifies:: [[openspec:build-toolchain#Pinned toolchains#Lockfile missing]]
+    "missing-lock",
+    "no-workspace-lints",
+    "no-forbid",
+    # @tg: verifies:: [[openspec:build-toolchain#Safety baseline in every crate#Hand-written unsafe in a binding crate]]
+    "binding-handwritten-unsafe",
+    # @tg: verifies:: [[openspec:build-toolchain#Supply-chain gate#Expired advisory ignore]]
+    "expired-ignore",
+    "ignore-without-expiry",
+]
+
+
+def self_test_pin_check() -> int:
+    failures = 0
+    on_disk = sorted(p.name for p in (FIXTURES / "pin-check").iterdir() if p.is_dir())
+    for extra in sorted(set(on_disk) - set(PIN_CASES)):
+        print(f"FAIL fixture directory not in PIN_CASES: {extra}")
+        failures += 1
+    for name in PIN_CASES:
+        case = FIXTURES / "pin-check" / name
+        dest = WORK / "pin-check" / name
+        overlay(case, dest)
+        expect_file = case / "EXPECT"
+        want = expect_file.read_text().strip() if expect_file.exists() else ""
+        got = check(dest)
+        if name == "base":
+            ok = got == []
+            print(f"{'ok  ' if ok else 'FAIL'} base: {'accepted' if ok else got}")
+        else:
+            ok = got == [want]
+            print(f"{'ok  ' if ok else 'FAIL'} {name}: expected failure: {want}"
+                  + ("" if ok else f" | got {got}"))
+        failures += 0 if ok else 1
+    return failures
+
+
+def self_test_advisories() -> int:
+    """A lockfile pinning a crate with a published RustSec advisory fails `cargo deny`."""
+    fixture = FIXTURES / "deny" / "advisory"
+    dest = WORK / "deny" / "advisory"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(fixture, dest)
+    shutil.copy2(REPO / "deny.toml", dest / "deny.toml")
+    # @tg: verifies:: [[openspec:build-toolchain#Supply-chain gate#Advisory published]]
+    run = subprocess.run(
+        ["cargo", "deny", "--manifest-path", str(dest / "Cargo.toml"), "--locked",
+         "check", "advisories"],
+        capture_output=True, text=True,
+    )
+    ok = run.returncode != 0 and "RUSTSEC-2021-0003" in run.stderr
+    print(f"{'ok  ' if ok else 'FAIL'} advisory: RUSTSEC-2021-0003 (expected failure)"
+          + ("" if ok else f" | exit {run.returncode}: {run.stderr[-400:]}"))
+    return 0 if ok else 1
+
+
+def workspace_lints() -> str:
+    text = (REPO / "Cargo.toml").read_text()
+    tables = re.findall(r"(?ms)^\[workspace\.lints\.[a-z]+\]\n.*?(?=^\[|\Z)", text)
+    return "\n".join(tables)
+
+
+def self_test_lints() -> int:
+    """Standalone crates that inherit a copy of this repository's workspace lints."""
+    cases = {
+        # @tg: verifies:: [[openspec:build-toolchain#Safety baseline in every crate#unwrap in library code]]
+        "unwrap_lib": (r"clippy::unwrap[_-]used", "clippy::unwrap_used"),
+        # @tg: verifies:: [[openspec:build-toolchain#Safety baseline in every crate#unsafe block]]
+        "unsafe_block": (r"usage of an `unsafe` block", "forbid(unsafe_code)"),
+    }
+    failures = 0
+    for name, (needle, label) in cases.items():
+        dest = WORK / "lints" / name
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(FIXTURES / "lints" / name, dest)
+        manifest = dest / "Cargo.toml"
+        manifest.write_text(manifest.read_text() + "\n[workspace]\n" + workspace_lints() + "\n")
+        run = subprocess.run(
+            ["cargo", "clippy", "--quiet", "--offline", "--manifest-path", str(manifest),
+             "--target-dir", str(WORK / "target"), "--", "-D", "warnings"],
+            capture_output=True, text=True,
+        )
+        ok = run.returncode != 0 and re.search(needle, run.stderr) is not None
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: {label} (expected failure)"
+              + ("" if ok else f" | exit {run.returncode}: {run.stderr[-400:]}"))
+        failures += 0 if ok else 1
+    return failures
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] == "--self-test":
+        groups = argv[1:] or ["pin-check", "lints", "advisories"]
+        failures = 0
+        if "pin-check" in groups:
+            failures += self_test_pin_check()
+        if "lints" in groups:
+            failures += self_test_lints()
+        if "advisories" in groups:
+            failures += self_test_advisories()
+        print(f"pin-check self-test: {failures} unexpected result(s)")
+        return 1 if failures else 0
+    root = REPO
+    if argv[:1] == ["--root"] and len(argv) > 1:
+        root = Path(argv[1]).resolve()
+    errors = check(root)
+    for e in errors:
+        print(e)
+    print(f"pin-check: {len(errors)} problem(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

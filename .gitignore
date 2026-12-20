@@ -8,3 +8,6 @@
 target/
 lean/.lake/
 node_modules/
+
+# tg cache
+.tg/

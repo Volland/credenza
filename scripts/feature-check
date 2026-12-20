@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Dependency-feature check: core crates stay portable and effect-free.
+
+For each core crate built with --no-default-features, the dependency/feature tree must not
+contain a crate or crate/feature listed in scripts/feature-denylist.txt.
+
+  scripts/feature-check                 check this repository
+  scripts/feature-check --fixture FILE  copy the workspace to target/, append FILE (a TOML
+                                        snippet; its first line `# crate: <name>` names the crate
+                                        whose manifest it extends) and check the copy
+"""
+# @tg: implements:: [[openspec:build-toolchain#Core crates are portable and effect-free]]
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+CORE = ["cz-model", "cz-authz", "cz-crypto", "cz-jsonld"]
+LINE = re.compile(r"^[\s│├└─|`\\-]*([A-Za-z0-9_\-]+)(?: feature \"([^\"]+)\"| v\d)")
+
+
+def denylist() -> list[tuple[str, str | None]]:
+    out = []
+    for raw in (REPO / "scripts" / "feature-denylist.txt").read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line:
+            crate, _, feature = line.partition("/")
+            out.append((crate, feature or None))
+    return out
+
+
+def check(root: Path) -> list[str]:
+    deny = denylist()
+    errors: list[str] = []
+    for core in CORE:
+        tree = subprocess.run(
+            ["cargo", "tree", "--manifest-path", str(root / "Cargo.toml"), "-p", core,
+             "--no-default-features", "-e", "features,normal,build", "--target", "all",
+             "--prefix", "none"],
+            capture_output=True, text=True,
+        )
+        if tree.returncode != 0:
+            errors.append(f"cargo tree failed for {core}: {tree.stderr.strip()[-300:]}")
+            continue
+        # crate -> features seen in the tree ("" for the package line itself)
+        found: dict[str, set[str]] = {}
+        for line in tree.stdout.splitlines():
+            m = LINE.match(line)
+            if m:
+                found.setdefault(m.group(1), set()).add(m.group(2) or "")
+        hits: list[str] = []
+        for d_crate, d_feature in deny:
+            feats = found.get(d_crate)
+            if feats is None:
+                continue
+            if d_feature is not None:
+                if d_feature in feats:
+                    hits.append(f"{d_crate}/{d_feature}")
+            else:
+                named = sorted(f for f in feats if f)
+                if named:
+                    hits.extend(f"{d_crate}/{f}" for f in named)
+                else:
+                    hits.append(d_crate)
+        for h in sorted(set(hits)):
+            errors.append(f"forbidden dependency feature: {core} -> {h}")
+    return errors
+
+
+def with_fixture(fixture: Path) -> Path:
+    dest = REPO / "target" / "feature-check-fixture"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    for name in ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml"):
+        shutil.copy2(REPO / name, dest / name)
+    shutil.copytree(REPO / "crates", dest / "crates")
+    snippet = fixture.read_text()
+    m = re.match(r"#\s*crate:\s*(\S+)", snippet)
+    if not m:
+        raise SystemExit(f"{fixture}: first line must be `# crate: <name>`")
+    manifest = dest / "crates" / m.group(1) / "Cargo.toml"
+    manifest.write_text(manifest.read_text() + "\n" + snippet)
+    return dest
+
+
+def main(argv: list[str]) -> int:
+    root = REPO
+    if argv[:1] == ["--fixture"] and len(argv) > 1:
+        root = with_fixture(Path(argv[1]).resolve())
+    errors = check(root)
+    for e in errors:
+        print(e)
+    print(f"feature-check: {len(errors)} forbidden dependency feature(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,39 @@
+# @tg: implements:: [[openspec:build-toolchain#Pinned toolchains]]
+[workspace]
+resolver = "3"
+members = [
+    "crates/cz-model",
+    "crates/cz-authz",
+    "crates/cz-crypto",
+    "crates/cz-jsonld",
+    "crates/cz-oracle",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91.1"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Volland/credenza"
+
+# @tg: implements:: [[openspec:build-toolchain#Safety baseline in every crate]]
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+print_stdout = "deny"
+
+[workspace.metadata.credenza]
+# Crates allowed `unsafe` only in code expanded from the pinned binding generators (adr:0021).
+# Empty until m0-bindings adds credenza-ffi and credenza-node.
+generated-unsafe = []
+
+[workspace.dependencies]
+cz-model = { path = "crates/cz-model" }
+proptest = "=1.11.0"
+wasm-bindgen-test = "=0.3.78"
+wasm-bindgen = "=0.2.128"

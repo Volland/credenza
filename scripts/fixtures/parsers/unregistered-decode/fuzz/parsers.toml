@@ -1,0 +1,9 @@
+# Registry of parsers of untrusted input and their cargo-fuzz targets (design D4).
+# Every public `parse_*`, `decode_*` or `from_bytes*` function of a core crate needs an entry;
+# scripts/parser-coverage enforces it. The first change that adds a parser also runs
+# `cargo fuzz init` here (nightly toolchain) and adds fuzz/fuzz_targets/<target>.rs.
+#
+# [[parser]]
+# crate = "cz-crypto"
+# function = "decode_composite_signature"
+# target = "composite_signature"

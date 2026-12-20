@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Run every registered fuzz target for a bounded time (nightly CI).
+
+  scripts/fuzz-all [--dry-run] [--seconds N]   default 300 s per target
+"""
+# @tg: implements:: [[openspec:build-toolchain#Parsers are fuzzed]] {note: "nightly run"}
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def main(argv: list[str]) -> int:
+    dry = "--dry-run" in argv
+    seconds = int(argv[argv.index("--seconds") + 1]) if "--seconds" in argv else 300
+    registry = tomllib.loads((REPO / "fuzz" / "parsers.toml").read_text()).get("parser", [])
+    targets = [p["target"] for p in registry]
+    for t in targets:
+        cmd = ["cargo", "+nightly", "fuzz", "run", t, "--", f"-max_total_time={seconds}"]
+        print(" ".join(cmd))
+        if not dry and subprocess.run(cmd, cwd=REPO).returncode != 0:
+            print(f"fuzz-all: crash or failure in {t}")
+            return 1
+    print(f"fuzz-all: {len(targets)} target(s){' (dry run)' if dry else ''}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

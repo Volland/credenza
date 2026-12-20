@@ -1,0 +1,5 @@
+[advisories]
+version = 2
+ignore = [
+    { id = "RUSTSEC-2020-0002", reason = "fixture" },
+]

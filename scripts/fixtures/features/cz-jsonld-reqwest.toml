@@ -1,0 +1,4 @@
+# crate: cz-jsonld
+# Seeded violation: an HTTP client in a core crate.
+[dependencies]
+reqwest = "0.12"

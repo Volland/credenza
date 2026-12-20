@@ -1,0 +1,6 @@
+# @tg: implements:: [[openspec:build-toolchain#Pinned toolchains]]
+[toolchain]
+channel = "1.91.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

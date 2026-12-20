@@ -1,0 +1,36 @@
+# Nightly: bounded fuzzing of every registered parser (build-toolchain: Parsers are fuzzed).
+# Each target runs `cargo fuzz run <target> -- -max_total_time=300`; a crash fails the job and
+# its input is uploaded.
+# @tg: implements:: [[openspec:build-toolchain#Parsers are fuzzed]] {note: "nightly job"}
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Nightly Rust for cargo-fuzz
+        run: rustup toolchain install nightly --profile minimal
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz@0.13.2
+      - name: Fuzz every registered target (max_total_time=300 each)
+        run: scripts/fuzz-all --seconds 300
+      - name: Upload crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts

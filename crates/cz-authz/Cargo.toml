@@ -1,0 +1,18 @@
+[package]
+name = "cz-authz"
+description = "decide, route and visible: pure, no I/O, wasm32."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dev-dependencies]
+wasm-bindgen-test.workspace = true

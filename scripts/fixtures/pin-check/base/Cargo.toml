@@ -1,0 +1,10 @@
+# Clean base tree for the pin-check self-test; each case overlays files on a copy of it.
+[workspace]
+resolver = "3"
+members = ["crates/ok"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.metadata.credenza]
+generated-unsafe = []

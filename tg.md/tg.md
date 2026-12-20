@@ -6,3 +6,5 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions]] — Credenza's architecture decisions, each citing its ADR and its motivations
 - [[constraints]] — external standards, laws and engine limits that bind the design
 - [[glossary]] — terms with one exact meaning in specs, Lean and Rust
+- [[architecture]] — how the repository is built and checked, one section per capability
+- [[decisions-m0]] — design decisions of the M0 toolchain change

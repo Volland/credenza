@@ -1,0 +1,3 @@
+# Verified module prefixes: Init and Std imports only; total; overrides need @[csimp].
+Credenza.Authz
+Credenza.Crypto

@@ -1,0 +1,9 @@
+# Standalone fixture crate; the self-test appends [workspace] and this repository's workspace lints.
+[package]
+name = "unsafe_block"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true

@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Parser-coverage check (design D4): every public parser of a core crate is registered and fuzzed.
+
+A public function of a core crate whose name starts with `parse_`, `decode_` or `from_bytes`
+must have an entry { crate, function, target } in fuzz/parsers.toml, and every registered
+target must exist as fuzz/fuzz_targets/<target>.rs.
+
+  scripts/parser-coverage                 check this repository
+  scripts/parser-coverage --fixture DIR   check the tree DIR instead (crates/ and fuzz/)
+"""
+# @tg: implements:: [[openspec:build-toolchain#Parsers are fuzzed]]
+import re
+import sys
+import tomllib
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+CORE = ["cz-model", "cz-authz", "cz-crypto", "cz-jsonld"]
+PUB_FN = re.compile(r"^\s*pub\s+(?:const\s+)?(?:async\s+)?fn\s+((?:parse_|decode_|from_bytes)\w*)", re.M)
+
+
+def check(root: Path) -> list[str]:
+    registry_path = root / "fuzz" / "parsers.toml"
+    registry = tomllib.loads(registry_path.read_text()).get("parser", []) if registry_path.exists() else []
+    registered = {(p.get("crate"), p.get("function")) for p in registry}
+    errors = []
+    for crate in CORE:
+        src = root / "crates" / crate / "src"
+        if not src.is_dir():
+            continue
+        for f in sorted(src.rglob("*.rs")):
+            for m in PUB_FN.finditer(f.read_text()):
+                if (crate, m.group(1)) not in registered:
+                    errors.append(f"unregistered parser: {crate}::{m.group(1)}")
+    for p in registry:
+        target = p.get("target", "")
+        if not (root / "fuzz" / "fuzz_targets" / f"{target}.rs").exists():
+            errors.append(f"missing fuzz target: {target}")
+    return errors
+
+
+def main(argv: list[str]) -> int:
+    root = REPO
+    if argv[:1] == ["--fixture"] and len(argv) > 1:
+        root = Path(argv[1]).resolve()
+    errors = check(root)
+    for e in errors:
+        print(e)
+    print(f"parser-coverage: {len(errors)} problem(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

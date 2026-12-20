@@ -1,0 +1,66 @@
+# Per-commit gate: one step, scripts/ci.sh, on macOS arm64 and Linux x86_64 (m0-toolchain task 5.2).
+# @tg: implements:: [[openspec:build-toolchain#Single CI entry point]] {note: "CI matrix"}
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cargo tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.21.0,wasm-bindgen@0.2.128
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: Cache Lake packages and builds
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ matrix.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+
+      - name: Mathlib cache
+        working-directory: lean
+        run: lake exe cache get
+
+      - name: scripts/ci.sh
+        run: scripts/ci.sh

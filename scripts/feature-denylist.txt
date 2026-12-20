@@ -1,0 +1,18 @@
+# Crates (any feature) or crate/feature pairs that core crates must not pull in
+# (build-toolchain: Core crates are portable and effect-free). One per line.
+# Network
+reqwest
+hyper
+ureq
+tonic
+axum
+socket2
+tokio/net
+async-std/net
+# Filesystem and processes
+tokio/fs
+tokio/process
+async-std/fs
+# Clock: time must be injected
+chrono/clock
+tokio/time

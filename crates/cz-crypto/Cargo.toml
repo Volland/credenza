@@ -1,0 +1,18 @@
+[package]
+name = "cz-crypto"
+description = "Composite signatures, X-Wing seal, multikey, JCS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dev-dependencies]
+wasm-bindgen-test.workspace = true

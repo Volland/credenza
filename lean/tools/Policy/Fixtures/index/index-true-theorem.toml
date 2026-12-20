@@ -1,0 +1,4 @@
+[[requirement]]
+spec = "cap"
+name = "Proven thing"
+theorems = ["Fixture.TrueTheorem.trivial_true"]

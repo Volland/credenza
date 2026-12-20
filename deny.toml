@@ -1,0 +1,38 @@
+# @tg: implements:: [[openspec:build-toolchain#Supply-chain gate]]
+# cargo-deny configuration (design D3). Every [advisories] ignore entry is { id, reason }
+# followed by a "# expires: YYYY-MM-DD" comment; scripts/pin-check fails past the expiry.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+unused-allowed-license = "allow"
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Pinned git sources, by name, as later changes add them (e.g. tiramemsu at a pinned rev).
+allow-git = []

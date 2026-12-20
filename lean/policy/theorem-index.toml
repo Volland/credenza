@@ -1,0 +1,2 @@
+# Theorem index: one [[requirement]] table per proven requirement.
+# spec = "<capability>", name = "<Requirement>", theorems = ["<CredenzaProofs theorem>", ...]
