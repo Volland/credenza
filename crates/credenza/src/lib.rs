@@ -1,0 +1,31 @@
+//! The Credenza facade (m0-bindings design D1): a small, stable Rust API over the M0 core that the
+//! language bindings (`credenza-ffi`, `credenza-node`) expose unchanged.
+//!
+//! - Model types are opaque objects built with `from_json` and read with `to_json`, in the
+//!   differential-oracle case format; their JCS form is what conformance compares.
+//! - Private keys are opaque handles: no function takes or returns private key bytes. A key is
+//!   persisted only as a blob sealed under a per-key data-encryption key, which crosses to the host
+//!   only into its [`KeyEncryptionKey`].
+//! - No transport: party-to-party communication arrives later as TSP operations (adr:0020).
+#![forbid(unsafe_code)]
+
+mod authz;
+mod crypto;
+mod error;
+mod jsonld;
+mod keywrap;
+mod model;
+mod panic;
+
+pub use authz::{accept_composite, decide, policy_wf, route, visible};
+pub use crypto::{CompositeKey, XWingKey, accept_inbound, jcs, seal, verify_composite};
+pub use cz_model::{Host, Strength};
+pub use error::{CredenzaError, HostError};
+pub use jsonld::{
+    CanonHash, ContextStore, Dataset, ExpandOptions, Limits, PinManifest, canonicalize, expand,
+};
+pub use keywrap::KeyEncryptionKey;
+pub use model::{Decision, Grant, Message, Outcome, Policy, Record, State};
+#[cfg(feature = "test-panic")]
+pub use panic::__panic_for_test;
+pub use panic::contain;

@@ -1,0 +1,50 @@
+---
+type: Decision
+status: accepted
+date: 2026-12-20
+openspec: [language-bindings]
+specs: ["adr:0021"]
+---
+# M0 bindings decisions
+
+Decisions made while building the `m0-bindings` change: the licence exception UniFFI needs, how the conformance corpus reaches every binding, and the facade details the design left open.
+
+## UniFFI licence exception
+
+UniFFI's six crates are MPL-2.0; `deny.toml` allows MPL-2.0 for exactly those crates and keeps every other dependency on the permissive allowlist (decided 2026-12-20).
+
+- motivated_by:: [[decisions#Language bindings]] {weight: primary}
+
+<option id="scoped" outcome="chosen">
+
+A per-crate exception for `uniffi`, `uniffi_core`, `uniffi_macros`, `uniffi_meta`, `uniffi_pipeline` and `uniffi_internal_macros`. MPL-2.0 is file-level copyleft: used unmodified, Credenza stays MIT OR Apache-2.0, and only UniFFI's files and the bindings generated from its templates (`bindings/*/generated/`) stay MPL-2.0.
+
+</option>
+
+<option id="global" outcome="rejected">
+
+Allow MPL-2.0 for every crate: any later MPL dependency would pass without review.
+
+</option>
+
+<option id="replace" outcome="rejected">
+
+Replace UniFFI with permissively licensed generators per language: three binding surfaces to keep in step instead of one, against ADR 0021.
+
+</option>
+
+## One expected-results file for every binding
+
+`cz-oracle --bin expected` writes the core's answer to every conformance case into `target/conformance/expected.jsonl`; each language's runner recomputes every line through its binding and reports `ran=<N> mismatches=0`.
+
+- motivated_by:: [[decisions#Language bindings]]
+
+The contexts the JSON-LD cases load are in `contexts.json`, and a runner pins each by its SHA-256. The file holds the recorded oracle corpus with its regressions (the case and the JCS of the core's result) and every JSON-LD document of the pinned-jsonld cross-target corpus (input, options, and the SHA-256 of the canonical N-Quads or the facade error code), 570 lines at present. Runners need no Rust toolchain and no Lean: they compare with a file the core wrote. Generated cases stay in the Rust facade test, which compares the facade with the core directly.
+
+## Facade shapes for bindings
+
+The facade exports what every generator can carry: `Limits` with `u64` fields (saturating to `usize`), an opaque `Dataset` between `expand` and `canonicalize`, and `PinManifest::with_pin` in the bindings because `with` is a Python keyword.
+
+- motivated_by:: [[decisions#Language bindings]]
+
+A host `ContextStore` callback returns owned bytes, so cz-jsonld's `ContextStore::get` returns `Option<Cow<[u8]>>` (see [[decisions-jsonld#Pin manifest separate from the context store]]). Python wheels are `py3-none` rather than `abi3`: UniFFI's Python bindings load the library through `ctypes` and use no Python C API.

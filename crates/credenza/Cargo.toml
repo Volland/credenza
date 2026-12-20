@@ -1,0 +1,39 @@
+[package]
+name = "credenza"
+description = "Credenza facade: the stable API over the core that the language bindings expose."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# A facade function that panics, for the bindings' panic-containment tests (design D5).
+test-panic = []
+
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+cz-crypto.workspace = true
+cz-jsonld.workspace = true
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["std"] }
+base64ct.workspace = true
+zeroize.workspace = true
+secrecy.workspace = true
+rand_core.workspace = true
+chacha20.workspace = true
+getrandom.workspace = true
+aes-gcm-siv.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+static_assertions.workspace = true
+cz-jsonld.workspace = true
+cz-oracle.workspace = true
+proptest.workspace = true

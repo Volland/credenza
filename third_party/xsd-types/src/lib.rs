@@ -48,6 +48,7 @@
 //! ```
 //!
 //! [`Value`]: crate::Value
+#![allow(warnings)] // Credenza: vendored code, see PATCHES.md
 use iref::Iri;
 use static_iref::iri;
 

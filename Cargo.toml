@@ -7,6 +7,8 @@ members = [
     "crates/cz-crypto",
     "crates/cz-jsonld",
     "crates/cz-oracle",
+    "crates/credenza",
+    "crates/credenza-ffi",
 ]
 
 [workspace.package]
@@ -29,8 +31,7 @@ print_stdout = "deny"
 
 [workspace.metadata.credenza]
 # Crates allowed `unsafe` only in code expanded from the pinned binding generators (adr:0021).
-# Empty until m0-bindings adds credenza-ffi and credenza-node.
-generated-unsafe = []
+generated-unsafe = ["credenza-ffi"]
 
 [workspace.dependencies]
 cz-model = { path = "crates/cz-model" }
@@ -43,6 +44,15 @@ thiserror = { version = "=2.0.21", default-features = false }
 cz-authz = { path = "crates/cz-authz" }
 cz-crypto = { path = "crates/cz-crypto" }
 cz-jsonld = { path = "crates/cz-jsonld" }
+credenza = { path = "crates/credenza" }
+# Bindings (m0-bindings D2, adr:0021): generators pinned exactly (pre-1.0 UniFFI, napi-rs majors).
+uniffi = { version = "=0.33.0" }
+cz-oracle = { path = "crates/cz-oracle" }
+# credenza facade (m0-bindings D1): OS randomness for key generation (getrandom 0.4 is the OS
+# generator on iOS, Android, macOS, Linux and Windows) and AES-256-GCM-SIV for sealing a private
+# key under its per-key data-encryption key.
+getrandom = { version = "=0.4.4", default-features = false }
+aes-gcm-siv = { version = "=0.12.1", default-features = false, features = ["aes", "alloc"] }
 # cz-jsonld (m0-pinned-jsonld, chosen by spike S1): json-ld 0.21 for expansion and to-RDF (0.23
 # needs Rust 1.96), rdf-canon 0.15 for RDFC-1.0 with its HNDQ call limit. Default features off: no
 # HTTP loader. rdf-canon takes digest 0.10, hence sha2 0.10 beside cz-crypto's 0.11.
@@ -119,5 +129,6 @@ opt-level = 2
 # linked-data without `im` (MPL-2.0+), xsd-types without chrono's `clock`. Neither code path is
 # reached by expansion; the forks keep cargo deny and the effect-free rule intact.
 [patch.crates-io]
+json-ld-context-processing = { path = "third_party/json-ld-context-processing" }
 linked-data = { path = "third_party/linked-data" }
 xsd-types = { path = "third_party/xsd-types" }

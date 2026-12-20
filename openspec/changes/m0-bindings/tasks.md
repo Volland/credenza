@@ -4,7 +4,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 1. Preconditions and prerequisites
 
-- [ ] 1.1 Confirm `m0-authz-model`, `m0-hybrid-crypto` and `m0-pinned-jsonld` are archived.
+- [x] 1.1 Confirm `m0-authz-model`, `m0-hybrid-crypto` and `m0-pinned-jsonld` are archived.
   - **Spec:** proposal, "M0 sequence". The facade exposes their capabilities, and their corpora are the conformance suite.
   - **Proof:** n/a (precondition). Evidence: the archive folders.
   - **Verify:** `ls openspec/changes/archive | grep -cE 'm0-authz-model|m0-hybrid-crypto|m0-pinned-jsonld'` → `3`.
@@ -19,34 +19,34 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 2. Facade crate (`credenza`)
 
-- [ ] 2.1 Create `crates/credenza` with opaque model objects (`State`, `Policy`, `Message`, `Grant`, `Record`, `Decision`, `Outcome`, each with `from_json`/`to_json` in the oracle format), the authorization functions `decide`, `route`, `visible` and `policy_wf`, and the flat `CredenzaError`.
+- [x] 2.1 Create `crates/credenza` with opaque model objects (`State`, `Policy`, `Message`, `Grant`, `Record`, `Decision`, `Outcome`, each with `from_json`/`to_json` in the oracle format), the authorization functions `decide`, `route`, `visible` and `policy_wf`, and the flat `CredenzaError`.
   - **Spec:** design D1 (`opaque-objects`). `decide(&State, &Policy, &Message) -> Decision` and the like; `from_json` uses the `cz-model` serde codecs unchanged and fails with `DecodeError`. `CredenzaError` variants are exactly the core error names. Serves [[openspec:language-bindings#Bindings return what the core returns]].
   - **Proof:** the facade is a pass-through. Evidence: a Rust-side corpus test showing that `credenza::decide` output equals `cz-authz` output in JCS for every case.
   - **Verify:** `cargo test -p credenza --test corpus_passthrough` → pass, with `ran == corpus size`; `cargo tree -p credenza -e normal | grep -cE 'reqwest|hyper|ureq|tonic'` → `0`.
-- [ ] 2.2 Add the crypto API: `CompositeKey` as an opaque handle (`generate` with `getrandom`, `public_multikey`, `sign`), `verify_composite`, `accept_inbound`, `seal`, and `XWingKey::open`.
+- [x] 2.2 Add the crypto API: `CompositeKey` as an opaque handle (`generate` with `getrandom`, `public_multikey`, `sign`), `verify_composite`, `accept_inbound`, `seal`, and `XWingKey::open`.
   - **Spec:** design D1. No method returns private bytes. Errors are `MalformedSignature`, `SignatureInvalid`, `OpenFailed`, `ProofTooWeak` and `NoVerifiedProof`. Serves [[openspec:language-bindings#Secret key bytes never cross the boundary]].
   - **Proof:** n/a. Evidence: facade tests that `sign` then `verify_composite` round-trips, and that the `accept` corpus cases pass through the facade unchanged.
-  - **Verify:** `cargo test -p credenza crypto::` → pass; `cargo public-api -p credenza | grep -ciE 'fn .*(secret|private|seed).*-> .*(Vec<u8>|\[u8\])'` → `0`.
-- [ ] 2.3 Add key wrapping: `export_wrapped` and `import_wrapped` under the host `KeyEncryptionKey` callback, with an in-core data-encryption key (AES-256-GCM-SIV) and `KeyUnwrapFailed`.
+  - **Verify:** `cargo test -p credenza crypto::` → pass; `cargo test -p credenza --test public_surface` → pass (scans every public `fn` signature for secret-named byte parameters or returns; stands in for `cargo public-api`, which needs a nightly rustdoc JSON matching its version).
+- [x] 2.3 Add key wrapping: `export_wrapped` and `import_wrapped` under the host `KeyEncryptionKey` callback, with an in-core data-encryption key (AES-256-GCM-SIV) and `KeyUnwrapFailed`.
   - **Spec:** [[openspec:language-bindings#Secret key bytes never cross the boundary#Wrapped key round trip]]. The host only ever sees the wrapped data-encryption key and the ciphertext.
   - **Proof:** n/a. Evidence: facade tests `wrapped_round_trip` and `wrong_kek_fails`, plus `ZeroizeOnDrop` static assertions on the handle internals.
   - **Verify:** `cargo test -p credenza keywrap::` → 2 passed.
-- [ ] 2.4 Add the JSON-LD API: `expand` and `canonicalize` with `PinManifest`, a host `ContextStore` callback and `Limits`.
+- [x] 2.4 Add the JSON-LD API: `expand` and `canonicalize` with `PinManifest`, a host `ContextStore` callback and `Limits`.
   - **Spec:** design D1. Errors are `ContextMismatch`, `UnknownContext`, `InputTooLarge` and `CanonicalizationLimit`.
   - **Proof:** n/a. Evidence: the pinned-jsonld conformance corpus through the facade equals `cz-jsonld` output byte for byte.
-  - **Verify:** `cargo test -p credenza --test jsonld_passthrough` → pass.
-- [ ] 2.5 Add panic containment: a release-mode panic hook that suppresses payloads, plus `__panic_for_test` behind the `test-panic` feature.
+  - **Verify:** `cargo test -p credenza --test jsonld_passthrough` → pass (every JSON-LD document of `crates/cz-jsonld/tests/vectors/corpus.json`: same canonical N-Quads hash, or the facade code of the same core error).
+- [x] 2.5 Add panic containment: a release-mode panic hook that suppresses payloads, plus `__panic_for_test` behind the `test-panic` feature.
   - **Spec:** [[openspec:language-bindings#Errors are typed and panics do not cross]], design D5.
   - **Proof:** n/a. Evidence: used by the "Injected panic" tests in tasks 3.4 and 4.3.
-  - **Verify:** `cargo build -p credenza --release && ! cargo public-api -p credenza | grep -q __panic_for_test` → exit 0 (the function is absent without the feature).
-- [ ] 2.6 Annotate the facade functions with `@tg: implements::` to the `language-bindings` requirements they serve.
+  - **Verify:** `cargo build -p credenza --release && cargo test -p credenza --test public_surface panic_for_test_is_feature_gated && cargo test -p credenza --features test-panic --test panic` → exit 0 (the function and its re-export exist only under the feature).
+- [x] 2.6 Annotate the facade functions with `@tg: implements::` to the `language-bindings` requirements they serve.
   - **Spec:** one annotation per requirement realized in the facade: "Bindings return what the core returns", "Secret key bytes never cross the boundary" and "Errors are typed and panics do not cross".
   - **Proof:** n/a.
   - **Verify:** `grep -rc '@tg: implements:: \[\[openspec:language-bindings#' crates/credenza/src | awk -F: '{s+=$2} END {print s}'` ≥ 3; `tg check` → pass.
 
 ## 3. UniFFI crate (`credenza-ffi`): Swift, Kotlin, Python
 
-- [ ] 3.1 Create `crates/credenza-ffi` with `#[uniffi::export]` over the facade, callback interfaces for `KeyEncryptionKey` and `ContextStore`, and dependencies on `credenza`, `uniffi` and `serde_json` only. Add it to `generated-unsafe`.
+- [x] 3.1 Create `crates/credenza-ffi` with `#[uniffi::export]` over the facade, callback interfaces for `KeyEncryptionKey` and `ContextStore`, and dependencies on `credenza`, `uniffi` and `serde_json` only. Add it to `generated-unsafe`.
   - **Spec:** [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]], design D2.
   - **Proof:** n/a. Evidence: the binding-dependency check and the hand-written-unsafe grep (task 5.3).
   - **Verify:** `cargo build -p credenza-ffi` → success; `cargo metadata --format-version 1 | jq -r '.packages[] | select(.name=="credenza-ffi") | .dependencies[].name' | sort -u` → exactly `credenza`, `serde_json`, `uniffi`.
@@ -58,7 +58,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** the Android targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`.
   - **Proof:** n/a. Evidence: the AAR, and task 7.2.
   - **Verify:** `cd bindings/kotlin && ./gradlew assembleRelease && unzip -l build/outputs/aar/*.aar | grep -c 'libcredenza_ffi.so'` → `3`.
-- [ ] 3.4 Build Python abi3-py39 wheels with maturin (macOS arm64, manylinux x86_64 and aarch64) in `bindings/python`.
+- [ ] 3.4 Build Python wheels (`py3-none`: UniFFI loads the library through ctypes, so one wheel per platform serves every Python 3; see decisions-bindings) with maturin (macOS arm64, manylinux x86_64 and aarch64) in `bindings/python`.
   - **Spec:** the wheel targets of [[openspec:language-bindings#Every target platform builds and passes a smoke test]].
   - **Proof:** n/a. Evidence: the wheels, and task 7.3.
   - **Verify:** `cd bindings/python && maturin build --release --locked && ls target/wheels/*abi3*.whl | wc -l` ≥ 1 per runner.
@@ -103,11 +103,11 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 6. Conformance: the corpus through every binding
 
-- [ ] 6.1 Add `cz-oracle --bin expected`, which writes `target/conformance/expected.jsonl` (the Rust core's JCS result per case) for the oracle corpus, regressions and the pinned-jsonld corpus.
+- [x] 6.1 Add `cz-oracle --bin expected`, which writes `target/conformance/expected.jsonl` (the Rust core's JCS result per case) for the oracle corpus, regressions and the pinned-jsonld corpus.
   - **Spec:** [[openspec:language-bindings#Bindings return what the core returns]]. These are the expected values every runner compares against.
   - **Proof:** these expected values are the outputs of the refined core. Their agreement with the Lean model is already established by `m0-authz-model` and `m0-hybrid-crypto`.
-  - **Verify:** `cargo run -p cz-oracle --bin expected && wc -l < target/conformance/expected.jsonl` equals the total number of corpus lines.
-- [ ] 6.2 Python conformance runner `bindings/python/tests/test_conformance.py`.
+  - **Verify:** `cargo run -p cz-oracle --bin expected && wc -l < target/conformance/expected.jsonl` equals the oracle corpus lines (`lean/oracle/cases/**/*.jsonl`) plus the JSON-LD documents of `crates/cz-jsonld/tests/vectors/corpus.json` (100 + 470 = 570 at present).
+- [x] 6.2 Python conformance runner `bindings/python/tests/test_conformance.py`.
   - **Spec:** [[openspec:language-bindings#Bindings return what the core returns#Corpus through Python]]. Build the opaque `State`, `Policy` and `Message` objects with `from_json`, call the facade function for the case kind, read the result with `to_json`, canonicalize with JCS, then compare.
   - **Proof:** refinement evidence: zero mismatches over the full corpus.
   - **Verify:** `cd bindings/python && pytest tests/test_conformance.py -q` → prints `ran=<N> mismatches=0`, where N is the line count of `expected.jsonl`.
@@ -172,7 +172,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** five Decision sections and one `constrains::` edge.
   - **Proof:** n/a.
   - **Verify:** `tg ontology check` → all typed edges agree.
-- [ ] 9.3 Add `bindings/README.md`: how to build each artifact, run conformance, supply a `KeyEncryptionKey` per platform (Keychain/Secure Enclave, Android Keystore, OS keychain), and why there is no network API (adr:0020).
+- [x] 9.3 Add `bindings/README.md`: how to build each artifact, run conformance, supply a `KeyEncryptionKey` per platform (Keychain/Secure Enclave, Android Keystore, OS keychain), and why there is no network API (adr:0020).
   - **Spec:** developer documentation for the four host languages.
   - **Proof:** n/a (documentation).
   - **Verify:** `grep -cE 'Keychain|Keystore|adr:0020|TSP' bindings/README.md` ≥ 4.

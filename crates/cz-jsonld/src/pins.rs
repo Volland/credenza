@@ -2,12 +2,13 @@
 //! SHA-256 of each context's raw bytes, and expansion trusts a context only when the two agree.
 
 use sha2_010::{Digest as _, Sha256};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 /// Where context documents come from. Bytes only: a store's own notion of a hash is never
-/// consulted.
+/// consulted. Borrowed for compiled-in or in-memory stores, owned for host callbacks (bindings).
 pub trait ContextStore {
-    fn get(&self, url: &str) -> Option<&[u8]>;
+    fn get(&self, url: &str) -> Option<Cow<'_, [u8]>>;
 }
 
 /// SHA-256 of raw bytes.
@@ -87,10 +88,10 @@ impl PinManifest {
 pub struct BuiltinStore;
 
 impl ContextStore for BuiltinStore {
-    fn get(&self, url: &str) -> Option<&[u8]> {
+    fn get(&self, url: &str) -> Option<Cow<'_, [u8]>> {
         BUILTIN_CONTEXTS
             .iter()
             .find(|(u, _, _)| *u == url)
-            .map(|(_, bytes, _)| *bytes)
+            .map(|(_, bytes, _)| Cow::Borrowed(*bytes))
     }
 }

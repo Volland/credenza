@@ -11,3 +11,5 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-authz]] — design decisions of the M0 authorization-model change
 - [[decisions-crypto]] — design decisions of the M0 hybrid-crypto change
 - [[decisions-jsonld]] — design decisions of the M0 pinned JSON-LD change
+- [[decisions-bindings]] — decisions made while building the M0 language bindings
+- [[decisions-transport]] — proposed decisions on how TSP travels on each host, browser included

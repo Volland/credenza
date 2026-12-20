@@ -1,0 +1,18 @@
+# The pinned UniFFI binding generator (m0-bindings D2, task 3.5): same UniFFI version as
+# credenza-ffi. Its own workspace, like fuzz/, so the generator's build-only dependencies stay out
+# of the product lockfile and its gates. `cargo run --manifest-path bindings/tools/uniffi-bindgen/Cargo.toml -- generate ...`
+[package]
+name = "credenza-uniffi-bindgen"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/main.rs"
+
+[dependencies]
+uniffi = { version = "=0.33.0", features = ["cli"] }
+
+[workspace]

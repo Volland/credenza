@@ -12,11 +12,11 @@ only `DateTime::now`, `DateTime::now_ms`, `DateTimeStamp::now` and `DateTimeStam
 
 **Change.** `chrono` with `default-features = false, features = ["alloc", "std"]`; the four `now`
 constructors are removed. The published package's `target/regular-grammar/` (the `regular-grammar` proc macro's automaton cache) is not copied: the macro regenerates it on the first build, and the crate's `.gitignore` keeps it out of git.
-No other change.
+`src/lib.rs` starts with `#![allow(warnings)]`: cargo treats a patched path dependency as local and would print upstream's lint warnings in every Credenza build. No other change.
 
 **Leaving the fork.** Remove it, and its `[patch.crates-io]` lines, when an upstream release puts
 the clock behind a feature; a draft issue is in
-`openspec/changes/m0-pinned-jsonld/upstream/xsd-types-clock.md`.
+`openspec/changes/archive/2026-12-20-m0-pinned-jsonld/upstream/xsd-types-clock.md`.
 
 ## Diff against the crates.io package
 
@@ -78,4 +78,8 @@ the clock behind a feature; a draft issue is in
  
  	pub fn into_string(self) -> String {
  		self.to_string()
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@
++#![allow(warnings)] // Credenza: vendored code, see PATCHES.md
 ```

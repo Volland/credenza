@@ -229,7 +229,7 @@ impl PinnedLoader<'_> {
         let unknown = || JsonLdError::UnknownContext { url: url.into() };
         let pin = self.pins.get(url).ok_or_else(unknown)?;
         let bytes = self.store.get(url).ok_or_else(unknown)?;
-        if sha256(bytes) != *pin {
+        if sha256(&bytes) != *pin {
             return Err(JsonLdError::ContextMismatch { url: url.into() });
         }
         if self.loaded.borrow().len() >= self.limits.max_contexts {
@@ -237,7 +237,7 @@ impl PinnedLoader<'_> {
                 limit: Limit::Contexts,
             });
         }
-        let v = decode_context(bytes, self.limits)?;
+        let v = decode_context(&bytes, self.limits)?;
         self.loaded.borrow_mut().insert(url.into(), v.clone());
         Ok(v)
     }

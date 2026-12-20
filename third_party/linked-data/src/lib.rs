@@ -41,6 +41,7 @@
 //! <http://example.org/JohnSmith> <http://example.org/name> "John Smith" .
 //! <http://example.org/JohnSmith> <http://example.org/email> "john.smith@example.org" .
 //! ```
+#![allow(warnings)] // Credenza: vendored code, see PATCHES.md
 use educe::Educe;
 use iref::{Iri, IriBuf};
 #[cfg(feature = "derive")]

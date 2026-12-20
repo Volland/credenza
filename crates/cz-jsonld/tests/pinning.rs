@@ -26,7 +26,7 @@ fn run(store: &dyn ContextStore, pins: &PinManifest) -> Result<cz_jsonld::Datase
 fn builtin_pins_match_builtin_bytes() {
     for (url, bytes, pin) in BUILTIN_CONTEXTS {
         assert_eq!(&sha256(bytes), pin, "{url}");
-        assert_eq!(BuiltinStore.get(url), Some(*bytes));
+        assert_eq!(BuiltinStore.get(url).as_deref(), Some(*bytes));
         assert_eq!(PinManifest::builtin().get(url), Some(pin));
     }
     assert!(run(&MapStore::with_examples(), &pins_with_examples()).is_ok());

@@ -1,0 +1,20 @@
+# Python wheels for the credenza bindings (m0-bindings task 3.4): abi3-py39, built by maturin from
+# crates/credenza-ffi with UniFFI's Python bindings. Communication between parties is TSP and lives
+# outside this package (adr:0020): it offers no network API.
+[build-system]
+requires = ["maturin==1.15.0"]
+build-backend = "maturin"
+
+[project]
+name = "credenza"
+version = "0.0.0"
+description = "Credenza core: authorization, composite signatures, sealing, pinned JSON-LD."
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: 3"]
+
+[tool.maturin]
+manifest-path = "../../crates/credenza-ffi/Cargo.toml"
+bindings = "uniffi"
+python-source = "python"
+module-name = "credenza.credenza_ffi"

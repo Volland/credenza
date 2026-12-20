@@ -1,0 +1,25 @@
+[package]
+name = "credenza-ffi"
+description = "UniFFI bindings (Swift, Kotlin, Python) over the credenza facade."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib", "staticlib"]
+name = "credenza_ffi"
+
+[features]
+default = []
+test-panic = ["credenza/test-panic"]
+
+[dependencies]
+credenza.workspace = true
+uniffi.workspace = true
+serde_json = { workspace = true, features = ["std"] }

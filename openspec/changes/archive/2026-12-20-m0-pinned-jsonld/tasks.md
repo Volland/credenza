@@ -27,7 +27,7 @@
 ## 3. Implementation (cz-jsonld)
 
 - [x] 3.1 `ContextStore` trait (bytes only), `PinManifest` (compiled-in built-ins + optional caller manifest), `ContextMismatch`, `UnknownContext`; no HTTP loader.
-  - **Spec:** [[openspec:pinned-jsonld#Contexts are pinned by hash]], [[openspec:pinned-jsonld#Unknown contexts are rejected]], design.md D1 — `ContextStore::get(&self, url) -> Option<&[u8]>`; `PinManifest` maps URL → SHA-256 of raw bytes; a URL absent from the manifest → `JsonLdError::UnknownContext { url }`; bytes whose hash differs from the manifest → `JsonLdError::ContextMismatch { url }`; the store's own notion of a hash is never consulted.
+  - **Spec:** [[openspec:pinned-jsonld#Contexts are pinned by hash]], [[openspec:pinned-jsonld#Unknown contexts are rejected]], design.md D1 — `ContextStore::get(&self, url) -> Option<&[u8]>` (now `Option<Cow<[u8]>>`, changed by m0-bindings for host callbacks); `PinManifest` maps URL → SHA-256 of raw bytes; a URL absent from the manifest → `JsonLdError::UnknownContext { url }`; bytes whose hash differs from the manifest → `JsonLdError::ContextMismatch { url }`; the store's own notion of a hash is never consulted.
   - **Proof:** n/a (ordinary capability) — evidence: `crates/cz-jsonld/tests/pinning.rs::{tampered_context, store_rewrites_its_own_hash, remote_context}`.
   - **Verify:** `cargo test --locked -p cz-jsonld --test pinning` → 4 passed (the three scenarios plus `builtin_pins_match_builtin_bytes`); `scripts/feature-check` → exit 0 (no loader feature in `cz-jsonld`; `chrono/clock` removed by `third_party/xsd-types`).
 - [x] 3.2 `Limits` with defaults; byte and depth limits in parsing; context-count and quad limits in expansion; `InputTooLarge`.
@@ -94,10 +94,11 @@
   - **Spec:** OpenSpec format of this change.
   - **Proof:** n/a — evidence: validation output.
   - **Verify:** `openspec validate m0-pinned-jsonld --strict` → `Change 'm0-pinned-jsonld' is valid`.
-- [ ] 7.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including the wasm32 byte-identity run.
+- [x] 7.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including the wasm32 byte-identity run.
   - **Spec:** every pinned-jsonld requirement holds on both platforms and on wasm32.
   - **Proof:** n/a — evidence: green CI run on both matrix legs.
   - **Verify:** `scripts/ci.sh` → exit 0; `gh run list --workflow ci.yml --limit 1 --json conclusion -q '.[0].conclusion'` → `success`.
+  - **Done:** run https://github.com/Volland/credenza/actions/runs/50677871916 (commit `ff7e136`), green on macos-15 and ubuntu-24.04.
 - [x] 7.3 Update design.md "Spike results" and D4 with the pinned commits.
   - **Spec:** "Spike results" holds the S1 tables and choice; D4 holds the three pins (no placeholder text left).
   - **Proof:** n/a — evidence: design.md.

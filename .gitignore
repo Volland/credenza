@@ -18,3 +18,6 @@ fuzz/artifacts/
 
 # spike builds
 spikes/target/
+
+# Python bytecode (bindings/python tests)
+__pycache__/

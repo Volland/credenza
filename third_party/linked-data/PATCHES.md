@@ -10,14 +10,14 @@ workspace `Cargo.toml` (m0-pinned-jsonld; `json-ld` 0.21.4 depends on it).
 
 **Change.** `im::HashSet` → `std::collections::HashSet` in those two files (`insert` returns `bool`
 instead of the replaced value, so `.is_none()` is dropped); the `im` dependency is removed. Cloning a
-std set is O(n) where `im`'s was O(1): only those unused views are affected. No other change.
+std set is O(n) where `im`'s was O(1): only those unused views are affected. `src/lib.rs` starts with `#![allow(warnings)]`: cargo treats a patched path dependency as local and would print upstream's lint warnings in every Credenza build. No other change.
 
 **Licence.** `Cargo.toml` declares MIT/Apache-2.0; upstream publishes no licence files, so the
 standard texts are included here (copied from `xsd-types`, which has the same licence pair).
 
 **Leaving the fork.** Remove it, and its `[patch.crates-io]` lines, when an upstream release drops
 `im` or makes it optional; a draft issue is in
-`openspec/changes/m0-pinned-jsonld/upstream/linked-data-im.md`.
+`openspec/changes/archive/2026-12-20-m0-pinned-jsonld/upstream/linked-data-im.md`.
 
 ## Diff against the crates.io package
 
@@ -183,4 +183,8 @@ standard texts are included here (copied from `xsd-types`, which has the same li
  		let mut graph_subjects = Vec::new();
  
  		for subject in self.dataset.subjects() {
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@
++#![allow(warnings)] // Credenza: vendored code, see PATCHES.md
 ```

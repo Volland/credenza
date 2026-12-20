@@ -2,6 +2,7 @@
 #![allow(dead_code)] // each test file uses part of it
 
 use cz_jsonld::{BUILTIN_CONTEXTS, ContextStore, PinManifest, sha256};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 /// A store in memory: URL → bytes, plus whatever hash it claims (never consulted by cz-jsonld).
@@ -30,8 +31,8 @@ impl MapStore {
 }
 
 impl ContextStore for MapStore {
-    fn get(&self, url: &str) -> Option<&[u8]> {
-        self.docs.get(url).map(Vec::as_slice)
+    fn get(&self, url: &str) -> Option<Cow<'_, [u8]>> {
+        self.docs.get(url).map(|d| Cow::Borrowed(d.as_slice()))
     }
 }
 

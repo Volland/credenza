@@ -20,7 +20,7 @@ See proposal.md (Why). The binding decision is ADR 0004; the constraint is that 
 - motivated_by:: [[constraints#JSON-LD context resolution]] {weight: primary}
 
 ```rust
-pub trait ContextStore { fn get(&self, url: &str) -> Option<&[u8]>; }      // bytes only
+pub trait ContextStore { fn get(&self, url: &str) -> Option<Cow<'_, [u8]>>; } // bytes only; Cow since m0-bindings (host callbacks return owned bytes)
 pub struct PinManifest { /* url -> sha256(raw bytes) */ }                   // compiled in or signed
 pub fn expand(doc: &[u8], store: &dyn ContextStore, pins: &PinManifest, limits: &Limits)
     -> Result<Dataset, JsonLdError>;
