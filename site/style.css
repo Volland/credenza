@@ -170,6 +170,30 @@ footer { background: var(--wood); color: #e9d9b6; padding: 40px 0; font-size: 0.
 footer a { color: var(--gold-2); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 40px; justify-content: space-between; }
 
+/* article */
+.article-head { background: linear-gradient(180deg, var(--paper-2), var(--paper)); border-bottom: 1px solid var(--line); padding: 56px 0 36px; }
+.article-head .wrap, .prose { max-width: 760px; }
+.article-head h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); margin: 0 0 0.5rem; }
+.article-sub { font-family: var(--serif); font-size: clamp(1.15rem, 2.2vw, 1.4rem); color: var(--wine); margin-bottom: 0.8rem; }
+.byline { color: var(--muted); font-size: 0.92rem; margin: 0; }
+.prose { padding-top: 40px; padding-bottom: 72px; font-size: 1.08rem; line-height: 1.72; }
+.prose h2 { font-size: clamp(1.5rem, 2.8vw, 1.9rem); margin: 2.6rem 0 0.8rem; }
+.prose h3 { font-size: 1.25rem; margin: 2rem 0 0.6rem; }
+.prose ul, .prose ol { padding-left: 1.3rem; margin: 0 0 1.1rem; }
+.prose li { margin-bottom: 0.35rem; }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 2.4rem 0; }
+.prose table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.6rem; font-size: 0.98rem; background: var(--card); border: 1px solid var(--line); }
+.prose th, .prose td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.prose th { background: var(--wood); color: var(--gold-2); font-family: var(--serif); }
+.prose td:first-child { color: var(--muted); }
+.prose td:last-child { color: var(--wood); font-weight: 600; }
+.nav ul a[aria-current="page"] { color: var(--gold-2); }
+.essay-callout { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--wood); color: #f3e3c0; border-radius: 12px; padding: 22px 26px; margin-top: 28px; }
+.essay-callout h3 { color: var(--gold-2); margin: 0 0 4px; }
+.essay-callout p { margin: 0; font-size: 0.95rem; }
+.essay-callout .btn.primary { background: var(--gold); color: var(--wood); }
+.essay-callout .btn.primary:hover { background: var(--gold-2); }
+
 /* legal pages */
 .legal { padding: 48px 0 64px; }
 .legal .wrap { max-width: 760px; }
