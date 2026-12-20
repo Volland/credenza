@@ -92,7 +92,7 @@
   - **Spec:** [[openspec:build-toolchain#Single CI entry point#Lean proof broken]] — `set -euo pipefail`; each step prints `== <step>` before running; on failure prints `FAILED at <step>` and exits non-zero without running later steps; the oracle step prints `oracle: skipped (no harness)` until `m0-authz-model`.
   - **Proof:** n/a (ordinary capability) — evidence: fixture `scripts/fixtures/ci/broken-theorem.lean` (copied into `CredenzaProofs` by the fixture run).
   - **Verify:** `scripts/ci.sh; echo $?` → exit 0 on a clean tree; `scripts/ci.sh --fixture broken-theorem; echo $?` → prints `FAILED at lake build`, exit ≠ 0, and no `== policy-check` line.
-- [ ] 5.2 Add the CI workflow for macOS arm64 and Linux x86_64 with `.lake` and Mathlib caches.
+- [x] 5.2 Add the CI workflow for macOS arm64 and Linux x86_64 with `.lake` and Mathlib caches.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]], design.md Risks — matrix `macos-15` (arm64; `macos-14` was retired by GitHub) and `ubuntu-24.04` (x86_64); caches keyed on `lean/lake-manifest.json` and `Cargo.lock`; Mathlib via `lake exe cache get`; single step `scripts/ci.sh`.
   - **Proof:** n/a (ordinary capability) — evidence: CI run URL with both matrix legs green.
   - **Verify:** `grep -E 'macos-15|ubuntu-24.04' .github/workflows/ci.yml && grep -c 'scripts/ci.sh' .github/workflows/ci.yml && gh run list --workflow ci.yml --limit 1 --json conclusion -q '.[0].conclusion'` → both runners found; count ≥ 1; `success`.
@@ -137,7 +137,7 @@
   - **Spec:** OpenSpec format of this change.
   - **Proof:** n/a — evidence: validation output.
   - **Verify:** `openspec validate m0-toolchain --strict` → `Change 'm0-toolchain' is valid`.
-- [ ] 8.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including `lake exe policy-check --change m0-toolchain --strict`.
+- [x] 8.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including `lake exe policy-check --change m0-toolchain --strict`.
   - **Spec:** every build-toolchain and proof-policy requirement holds on both platforms.
   - **Proof:** n/a — evidence: green CI run on both matrix legs.
   - **Verify:** `scripts/ci.sh && (cd lean && lake exe policy-check --change m0-toolchain --strict)` → exit 0 locally; `gh run list --workflow ci.yml --limit 1 --json conclusion -q '.[0].conclusion'` → `success`.
