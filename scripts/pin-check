@@ -51,7 +51,7 @@ def check(root: Path) -> list[str]:
 
     # Cargo.lock committed and up to date with the manifests.
     lock_ok = (root / "Cargo.lock").exists() and subprocess.run(
-        ["cargo", "metadata", "--locked", "--offline", "--format-version", "1",
+        ["cargo", "metadata", "--locked", "--format-version", "1",
          "--manifest-path", str(manifest_path)],
         capture_output=True,
     ).returncode == 0
