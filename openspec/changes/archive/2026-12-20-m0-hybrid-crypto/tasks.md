@@ -162,10 +162,11 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Spec:** OpenSpec format rules for this change.
   - **Proof:** n/a.
   - **Verify:** `openspec validate m0-hybrid-crypto --strict` → `Change 'm0-hybrid-crypto' is valid`.
-- [ ] 9.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including `lake exe policy-check --change m0-hybrid-crypto --strict`, the oracle with the `accept` kind, and wasm32 vectors.
+- [x] 9.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64, including `lake exe policy-check --change m0-hybrid-crypto --strict`, the oracle with the `accept` kind, and wasm32 vectors.
   - **Spec:** `[[openspec:build-toolchain#Single CI entry point]]`.
   - **Proof:** all theorems of section 3 indexed and passing; oracle agreement of 5.3.
   - **Verify:** `scripts/ci.sh` → exit 0 on both CI runners (workflow run URLs recorded in the PR).
+  - **Done:** run https://github.com/Volland/credenza/actions/runs/50670226795 (commit `8efc061`), macos-15 and ubuntu-24.04 green.
 - [x] 9.3 Update design.md "Spike results" and the proposal's prerequisite table with pinned versions.
   - **Spec:** proposal prerequisites P3, P5; design "Spike results".
   - **Proof:** n/a.

@@ -37,6 +37,14 @@ fi
 step "pin check"
 scripts/pin-check
 scripts/pin-check --self-test
+# W3C suites (cz-jsonld): each submodule's HEAD is the commit in PINS.
+while read -r name commit _; do
+  [[ -z "$name" || "$name" == \#* ]] && continue
+  head=$(git -C "crates/cz-jsonld/tests/suites/$name" rev-parse HEAD 2>/dev/null || echo missing)
+  if [[ "$head" != "$commit" ]]; then
+    echo "suite $name: HEAD $head, pinned $commit (git submodule update --init)"; exit 1
+  fi
+done < crates/cz-jsonld/tests/suites/PINS
 
 step "cargo fmt"
 cargo fmt --all --check
@@ -64,6 +72,26 @@ scripts/feature-check
 if scripts/feature-check --fixture scripts/fixtures/features/cz-jsonld-reqwest.toml >/dev/null; then
   echo "feature-check self-test: seeded reqwest dependency was accepted"; exit 1
 fi
+
+step "network denied"
+# m0-pinned-jsonld 4.4: the pinning and limit tests pass with networking unavailable (cz-jsonld has
+# no loader; this proves no test path reaches for one).
+NET_BINS=()
+while IFS= read -r bin; do NET_BINS+=("$bin"); done < <(cargo test --locked -p cz-jsonld --test pinning --test limits --no-run \
+  --message-format=json | python3 -c 'import json,sys
+for l in sys.stdin:
+    m=json.loads(l)
+    if m.get("executable") and m.get("profile",{}).get("test"): print(m["executable"])')
+[[ ${#NET_BINS[@]} -eq 2 ]] || { echo "expected 2 test binaries, got ${#NET_BINS[@]}"; exit 1; }
+for bin in "${NET_BINS[@]}"; do
+  case "$(uname -s)" in
+    Darwin) sandbox-exec -p '(version 1)(allow default)(deny network*)' "$bin" ;;
+    Linux)
+      if unshare -rn true 2>/dev/null; then unshare -rn "$bin"
+      else sudo unshare -n sudo -u "$(id -un)" "$bin"; fi ;;
+    *) echo "no network sandbox for $(uname -s)"; exit 1 ;;
+  esac
+done
 
 step "wasm32 build"
 cargo build --locked --target wasm32-unknown-unknown --no-default-features \

@@ -32,6 +32,8 @@ JSON-LD 1.1 expansion needs every `@context`; resolving them over the network is
 Source: W3C JSON-LD 1.1 Processing Algorithms.
 
 - constrains:: [[adr:0004]] {strength: must, note: "pinned contexts, no fetch"}
+- constrains:: [[openspec:pinned-jsonld#Contexts are pinned by hash]] {strength: must}
+- constrains:: [[decisions-jsonld#Pin manifest separate from the context store]] {strength: must}
 
 ## JSON canonicalization
 

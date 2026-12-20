@@ -13,6 +13,7 @@ cargo-fuzz = true
 libfuzzer-sys = "=0.4.13"
 cz-model = { path = "../crates/cz-model" }
 cz-crypto = { path = "../crates/cz-crypto" }
+cz-jsonld = { path = "../crates/cz-jsonld" }
 
 [[bin]]
 name = "decode_case"
@@ -48,5 +49,24 @@ path = "fuzz_targets/seal_public_key.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "jsonld_parse_document"
+path = "fuzz_targets/jsonld_parse_document.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "jsonld_decode_context"
+path = "fuzz_targets/jsonld_decode_context.rs"
+test = false
+doc = false
+bench = false
+
+# Same forks as the main workspace (see ../Cargo.toml).
+[patch.crates-io]
+linked-data = { path = "../third_party/linked-data" }
+xsd-types = { path = "../third_party/xsd-types" }
 
 [workspace]

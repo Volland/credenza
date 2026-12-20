@@ -1,0 +1,47 @@
+# Expansion tests of w3c/json-ld-api (pinned in PINS) that cz-jsonld does not run, with the
+# reason for each (m0-pinned-jsonld task 4.1). Negative tests pass when the document is rejected,
+# whatever the W3C error code (decision 2026-12-20, "reject = pass").
+
+[[exclude]]
+id = "#t0026"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#t0038"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#t0071"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#t0115"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#t0116"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#ter02"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#ter03"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#ter24"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#ter32"
+reason = "JSON-LD 1.0 only: Credenza processes JSON-LD 1.1"
+
+[[exclude]]
+id = "#t0122"
+reason = "non-normative, and its expected output (an @id of null) is not valid expanded JSON-LD"
+
+[[exclude]]
+id = "#t0131"
+reason = "json-ld 0.21 expands an @reverse term with a property-based @index container wrongly; cz-jsonld refuses the construct (the test asserts the refusal)"

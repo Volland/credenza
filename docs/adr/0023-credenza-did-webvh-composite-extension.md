@@ -65,4 +65,4 @@ The extension is Credenza's own until did:webvh admits a post-quantum suite; a l
 
 ## More Information
 
-Spike S3 results: `openspec/changes/m0-hybrid-crypto/design.md`, "Spike results". did:webvh v1.0: `https://identity.foundation/didwebvh/v1.0/` (repository `decentralized-identity/didwebvh` @ `b471e09b`, 2026-12-17). Resolution with this extension is implemented where DID resolution lands (M1); the spike records the specification gap.
+Spike S3 results: `openspec/changes/archive/2026-12-20-m0-hybrid-crypto/design.md`, "Spike results". did:webvh v1.0: `https://identity.foundation/didwebvh/v1.0/` (repository `decentralized-identity/didwebvh` @ `b471e09b`, 2026-12-17). Resolution with this extension is implemented where DID resolution lands (M1); the spike records the specification gap.

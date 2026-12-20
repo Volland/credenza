@@ -1,0 +1,96 @@
+//! Context store and pin manifest (design D1): the store holds bytes only, the manifest holds the
+//! SHA-256 of each context's raw bytes, and expansion trusts a context only when the two agree.
+
+use sha2_010::{Digest as _, Sha256};
+use std::collections::BTreeMap;
+
+/// Where context documents come from. Bytes only: a store's own notion of a hash is never
+/// consulted.
+pub trait ContextStore {
+    fn get(&self, url: &str) -> Option<&[u8]>;
+}
+
+/// SHA-256 of raw bytes.
+pub fn sha256(bytes: &[u8]) -> [u8; 32] {
+    Sha256::digest(bytes).into()
+}
+
+/// The contexts compiled into the crate: URL, bytes, SHA-256 of the bytes.
+pub const BUILTIN_CONTEXTS: &[(&str, &[u8], [u8; 32])] = &[
+    (
+        "https://www.w3.org/ns/credentials/v2",
+        include_bytes!("../contexts/credentials-v2.jsonld"),
+        hex32("59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734"),
+    ),
+    (
+        "https://w3id.org/security/data-integrity/v2",
+        include_bytes!("../contexts/data-integrity-v2.jsonld"),
+        hex32("67f21e6e33a6c14e5ccfd2fc7865f7474fb71a04af7e94136cb399dfac8ae8f4"),
+    ),
+];
+
+const fn nibble(c: u8) -> u8 {
+    match c {
+        b'0'..=b'9' => c - b'0',
+        b'a'..=b'f' => c - b'a' + 10,
+        _ => 0xff,
+    }
+}
+
+/// 64 lowercase hex digits to 32 bytes, at compile time (a bad digit fails the build).
+// Only evaluated in constants: an out-of-range index is a compile error, never a runtime panic.
+#[allow(clippy::indexing_slicing)]
+const fn hex32(s: &str) -> [u8; 32] {
+    let b = s.as_bytes();
+    assert!(b.len() == 64, "pin must be 64 hex digits");
+    let mut out = [0u8; 32];
+    let mut i = 0;
+    while i < 32 {
+        let (hi, lo) = (nibble(b[2 * i]), nibble(b[2 * i + 1]));
+        assert!(hi < 16 && lo < 16, "pin must be lowercase hex");
+        out[i] = (hi << 4) | lo;
+        i += 1;
+    }
+    out
+}
+
+/// URL → SHA-256 of the context's raw bytes. Held apart from any [`ContextStore`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PinManifest {
+    pins: BTreeMap<String, [u8; 32]>,
+}
+
+impl PinManifest {
+    /// The pins of [`BUILTIN_CONTEXTS`].
+    pub fn builtin() -> Self {
+        let mut m = Self::default();
+        for (url, _, hash) in BUILTIN_CONTEXTS {
+            m.pins.insert((*url).to_owned(), *hash);
+        }
+        m
+    }
+
+    /// Add or replace a pin (a caller's manifest, e.g. one signed by the owner in M1).
+    #[must_use]
+    pub fn with(mut self, url: &str, sha256: [u8; 32]) -> Self {
+        self.pins.insert(url.to_owned(), sha256);
+        self
+    }
+
+    pub fn get(&self, url: &str) -> Option<&[u8; 32]> {
+        self.pins.get(url)
+    }
+}
+
+/// The compiled-in contexts as a store.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BuiltinStore;
+
+impl ContextStore for BuiltinStore {
+    fn get(&self, url: &str) -> Option<&[u8]> {
+        BUILTIN_CONTEXTS
+            .iter()
+            .find(|(u, _, _)| *u == url)
+            .map(|(_, bytes, _)| *bytes)
+    }
+}

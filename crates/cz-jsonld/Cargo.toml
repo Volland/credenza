@@ -14,5 +14,20 @@ workspace = true
 [features]
 default = []
 
+[dependencies]
+json-ld.workspace = true
+rdf-types.workspace = true
+iref.workspace = true
+rdf-canon.workspace = true
+oxrdf.workspace = true
+sha2-010.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom-02.workspace = true
+
 [dev-dependencies]
 wasm-bindgen-test.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+oxttl = { version = "=0.1.8", default-features = false }
+toml.workspace = true

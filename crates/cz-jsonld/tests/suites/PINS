@@ -1,0 +1,6 @@
+# W3C test suites used by cz-jsonld (m0-pinned-jsonld task 1.1). Each is a shallow git
+# submodule checked out at the commit below; `scripts/ci.sh` checks HEAD against this file.
+json-ld-api fd4f7eb41f679fb73a54923143c473c3a1d06093 2026-11-18 https://github.com/w3c/json-ld-api
+rdf-canon   5ffaaa13c0e19a2a2f9e60d0ecd9efaf3edab633 2026-11-14 https://github.com/w3c/rdf-canon
+# Data Integrity EdDSA Cryptosuites v1.0, W3C Recommendation 15 May 2025:
+# https://www.w3.org/TR/2025/REC-vc-di-eddsa-20250515/

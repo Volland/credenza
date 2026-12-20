@@ -1,0 +1,8 @@
+[submodule "crates/cz-jsonld/tests/suites/json-ld-api"]
+	path = crates/cz-jsonld/tests/suites/json-ld-api
+	url = https://github.com/w3c/json-ld-api.git
+	shallow = true
+[submodule "crates/cz-jsonld/tests/suites/rdf-canon"]
+	path = crates/cz-jsonld/tests/suites/rdf-canon
+	url = https://github.com/w3c/rdf-canon.git
+	shallow = true

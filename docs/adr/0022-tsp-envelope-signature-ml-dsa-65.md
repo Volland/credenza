@@ -60,4 +60,4 @@ Peers whose `tsp_sdk` is built without `pq` cannot verify ML-DSA-65 envelopes. C
 
 ## More Information
 
-Spike S2 results: `openspec/changes/m0-hybrid-crypto/design.md`, "Spike results". Upstream proposal draft: `openspec/changes/m0-hybrid-crypto/upstream/tsp-sdk-composite-signature.md`.
+Spike S2 results: `openspec/changes/archive/2026-12-20-m0-hybrid-crypto/design.md`, "Spike results". Upstream proposal draft: `openspec/changes/archive/2026-12-20-m0-hybrid-crypto/upstream/tsp-sdk-composite-signature.md`.

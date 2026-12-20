@@ -10,3 +10,4 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-m0]] — design decisions of the M0 toolchain change
 - [[decisions-authz]] — design decisions of the M0 authorization-model change
 - [[decisions-crypto]] — design decisions of the M0 hybrid-crypto change
+- [[decisions-jsonld]] — design decisions of the M0 pinned JSON-LD change

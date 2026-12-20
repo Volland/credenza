@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld]
 ---
 # Architecture
 
@@ -63,5 +63,21 @@ Case kinds and their coverage buckets are registered in `lean/oracle/kinds.toml`
 The library takes randomness from its caller and never serializes a private key. Known-answer vectors (NIST ACVP, X-Wing draft-06, RFC 8032, RFC 8785, RFC 10073) and Credenza's frozen composite vectors live in `crates/cz-crypto/tests/vectors` with their sources and run natively and on wasm32. The oracle's `accept` kind compares `cz-crypto::accept` with the Lean functions over `lean/oracle/cases/hybrid-signatures.jsonl` and generated cases.
 
 Its four parsers are fuzzed (`fuzz/fuzz_targets/{composite_sig,composite_key,jcs,seal_public_key}.rs`): none may panic, accepted keys and signatures re-encode to their input, and JCS output canonicalizes to itself.
+
+- cites:: [[decisions-m0#Parser-fuzzing registry]] {intent: usesMethodIn}
+
+## Pinned JSON-LD
+
+`crates/cz-jsonld` expands JSON-LD with pinned contexts only and canonicalizes the dataset with RDFC-1.0, bounded throughout and identical on native and wasm32.
+
+- cites:: [[decisions#Record plus projection]] {intent: usesMethodIn}
+- cites:: [[decisions-jsonld#Pin manifest separate from the context store]] {intent: usesMethodIn}
+- cites:: [[decisions-jsonld#JSON-LD limits]] {intent: usesMethodIn}
+- cites:: [[decisions-jsonld#JSON-LD and RDFC crates]] {intent: usesMethodIn}
+- cites:: [[decisions-jsonld#Patched json-ld dependencies]] {intent: usesMethodIn}
+
+`expand` parses under `Limits`, refuses the `#t0131` construct, and runs `json-ld`'s expansion with a loader that serves only contexts whose bytes match the `PinManifest`; `to_dataset` labels blank nodes in document order; `canonicalize` runs `rdf-canon` with the HNDQ bound and SHA-256 or SHA-384. Conformance runs against the W3C suites pinned as submodules in `crates/cz-jsonld/tests/suites` (`PINS`, checked by `scripts/ci.sh`): 378 expansion tests, 86 RDFC-1.0 tests and the `eddsa-rdfc-2022` example of the EdDSA Cryptosuites Recommendation. A frozen corpus of 556 documents (`tests/vectors/corpus.json`) gives the same canonical N-Quads or error natively and on wasm32. The pinning and limit tests also run with networking denied.
+
+Its two parsers are fuzzed (`fuzz/fuzz_targets/jsonld_{parse_document,decode_context}.rs`).
 
 - cites:: [[decisions-m0#Parser-fuzzing registry]] {intent: usesMethodIn}

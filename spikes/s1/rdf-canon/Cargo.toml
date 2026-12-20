@@ -1,0 +1,23 @@
+[package]
+name = "spike-s1-rdf-canon"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Spike S1 candidate: rdf-canon 0.15 (RDFC-1.0) with its HNDQ call limit"
+
+[dependencies]
+rdf-canon = { version = "=0.15.3", default-features = false }
+oxrdf = "=0.2.4"
+oxttl = { version = "=0.1.8", default-features = false }
+sha2-010 = { package = "sha2", version = "=0.10.9", default-features = false }
+
+# oxrdf 0.2 depends on rand 0.8 -> getrandom 0.2 for `BlankNode::default()`, which canonicalizing
+# and N-Quads parsing never call. On wasm32 the `custom` backend is selected and never registered:
+# the unreachable call is dropped at link time, so no randomness, no JS and no `unsafe` stub enter
+# the build; a reachable call would surface as a missing import, not as silent randomness.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom-02 = { package = "getrandom", version = "=0.2.17", features = ["custom"] }
+
+[dev-dependencies]
+wasm-bindgen-test = "=0.3.78"

@@ -1,0 +1,14 @@
+[package]
+name = "spike-s1"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Spike S1 runner: the pinned W3C JSON-LD expansion and RDFC-1.0 suites against the candidates"
+
+[dependencies]
+spike-s1-json-ld = { path = "../json-ld" }
+spike-s1-rdf-canon = { path = "../rdf-canon" }
+spike-s1-ssi-rdf = { path = "../ssi-rdf" }
+serde_json = "1"
+iref = "=3.2.2"

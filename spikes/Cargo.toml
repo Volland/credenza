@@ -1,7 +1,7 @@
-# Spikes of m0-hybrid-crypto (design D5). Their own workspace: they pull crates the core workspace
+# Spikes of m0-hybrid-crypto (design D5) and m0-pinned-jsonld (S1, design D3). Their own workspace: they pull crates the core workspace
 # does not admit (tsp_sdk and its older RustCrypto generation), and nothing here ships.
 [workspace]
-members = ["s2", "s3"]
+members = ["s1/json-ld", "s1/rdf-canon", "s1/ssi-rdf", "s1/runner", "s2", "s3"]
 resolver = "3"
 
 [workspace.package]

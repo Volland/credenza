@@ -8,7 +8,16 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-ignore = []
+ignore = [
+    # json-ld 0.21 (cz-jsonld, m0-pinned-jsonld): unmaintained, no fixed release; review with the
+    # json-ld pin. Build-time only (linked-data-derive proc macro).
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error: unmaintained, build-time only, via linked-data-derive under json-ld 0.21" },
+    # expires: 2027-06-30
+    { id = "RUSTSEC-2026-0215", reason = "smallstr: unmaintained, via json-syntax under json-ld 0.21; no vulnerability" },
+    # expires: 2027-06-30
+    { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, via xsd-types under json-ld 0.21 (clock removed by third_party/xsd-types); no vulnerability" },
+    # expires: 2027-06-30
+]
 
 [licenses]
 version = 2

@@ -32,3 +32,13 @@ target = "jcs"
 crate = "cz-crypto"
 function = "from_bytes"
 target = "seal_public_key"
+
+[[parser]]
+crate = "cz-jsonld"
+function = "parse_document"
+target = "jsonld_parse_document"
+
+[[parser]]
+crate = "cz-jsonld"
+function = "decode_context"
+target = "jsonld_decode_context"

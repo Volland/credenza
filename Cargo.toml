@@ -42,6 +42,19 @@ toml = "=1.2.3"
 thiserror = { version = "=2.0.21", default-features = false }
 cz-authz = { path = "crates/cz-authz" }
 cz-crypto = { path = "crates/cz-crypto" }
+cz-jsonld = { path = "crates/cz-jsonld" }
+# cz-jsonld (m0-pinned-jsonld, chosen by spike S1): json-ld 0.21 for expansion and to-RDF (0.23
+# needs Rust 1.96), rdf-canon 0.15 for RDFC-1.0 with its HNDQ call limit. Default features off: no
+# HTTP loader. rdf-canon takes digest 0.10, hence sha2 0.10 beside cz-crypto's 0.11.
+json-ld = { version = "=0.21.4", default-features = false }
+rdf-types = { version = "=0.22.5", default-features = false }
+iref = { version = "=3.2.2", default-features = false }
+rdf-canon = { version = "=0.15.3", default-features = false }
+oxrdf = { version = "=0.2.4", default-features = false }
+sha2-010 = { package = "sha2", version = "=0.10.9", default-features = false }
+# oxrdf's rand -> getrandom 0.2, reached only by BlankNode::default(), which cz-jsonld never calls.
+# On wasm32 the `custom` backend is selected and never registered (spike S1).
+getrandom-02 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["custom"] }
 # cz-crypto (m0-hybrid-crypto task 5.1): one RustCrypto generation (digest 0.11, signature 3,
 # rand_core 0.10), pinned exactly while the PQ crates are pre-1.0. The library takes its RNG from
 # the caller, so no `getrandom` here.
@@ -80,5 +93,31 @@ opt-level = 2
 opt-level = 2
 [profile.dev.package.serde_json_canonicalizer]
 opt-level = 2
+
+# json-ld's expansion recurses through async state machines whose unoptimized frames are huge (an
+# object nesting level needs ~100 KiB of stack in a dev build, ~18 KiB optimized; m0-pinned-jsonld
+# S1). Optimizing these crates in dev and test builds keeps debug runs, including wasm32 tests on a
+# 1 MiB stack, within the depth limit.
+[profile.dev.package.json-ld]
+opt-level = 2
+[profile.dev.package.json-ld-core]
+opt-level = 2
+[profile.dev.package.json-ld-expansion]
+opt-level = 2
+[profile.dev.package.json-ld-context-processing]
+opt-level = 2
+[profile.dev.package.json-ld-syntax]
+opt-level = 2
+[profile.dev.package.json-syntax]
+opt-level = 2
+[profile.dev.package.cz-jsonld]
+opt-level = 2
 [profile.dev.package.rand_chacha]
 opt-level = 2
+
+# Minimal forks of two json-ld 0.21 dependencies (m0-pinned-jsonld; third_party/*/PATCHES.md):
+# linked-data without `im` (MPL-2.0+), xsd-types without chrono's `clock`. Neither code path is
+# reached by expansion; the forks keep cargo deny and the effect-free rule intact.
+[patch.crates-io]
+linked-data = { path = "third_party/linked-data" }
+xsd-types = { path = "third_party/xsd-types" }

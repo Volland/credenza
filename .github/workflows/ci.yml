@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # W3C test suites pinned for cz-jsonld
 
       - uses: actions/setup-python@v5
         with:

@@ -1,0 +1,15 @@
+[package]
+name = "spike-s1-ssi-rdf"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Spike S1 candidate: ssi-rdf 0.1 (URDNA2015 / RDFC-1.0), no HNDQ bound"
+
+[dependencies]
+ssi-rdf = { version = "=0.1.1", default-features = false }
+rdf-types = "=0.22.5"
+iref = "=3.2.2"
+langtag = "=0.4.0"
+oxrdf = "=0.2.4"
+oxttl = { version = "=0.1.8", default-features = false }
