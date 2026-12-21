@@ -5,7 +5,7 @@ Every exchange of Credenza data or control between two parties (owner, node, age
 
 #### Scenario: No store API outside TSP
 - **WHEN** the dependency-feature check runs over `credenza-relay`, `credenza-mcp` and every `cz-*` crate
-- **THEN** no crate other than `cz-tsp` (TSP transports) and `cz-identity` (DID resolution) depends on an HTTP server, HTTP client, gRPC or socket crate
+- **THEN** no crate other than `cz-tsp` (TSP transports) and `cz-resolve` (DID resolution) depends on an HTTP server, HTTP client, gRPC or socket crate
 - **AND** the check fails on a seeded fixture that adds `axum` to `cz-store`
 
 #### Scenario: Listening sockets belong to TSP transports
@@ -21,7 +21,7 @@ Credenza SHALL use a non-TSP transport for exactly two purposes: resolving DID d
 
 #### Scenario: DID resolution uses HTTPS
 - **WHEN** the relay resolves `did:web:relay.example.org` for the first time
-- **THEN** it fetches `https://relay.example.org/.well-known/did.json` over HTTPS from `cz-identity` and no other component opens a connection
+- **THEN** it fetches `https://relay.example.org/.well-known/did.json` over HTTPS from `cz-resolve` and no other component opens a connection
 
 #### Scenario: Plain HTTP resolution is refused
 - **WHEN** a `did:web` document would have to be fetched over `http://`

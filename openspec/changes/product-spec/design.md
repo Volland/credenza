@@ -950,14 +950,19 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
 
 </option>
 
-**Two non-TSP exceptions, each confined to one crate.** HTTPS for DID resolution lives only in `cz-identity`; APNs/FCM push lives only in `credenza-relay`'s `push` module, and carries a 16-byte random wake token.
+**Transport is a byte carrier the host can supply.** `cz-tsp` seals, opens, routes and admits; a `Transport` only moves CESR bytes to and from an endpoint. Native hosts use the `tsp_sdk` transports; a wasm32 host injects its own carrier (in a browser, `fetch` and `EventSource` in the `tsp_sdk` HTTP intermediary shape), because the SDK's `async` transports do not build for `wasm32-unknown-unknown`. Browser packages stay deferred past v1; M2 fixes only the trait shape. Every relay lists an `https` TSP endpoint in its node DID document.
+
+- motivated_by:: [[decisions-transport#Browser TSP carrier]] {weight: primary}
+- motivated_by:: [[decisions-transport#Relays publish an HTTPS TSP endpoint]]
+
+**Two non-TSP exceptions, each confined to one crate.** HTTPS for DID resolution lives only in `cz-resolve`; APNs/FCM push lives only in `credenza-relay`'s `push` module, and carries a 16-byte random wake token.
 
 - motivated_by:: [[decisions#TSP only]] {weight: primary}
 
 #### Rust shape
 
 - `cz-tsp`: wraps the pinned `tsp_sdk`.
-  - `Transport` trait with the TSP transports the SDK provides.
+  - `Transport` trait, a byte carrier: `send(endpoint, bytes)`, `receive(endpoint, cursor)` yielding `(cursor, bytes)`, `ack(endpoint, cursor)`. Native implementations wrap the SDK's `tcp`, `tls`, `quic` and `http(s)` transports; wasm32 hosts inject theirs.
   - `Envelope { sender, receiver, inner_receiver: Option<Vid>, size, suite }`: the only type stage-1 policy receives (`EnvelopeView`).
   - `seal_for(custody, owner, node, payload)` and `open(envelope, keystore)`.
   - `Chunker` and `Assembler` (keyed by sender and CID, with a node-time deadline).
@@ -976,6 +981,7 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
   - chunk assembly, timeout and mixing;
   - replay before and after revocation.
 - **Transport isolation:** the dependency-feature deny list, plus a socket-enumeration test of `credenza-relay`.
+- **wasm32 carrier:** `cz-tsp` builds for `wasm32-unknown-unknown` without the SDK's `async` feature, and a direct and a nested round trip pass under `wasm-bindgen-test` over an in-memory carrier.
 - **Push:** a test that records an APNs payload against a mock provider and asserts its exact JSON.
 - **Oracle:** the authorization-model oracle receives `sealedTo` and `authorSigOk` from this layer. A differential test runs corpus messages through `cz-tsp` decode and then `decide`, and compares the result with the Lean model.
 
@@ -1000,7 +1006,9 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
 
 #### Open questions
 
-- Whether `tsp_sdk` at the pinned version (P10) can carry an X-Wing suite natively, or whether Credenza must register it as a custom HPKE suite. This depends on the outcome of M0 spike S2.
+- ~~Whether `tsp_sdk` at the pinned version (P10) can carry an X-Wing suite natively.~~ Answered by M0 spike S2: `tsp_sdk =0.16.0` with `pq` has X-Wing built in (adr:0022).
+- How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`). Check what `tsp_sdk` intermediaries accept today.
+- The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`. The scenario or the module's placement must change.
 - Whether the 10-minute chunk assembly window should be a per-protocol setting.
 
 ### relay-host
@@ -2402,7 +2410,9 @@ Collected from the capability designs; task 1.4 settles or assigns each.
 - Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 
 **tsp-messaging**
-- Whether `tsp_sdk` at the pinned version (P10) can carry an X-Wing suite natively, or whether Credenza must register it as a custom HPKE suite. This depends on the outcome of M0 spike S2.
+- ~~Whether `tsp_sdk` at the pinned version (P10) can carry an X-Wing suite natively.~~ Answered by M0 spike S2: `tsp_sdk =0.16.0` with `pq` has X-Wing built in (adr:0022).
+- How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`). Check what `tsp_sdk` intermediaries accept today.
+- The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`. The scenario or the module's placement must change.
 - Whether the 10-minute chunk assembly window should be a per-protocol setting.
 
 **relay-host**

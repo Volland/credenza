@@ -94,6 +94,17 @@ Source: tiramemsu memory-merge spec, add-redb-peer-sync change.
 
 - constrains:: [[adr:0010]] {strength: must}
 
+## TSP SDK transports
+
+`tsp_sdk` 0.16 carries TSP over `tcp`, `tls`, `quic` and `http(s)`, all behind its `async` feature, which does not build for `wasm32-unknown-unknown`.
+
+Source: `tsp_sdk` 0.16.0 `src/transport/` and a `cargo check --target wasm32-unknown-unknown` with `features = ["pq", "async"]` on 2026-12-20, which fails in `mio` (pulled in by tokio's `net`).
+
+The `http(s)` transport sends a message as a `POST` of its CESR bytes, receives over Server-Sent Events (CESR-T base64url events, resumed with a `Last-Event-ID` cursor) with a WebSocket fallback, and acknowledges with a cumulative ack request.
+
+- constrains:: [[decisions-transport#Browser TSP carrier]] {strength: must}
+- constrains:: [[decisions-transport#Relays publish an HTTPS TSP endpoint]] {strength: should}
+
 ## WebAssembly host limits
 
 In wasm32 there is no filesystem, socket or system clock in the core; keys are non-extractable WebCrypto keys and storage is OPFS.
