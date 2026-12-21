@@ -1,0 +1,3 @@
+{"scenario": "Manifest scan: a function returning bytes whose name contains `private`",
+ "language": "uniffi", "function": "export_private_key",
+ "signature": {"params": [["key", "obj:CompositeKey"]], "returns": "bytes"}}

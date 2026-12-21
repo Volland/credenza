@@ -2,6 +2,8 @@
 # Single CI entry point (build-toolchain: Single CI entry point). Same locally and in CI.
 #   scripts/ci.sh                      run every gate, stop at the first failure
 #   scripts/ci.sh --fixture NAME       run with a seeded failure from scripts/fixtures/ci/
+#   scripts/ci.sh --bindings           every gate, then the language-binding gates (m0-bindings)
+#   scripts/ci.sh --bindings-only      only the language-binding gates
 # @tg: implements:: [[openspec:build-toolchain#Single CI entry point]]
 set -euo pipefail
 
@@ -9,9 +11,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 FIXTURE=""
-if [[ "${1:-}" == "--fixture" ]]; then
-  FIXTURE="${2:?fixture name}"
-fi
+BINDINGS=""
+case "${1:-}" in
+  --fixture) FIXTURE="${2:?fixture name}" ;;
+  --bindings) BINDINGS="after" ;;
+  --bindings-only) BINDINGS="only" ;;
+  "") ;;
+  *) echo "unknown argument: $1"; exit 2 ;;
+esac
 
 STEP=""
 on_exit() {
@@ -32,6 +39,56 @@ if [[ "$FIXTURE" == "broken-theorem" ]]; then
   LEAN_EXTRA=(CredenzaProofs.CiFixture)
 elif [[ -n "$FIXTURE" ]]; then
   echo "unknown fixture: $FIXTURE"; exit 2
+fi
+
+# Language-binding gates (m0-bindings task 7.5): API parity, secret surface, Python and Node
+# conformance and smoke, and reproducible generated sources. Needs Python 3, maturin, Node and npm.
+# @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "host platforms"}
+bindings_gates() {
+  step "api manifest"
+  scripts/api-manifest
+  grep -q "function jcs: missing in node" <<<"$(scripts/api-manifest --fixture missing-fn || true)" \
+    || { echo "api-manifest self-test: missing-fn not named"; exit 1; }
+  grep -q "record ExpandOptions: field" <<<"$(scripts/api-manifest --fixture renamed-field || true)" \
+    || { echo "api-manifest self-test: renamed-field not named"; exit 1; }
+
+  step "secret surface"
+  scripts/secret-surface
+  grep -q "export_private_key returns bytes" <<<"$(scripts/secret-surface --fixture returns-private || true)" \
+    || { echo "secret-surface self-test: returns-private not named"; exit 1; }
+
+  step "conformance corpus"
+  cargo run --locked -q -p cz-oracle --bin expected 2>/dev/null
+
+  step "python binding"
+  cargo build --locked -q --release --manifest-path bindings/tools/uniffi-bindgen/Cargo.toml
+  local venv="$ROOT/target/bindings-venv"
+  rm -rf "$venv" target/wheels
+  python3 -m venv "$venv"
+  "$venv/bin/pip" install -q "maturin==1.15.0" pytest
+  (cd bindings/python && PATH="$ROOT/bindings/tools/uniffi-bindgen/target/release:$PATH" \
+    "$venv/bin/maturin" build --release -q)
+  "$venv/bin/pip" install -q --force-reinstall target/wheels/credenza-*.whl
+  (cd bindings/python && "$venv/bin/python" -m pytest tests -q -s | grep -E "ran=|passed")
+  "$venv/bin/python" -m credenza.smoke
+
+  step "node binding"
+  (cd bindings/node && npm ci --no-audit --no-fund >/dev/null \
+    && npm run -s build:debug -- --features test-panic >/dev/null \
+    && node --test test/ 2>&1 | grep -E "ran=|^ℹ (pass|fail)" \
+    && npm run -s build >/dev/null && node smoke.mjs)
+
+  step "generated sources"
+  scripts/regen-check
+  grep -q "stale: bindings/kotlin/generated" <<<"$(scripts/regen-check --fixture stale-kotlin || true)" \
+    || { echo "regen-check self-test: stale-kotlin not named"; exit 1; }
+}
+
+if [[ "$BINDINGS" == "only" ]]; then
+  bindings_gates
+  STEP=""
+  echo "ci: binding gates passed"
+  exit 0
 fi
 
 step "pin check"
@@ -124,6 +181,10 @@ export ORACLE_CASES="${ORACLE_CASES:-100000}"
 cargo test -p cz-oracle --locked
 # self-test: a seeded witness-order bug must be reported, shrunk and recorded
 cargo test -p cz-oracle --locked --features seed-bug --test seed_bug runner_reports_disagreement
+
+if [[ "$BINDINGS" == "after" ]]; then
+  bindings_gates
+fi
 
 STEP=""
 echo "ci: all gates passed"

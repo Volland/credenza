@@ -31,6 +31,25 @@ fn contain<T>(
     credenza::contain(f).map_err(|e| throw(env, &e))
 }
 
+/// The `code` of every error a call can throw: the facade's `CredenzaError` variant names.
+/// `scripts/api-manifest` keeps this list equal to the UniFFI error enum.
+#[napi(string_enum)]
+pub enum CredenzaError {
+    MalformedSignature,
+    SignatureInvalid,
+    OpenFailed,
+    ProofTooWeak,
+    NoVerifiedProof,
+    ContextMismatch,
+    UnknownContext,
+    InputTooLarge,
+    CanonicalizationLimit,
+    InvalidDocument,
+    DecodeError,
+    KeyUnwrapFailed,
+    InternalError,
+}
+
 // --- enums and records ------------------------------------------------------------------------
 
 #[napi(string_enum = "camelCase")]

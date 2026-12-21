@@ -1,0 +1,53 @@
+# Language-binding gates (m0-bindings task 7.5): `scripts/ci.sh --bindings-only` on macOS arm64 and
+# Linux x86_64 per commit: API-manifest parity, secret surface, Python and Node conformance and
+# smoke, reproducible generated sources. Swift (XCFramework, iOS simulator), Kotlin (AAR, Android
+# emulator, nightly) and Linux aarch64 join when their tasks land (m0-bindings 3.2, 3.3, 7.1–7.3).
+# @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "per-commit host jobs"}
+name: bindings
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bindings-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bindings:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            bindings/tools/uniffi-bindgen/target
+          key: bindings-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'bindings/tools/uniffi-bindgen/Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: scripts/ci.sh --bindings-only
+        run: scripts/ci.sh --bindings-only

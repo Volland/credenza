@@ -68,6 +68,10 @@ node --test test/                              # ran=570 mismatches=0
 node smoke.mjs                                 # smoke ok
 ```
 
+`scripts/ci.sh --bindings-only` runs every binding gate: `scripts/api-manifest` (the UniFFI and
+Node APIs are the same), `scripts/secret-surface`, both conformance runners and smoke tests, and the
+regeneration check. In Node, compare error codes with the exported `CredenzaError` enum.
+
 `scripts/regen-check` regenerates every committed binding source (Swift, Kotlin and Python under
 `bindings/*/generated/`, Node's `index.js` and `index.d.ts`) and fails on any difference. A host
 callback that throws in Node propagates its own exception; elsewhere it surfaces as `InternalError`.

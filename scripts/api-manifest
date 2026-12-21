@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Same API in every language (m0-bindings task 5.1, language-bindings "Same API in every language").
+
+Builds the API manifest of the UniFFI interface (`uniffi-manifest`, from the metadata embedded in
+`credenza-ffi`) and of the Node interface (`bindings/node/scripts/manifest.mjs`, from the generated
+`index.d.ts`), both as {functions, objects, records, enums, errors} with normalized types, and fails
+naming every difference. Names compare case- and underscore-insensitively, which is each
+language's naming convention (`json_ld_1_0` = `jsonLd10`); any other rename is a difference.
+
+Not compared, being binding mechanism rather than API: UniFFI's `HostError` (how a foreign
+callback reports failure) and the callback interfaces themselves (Node takes them as inline object
+types; both sides type such parameters `callback`). `scripts/secret-surface` scans them.
+
+  scripts/api-manifest                        compare (exit 1 on any difference)
+  scripts/api-manifest --json                 print both manifests
+  scripts/api-manifest --fixture NAME         apply scripts/fixtures/api-manifest/NAME.json first
+"""
+# @tg: implements:: [[openspec:language-bindings#Same API in every language]]
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOL = ROOT / "bindings" / "tools" / "uniffi-bindgen"
+NODE = ROOT / "bindings" / "node"
+FIXTURES = ROOT / "scripts" / "fixtures" / "api-manifest"
+KINDS = ("functions", "objects", "records", "enums", "errors")
+MECHANISM = {"errors": {"HostError"}}
+
+
+def run(cmd, cwd=ROOT) -> str:
+    return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def uniffi_manifest() -> dict:
+    run(["cargo", "build", "--locked", "-q", "-p", "credenza-ffi"])
+    run(["cargo", "build", "--locked", "-q", "--release", "--manifest-path", str(TOOL / "Cargo.toml")])
+    lib = next(p for n in ("libcredenza_ffi.dylib", "libcredenza_ffi.so", "credenza_ffi.dll")
+               if (p := ROOT / "target" / "debug" / n).exists())
+    return json.loads(run([str(TOOL / "target" / "release" / "uniffi-manifest"), str(lib)]))
+
+
+def node_manifest() -> dict:
+    if not (NODE / "node_modules").exists():
+        run(["npm", "ci", "--no-audit", "--no-fund"], cwd=NODE)
+    return json.loads(run(["node", "scripts/manifest.mjs"], cwd=NODE))
+
+
+def manifests() -> dict:
+    return {"uniffi": uniffi_manifest(), "node": node_manifest()}
+
+
+def key(name: str) -> str:
+    return name.replace("_", "").lower()
+
+
+def keyed(d: dict) -> dict:
+    return {key(k): (k, v) for k, v in d.items()}
+
+
+def compare_callable(what: str, a: dict, b: dict) -> list[str]:
+    out = []
+    pa, pb = a["params"], b["params"]
+    if len(pa) != len(pb):
+        out.append(f"{what}: {len(pa)} parameter(s) in uniffi, {len(pb)} in node")
+    for (na, ta), (nb, tb) in zip(pa, pb):
+        if key(na) != key(nb):
+            out.append(f"{what}: parameter `{na}` in uniffi is `{nb}` in node")
+        elif ta != tb:
+            out.append(f"{what}: parameter `{na}` is {ta} in uniffi, {tb} in node")
+    if a["returns"] != b["returns"]:
+        out.append(f"{what}: returns {a['returns']} in uniffi, {b['returns']} in node")
+    return out
+
+
+def compare_named(kind: str, a: dict, b: dict, each) -> list[str]:
+    out = []
+    ka, kb = keyed(a), keyed(b)
+    for k in sorted(ka.keys() - kb.keys()):
+        out.append(f"{kind[:-1]} {ka[k][0]}: missing in node")
+    for k in sorted(kb.keys() - ka.keys()):
+        out.append(f"{kind[:-1]} {kb[k][0]}: missing in uniffi")
+    for k in sorted(ka.keys() & kb.keys()):
+        out += each(ka[k][0], ka[k][1], kb[k][1])
+    return out
+
+
+def compare(m: dict) -> list[str]:
+    u, n = m["uniffi"], m["node"]
+    for kind, names in MECHANISM.items():
+        u[kind] = {k: v for k, v in u[kind].items() if k not in names}
+    out = compare_named("functions", u["functions"], n["functions"],
+                        lambda name, a, b: compare_callable(f"function {name}", a, b))
+
+    def obj(name, a, b):
+        res = []
+        for part in ("constructors", "methods"):
+            res += compare_named(part, a[part], b[part],
+                                 lambda m, x, y: compare_callable(f"{name}.{m}", x, y))
+        return [f"object {name}: {r}" if not r.startswith(name) else r for r in res]
+    out += compare_named("objects", u["objects"], n["objects"], obj)
+
+    def rec(name, a, b):
+        res = []
+        fa, fb = a["fields"], b["fields"]
+        for (na, ta), (nb, tb) in zip(fa, fb):
+            if key(na) != key(nb):
+                res.append(f"record {name}: field `{na}` in uniffi is `{nb}` in node")
+            elif ta != tb:
+                res.append(f"record {name}: field `{na}` is {ta} in uniffi, {tb} in node")
+        if len(fa) != len(fb):
+            res.append(f"record {name}: {len(fa)} field(s) in uniffi, {len(fb)} in node")
+        return res
+    out += compare_named("records", u["records"], n["records"], rec)
+
+    def variants(kind):
+        def each(name, a, b):
+            ka, kb = {key(v): v for v in a}, {key(v): v for v in b}
+            return ([f"{kind} {name}: variant {ka[k]} missing in node" for k in sorted(ka.keys() - kb.keys())]
+                    + [f"{kind} {name}: variant {kb[k]} missing in uniffi" for k in sorted(kb.keys() - ka.keys())])
+        return each
+    out += compare_named("enums", u["enums"], n["enums"], variants("enum"))
+    out += compare_named("errors", u["errors"], n["errors"], variants("error"))
+    return out
+
+
+# @tg: verifies:: [[openspec:language-bindings#Same API in every language#Function missing in Node]]
+def remove_function(side: dict, fx: dict) -> None:
+    """Fixture missing-fn: a function exported through UniFFI and not through napi-rs."""
+    del side["functions"][fx["function"]]
+
+
+# @tg: verifies:: [[openspec:language-bindings#Same API in every language#Field renamed in one binding]]
+def rename_field(side: dict, fx: dict) -> None:
+    """Fixture renamed-field: a record field named differently in one binding."""
+    fields = side["records"][fx["record"]]["fields"]
+    side["records"][fx["record"]]["fields"] = [[fx["to"] if f == fx["from"] else f, t] for f, t in fields]
+
+
+def apply_fixture(m: dict, name: str) -> dict:
+    fx = json.loads((FIXTURES / f"{name}.json").read_text())
+    ops = {"remove-function": remove_function, "rename-field": rename_field}
+    if fx["op"] not in ops:
+        sys.exit(f"api-manifest: unknown fixture op {fx['op']}")
+    ops[fx["op"]](m[fx["language"]], fx)
+    return m
+
+
+def main(argv: list[str]) -> int:
+    m = manifests()
+    if "--json" in argv:
+        print(json.dumps(m, indent=2))
+        return 0
+    if "--fixture" in argv:
+        m = apply_fixture(m, argv[argv.index("--fixture") + 1])
+    problems = compare(m)
+    for p in problems:
+        print(f"api-manifest: {p}")
+    print(f"api-manifest: {len(problems)} difference(s)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

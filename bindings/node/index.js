@@ -857,6 +857,7 @@ module.exports.acceptComposite = nativeBinding.acceptComposite
 module.exports.acceptInbound = nativeBinding.acceptInbound
 module.exports.CanonHash = nativeBinding.CanonHash
 module.exports.canonicalize = nativeBinding.canonicalize
+module.exports.CredenzaError = nativeBinding.CredenzaError
 module.exports.decide = nativeBinding.decide
 module.exports.defaultLimits = nativeBinding.defaultLimits
 module.exports.expand = nativeBinding.expand

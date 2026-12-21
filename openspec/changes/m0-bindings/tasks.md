@@ -84,11 +84,11 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 5. Mechanical checks
 
-- [ ] 5.1 Write `scripts/api-manifest`: normalize UniFFI metadata and `index.d.ts` to `{functions, objects, records, enums, errors}` and diff them.
+- [x] 5.1 Write `scripts/api-manifest`: normalize UniFFI metadata and `index.d.ts` to `{functions, objects, records, enums, errors}` and diff them.
   - **Spec:** [[openspec:language-bindings#Same API in every language]]. Fixtures for the scenarios "Function missing in Node" and "Field renamed in one binding".
   - **Proof:** n/a. Evidence: `scripts/fixtures/api-manifest/{missing-fn,renamed-field}`.
-  - **Verify:** `scripts/api-manifest` → exit 0 on the tree; `scripts/api-manifest --fixture missing-fn` → exit 1, naming the function and `node`; `--fixture renamed-field` → exit 1, naming the record and field.
-- [ ] 5.2 Write `scripts/secret-surface` over the normalized manifest.
+  - **Verify:** `scripts/api-manifest` → exit 0 on the tree; `scripts/api-manifest --fixture missing-fn` → exit 1, naming the function and `node`; `--fixture renamed-field` → exit 1, naming the record and field. UniFFI metadata comes from `uniffi-manifest` (a second binary of the pinned `bindings/tools/uniffi-bindgen`, reading `uniffi_bindgen::macro_metadata`; the CLI has no `--metadata` flag) and the Node manifest from `bindings/node/scripts/manifest.mjs` (TypeScript compiler API). Node exports the error codes as the string enum `CredenzaError`, so errors are compared too; UniFFI's `HostError` and the callback interfaces are binding mechanism and are left out of the diff (secret-surface still scans the callbacks).
+- [x] 5.2 Write `scripts/secret-surface` over the normalized manifest.
   - **Spec:** [[openspec:language-bindings#Secret key bytes never cross the boundary#Manifest scan]]. A bytes-typed item whose name matches `secret|private|seed|shared` fails, apart from the allowlisted wrapped-blob parameters.
   - **Proof:** n/a. Evidence: fixture `scripts/fixtures/secret-surface/returns-private`.
   - **Verify:** `scripts/secret-surface` → exit 0; `scripts/secret-surface --fixture returns-private` → exit 1, naming the item.

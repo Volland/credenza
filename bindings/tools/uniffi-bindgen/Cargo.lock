@@ -198,7 +198,12 @@ dependencies = [
 name = "credenza-uniffi-bindgen"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "camino",
+ "serde_json",
  "uniffi",
+ "uniffi_bindgen",
+ "uniffi_meta",
 ]
 
 [[package]]

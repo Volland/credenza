@@ -99,6 +99,26 @@ export declare const enum CanonHash {
 
 export declare function canonicalize(dataset: Dataset, hash: CanonHash, limits: Limits): string
 
+/**
+ * The `code` of every error a call can throw: the facade's `CredenzaError` variant names.
+ * `scripts/api-manifest` keeps this list equal to the UniFFI error enum.
+ */
+export declare const enum CredenzaError {
+  MalformedSignature = 'MalformedSignature',
+  SignatureInvalid = 'SignatureInvalid',
+  OpenFailed = 'OpenFailed',
+  ProofTooWeak = 'ProofTooWeak',
+  NoVerifiedProof = 'NoVerifiedProof',
+  ContextMismatch = 'ContextMismatch',
+  UnknownContext = 'UnknownContext',
+  InputTooLarge = 'InputTooLarge',
+  CanonicalizationLimit = 'CanonicalizationLimit',
+  InvalidDocument = 'InvalidDocument',
+  DecodeError = 'DecodeError',
+  KeyUnwrapFailed = 'KeyUnwrapFailed',
+  InternalError = 'InternalError',
+}
+
 export declare function decide(state: State, policy: Policy, message: Message): Decision
 
 /** The default limits (1 MiB, depth 32, 16 contexts, 100,000 quads, 10,000 HNDQ calls). */

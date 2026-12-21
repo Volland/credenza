@@ -56,3 +56,12 @@ Node exports are synchronous: errors are thrown as JS `Error`s whose `code` is t
 - motivated_by:: [[decisions#Language bindings]]
 
 napi-rs turns only its own status codes into error codes, so `credenza-node` throws through `env.throw_error(message, code)` and returns `PendingException`. A host callback that throws propagates its own exception unchanged: napi-rs has no safe call that clears it, and hand-written `unsafe` is not allowed in a binding crate. UniFFI hosts get `InternalError` in that case. Because napi-rs's registration macro emits `allow(unsafe_code)`, `credenza-node` restates the workspace lints with `unsafe_code = "deny"`; `scripts/pin-check` accepts exactly that table for a generated-unsafe crate.
+
+## API manifest comparison
+
+The UniFFI and Node APIs are reduced to one manifest shape and compared with names folded to lowercase without underscores, which is exactly the two naming conventions (`json_ld_1_0` and `jsonLd10`); any other rename fails.
+
+- motivated_by:: [[decisions#Language bindings]]
+
+Types compare by kind: `int` covers every integer width, because Node numbers carry the limits as `u32` where UniFFI uses `u64`. Node exports the error codes as a string enum `CredenzaError` (useful to callers as `e.code === CredenzaError.KeyUnwrapFailed`), so the error variants are compared like any enum. Binding mechanism stays out of the diff: UniFFI's `HostError` and the callback interfaces, which Node types inline. `scripts/secret-surface` scans the same manifests, callbacks included. Both run in `scripts/ci.sh --bindings` and in `.github/workflows/bindings.yml`.
+

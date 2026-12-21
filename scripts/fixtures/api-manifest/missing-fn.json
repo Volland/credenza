@@ -1,0 +1,2 @@
+{"scenario": "Function missing in Node: a function exported through UniFFI and not through napi-rs",
+ "language": "node", "op": "remove-function", "function": "jcs"}

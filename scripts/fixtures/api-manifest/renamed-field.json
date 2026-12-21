@@ -1,0 +1,2 @@
+{"scenario": "Field renamed in one binding: expand_context in UniFFI, expandContextUrl in Node",
+ "language": "node", "op": "rename-field", "record": "ExpandOptions", "from": "expandContext", "to": "expandContextUrl"}
