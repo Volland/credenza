@@ -45,7 +45,7 @@ impl From<Limits> for cz_jsonld::Limits {
 }
 
 /// Context documents from the host (bytes only; trust comes from the [`PinManifest`]).
-pub trait ContextStore: Send + Sync {
+pub trait ContextStore {
     fn get(&self, url: &str) -> Option<Vec<u8>>;
 }
 

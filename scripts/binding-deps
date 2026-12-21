@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Binding crates are thin (m0-bindings task 5.3, language-bindings "Binding crates are thin and
+unsafe only by generation").
+
+`credenza-ffi` and `credenza-node` may depend directly only on the `credenza` facade, the pinned
+binding generator crates and `serde_json`, so that no decision, cryptographic or canonicalization
+logic can enter them except through the facade. Reads the manifests; exits 1 naming every other
+dependency.
+
+  scripts/binding-deps                      check this repository
+  scripts/binding-deps --fixture dep-cz-authz
+                                            self-test: credenza-node with a direct cz-authz
+                                            dependency must fail, naming cz-authz
+"""
+# @tg: implements:: [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]]
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ALLOWED = {
+    "credenza-ffi": {"credenza", "serde_json", "uniffi"},
+    "credenza-node": {"credenza", "serde_json", "napi", "napi-derive", "napi-build"},
+}
+TABLES = ("dependencies", "build-dependencies")
+
+
+def deps(manifest: dict) -> set[str]:
+    out = set()
+    for table in TABLES:
+        out |= set(manifest.get(table, {}))
+    for target in manifest.get("target", {}).values():
+        for table in TABLES:
+            out |= set(target.get(table, {}))
+    return out
+
+
+def check(manifests: dict[str, dict]) -> list[str]:
+    errors = []
+    for crate, allowed in ALLOWED.items():
+        for dep in sorted(deps(manifests[crate]) - allowed):
+            errors.append(f"binding crate {crate} depends on {dep}; only {', '.join(sorted(allowed))} are allowed")
+    return errors
+
+
+# @tg: verifies:: [[openspec:language-bindings#Binding crates are thin and unsafe only by generation#Logic dependency in a binding crate]]
+def fixture_dep_cz_authz(manifests: dict[str, dict]) -> dict[str, dict]:
+    """credenza-node with a direct dependency on cz-authz."""
+    manifests["credenza-node"].setdefault("dependencies", {})["cz-authz"] = {"workspace": True}
+    return manifests
+
+
+def main(argv: list[str]) -> int:
+    manifests = {c: tomllib.loads((ROOT / "crates" / c / "Cargo.toml").read_text()) for c in ALLOWED}
+    if argv[:1] == ["--fixture"]:
+        if argv[1:2] != ["dep-cz-authz"]:
+            sys.exit(f"binding-deps: unknown fixture {argv[1:2]}")
+        manifests = fixture_dep_cz_authz(manifests)
+    errors = check(manifests)
+    for e in errors:
+        print(f"binding-deps: {e}")
+    print(f"binding-deps: {len(errors)} problem(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

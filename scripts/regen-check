@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Generated bindings are reproducible (m0-bindings task 5.4, language-bindings "Generated bindings
+are reproducible").
+
+Regenerates the Swift, Kotlin and Python sources from `crates/credenza-ffi` with the pinned
+`uniffi-bindgen` (`bindings/tools/uniffi-bindgen`) and compares them with the committed sources in
+`bindings/<language>/generated/`, and regenerates the Node `index.d.ts` and `index.js` with the
+napi-rs CLI pinned in `bindings/node/package.json`. Exits 1 naming every stale, missing or extra file.
+
+  scripts/regen-check [uniffi]          check (`uniffi`: the UniFFI languages only, no Node)
+  scripts/regen-check --write           regenerate in place
+  scripts/regen-check --fixture stale-kotlin
+                                        self-test: a copy of the tree with an edited Kotlin file
+                                        must fail, naming that file
+"""
+# @tg: implements:: [[openspec:language-bindings#Generated bindings are reproducible]]
+import filecmp
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LANGUAGES = ("swift", "kotlin", "python")
+TOOL = ROOT / "bindings" / "tools" / "uniffi-bindgen"
+
+
+def run(cmd: list[str]) -> None:
+    subprocess.run(cmd, cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+
+
+def library() -> Path:
+    run(["cargo", "build", "--locked", "-q", "-p", "credenza-ffi"])
+    for name in ("libcredenza_ffi.dylib", "libcredenza_ffi.so", "credenza_ffi.dll"):
+        p = ROOT / "target" / "debug" / name
+        if p.exists():
+            return p
+    sys.exit("regen-check: credenza-ffi library not found under target/debug")
+
+
+def generate(out: Path) -> None:
+    run(["cargo", "build", "--locked", "-q", "--release", "--manifest-path", str(TOOL / "Cargo.toml")])
+    bindgen = TOOL / "target" / "release" / "uniffi-bindgen"
+    lib = library()
+    for lang in LANGUAGES:
+        run([str(bindgen), "generate", "--no-format", "--library", str(lib),
+             "--language", lang, "--out-dir", str(out / lang)])
+
+
+NODE = ROOT / "bindings" / "node"
+NODE_FILES = ("index.d.ts", "index.js")
+
+
+def generate_node(out: Path) -> None:
+    """index.d.ts and index.js from the napi-rs CLI pinned in bindings/node/package.json."""
+    if not (NODE / "node_modules").exists():
+        subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=NODE, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["npx", "napi", "build", "--platform", "--manifest-path", str(ROOT / "crates" / "credenza-node" / "Cargo.toml"),
+                    "--output-dir", str(out), "--js", "index.js", "--dts", "index.d.ts"],
+                   cwd=NODE, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def compare_node(fresh: Path, tree: Path) -> list[str]:
+    return [f"stale: bindings/node/{f}" for f in NODE_FILES
+            if not (tree / "bindings" / "node" / f).exists()
+            or not filecmp.cmp(fresh / f, tree / "bindings" / "node" / f, shallow=False)]
+
+
+def files(d: Path) -> set[str]:
+    return {p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file()} if d.exists() else set()
+
+
+def compare(fresh: Path, tree: Path) -> list[str]:
+    problems = []
+    for lang in LANGUAGES:
+        new, old = fresh / lang, tree / "bindings" / lang / "generated"
+        a, b = files(new), files(old)
+        rel = f"bindings/{lang}/generated"
+        problems += [f"missing: {rel}/{f}" for f in sorted(a - b)]
+        problems += [f"extra: {rel}/{f}" for f in sorted(b - a)]
+        problems += [f"stale: {rel}/{f}" for f in sorted(a & b)
+                     if not filecmp.cmp(new / f, old / f, shallow=False)]
+    return problems
+
+
+# @tg: verifies:: [[openspec:language-bindings#Generated bindings are reproducible#Stale generated sources]]
+def stale_kotlin_tree(tree: Path) -> Path:
+    """A copy of the committed generated sources whose Kotlin file was edited by hand."""
+    for lang in LANGUAGES:
+        shutil.copytree(ROOT / "bindings" / lang / "generated", tree / "bindings" / lang / "generated")
+    kt = next((tree / "bindings" / "kotlin" / "generated").rglob("*.kt"))
+    kt.write_text(kt.read_text() + "\n// stale\n")
+    return tree
+
+
+def main(argv: list[str]) -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = Path(tmp) / "fresh"
+        generate(fresh)
+        node = "uniffi" not in argv
+        if node:
+            generate_node(Path(tmp) / "node")
+        if "--write" in argv:
+            for lang in LANGUAGES:
+                dest = ROOT / "bindings" / lang / "generated"
+                shutil.rmtree(dest, ignore_errors=True)
+                shutil.copytree(fresh / lang, dest)
+            if node:
+                for f in NODE_FILES:
+                    shutil.copy(Path(tmp) / "node" / f, NODE / f)
+            print("regen-check: wrote bindings/{swift,kotlin,python}/generated" + (" and bindings/node" if node else ""))
+            return 0
+        tree = ROOT
+        if "--fixture" in argv:
+            name = argv[argv.index("--fixture") + 1]
+            if name != "stale-kotlin":
+                sys.exit(f"regen-check: unknown fixture {name}")
+            tree = stale_kotlin_tree(Path(tmp) / "tree")
+        problems = compare(fresh, tree)
+        if node and tree == ROOT:
+            problems += compare_node(Path(tmp) / "node", tree)
+    for p in problems:
+        print(f"regen-check: {p}")
+    print(f"regen-check: {len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

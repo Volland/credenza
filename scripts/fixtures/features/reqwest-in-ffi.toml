@@ -1,0 +1,4 @@
+# crate: credenza-ffi
+# Seeded violation: an HTTP client in a binding crate (language-bindings "HTTP client slips in").
+[dependencies]
+reqwest = "=0.12.28"

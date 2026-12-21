@@ -62,14 +62,14 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** the wheel targets of [[openspec:language-bindings#Every target platform builds and passes a smoke test]].
   - **Proof:** n/a. Evidence: the wheels, and task 7.3.
   - **Verify:** `cd bindings/python && maturin build --release --locked && ls target/wheels/*abi3*.whl | wc -l` ≥ 1 per runner.
-- [ ] 3.5 Generate the Swift, Kotlin and Python sources with the pinned `uniffi-bindgen` and commit them under `bindings/*/generated/`.
+- [x] 3.5 Generate the Swift, Kotlin and Python sources with the pinned `uniffi-bindgen` and commit them under `bindings/*/generated/`.
   - **Spec:** [[openspec:language-bindings#Generated bindings are reproducible]].
   - **Proof:** n/a. Evidence: the regeneration check in task 5.4.
   - **Verify:** `scripts/regen-check uniffi` → no diff.
 
 ## 4. napi-rs crate (`credenza-node`)
 
-- [ ] 4.1 Create `crates/credenza-node` with `#[napi]` over the facade, `ThreadsafeFunction` callbacks and generated `index.d.ts`, and dependencies on `credenza`, `napi*` and `serde_json` only. Add it to `generated-unsafe`.
+- [x] 4.1 Create `crates/credenza-node` with `#[napi]` over the facade, host callbacks as JS objects called synchronously on the calling thread (every export is synchronous, so no `ThreadsafeFunction` is needed) and generated `index.d.ts`, and dependencies on `credenza`, `napi*` and `serde_json` only. Add it to `generated-unsafe`.
   - **Spec:** [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]], design D2.
   - **Proof:** n/a. Evidence: the binding-dependency check.
   - **Verify:** `cd bindings/node && npm ci && npm run build` → `index.d.ts` and `.node` produced; the dependency check (task 5.3) passes for `credenza-node`.
@@ -77,7 +77,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** the Node targets of [[openspec:language-bindings#Every target platform builds and passes a smoke test]].
   - **Proof:** n/a. Evidence: the prebuild artifacts, and task 7.4.
   - **Verify:** `ls bindings/node/npm/*/credenza.*.node | wc -l` → `2`.
-- [ ] 4.3 Map errors: each `CredenzaError` becomes a JS `Error` with `code` equal to the variant name, and `#[napi(catch_unwind)]` is set on every export.
+- [x] 4.3 Map errors: each `CredenzaError` becomes a JS `Error` with `code` equal to the variant name, and `#[napi(catch_unwind)]` is set on every export.
   - **Spec:** [[openspec:language-bindings#Errors are typed and panics do not cross#Injected panic]].
   - **Proof:** n/a. Evidence: `bindings/node/test/errors.test.mjs` (malformed signature and injected panic).
   - **Verify:** `cd bindings/node && npm run build -- --features test-panic && node --test test/errors.test.mjs` → pass, and the panic test asserts `code === 'InternalError'` with no payload text.
@@ -92,11 +92,11 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** [[openspec:language-bindings#Secret key bytes never cross the boundary#Manifest scan]]. A bytes-typed item whose name matches `secret|private|seed|shared` fails, apart from the allowlisted wrapped-blob parameters.
   - **Proof:** n/a. Evidence: fixture `scripts/fixtures/secret-surface/returns-private`.
   - **Verify:** `scripts/secret-surface` → exit 0; `scripts/secret-surface --fixture returns-private` → exit 1, naming the item.
-- [ ] 5.3 Add the binding-dependency check and extend the pin check's generated-unsafe grep and the dependency-feature deny list to `credenza`, `credenza-ffi` and `credenza-node`.
+- [x] 5.3 Add the binding-dependency check and extend the pin check's generated-unsafe grep and the dependency-feature deny list to `credenza`, `credenza-ffi` and `credenza-node`.
   - **Spec:** the scenarios "Logic dependency in a binding crate" and "Hand-written unsafe" of [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]], and "HTTP client slips in" of [[openspec:language-bindings#No transport in bindings]].
   - **Proof:** n/a. Evidence: fixtures `dep-cz-authz`, `handwritten-unsafe` and `reqwest-in-ffi`.
-  - **Verify:** `scripts/pin-check --fixture handwritten-unsafe` → exit 1, naming file and line; `scripts/binding-deps --fixture dep-cz-authz` → exit 1, naming `cz-authz`; `scripts/feature-check --fixture reqwest-in-ffi` → exit 1, naming `reqwest`.
-- [ ] 5.4 Write `scripts/regen-check`: regenerate the Swift, Kotlin, Python and TypeScript bindings with the pinned tools and check `git diff --exit-code bindings/`.
+  - **Verify:** `scripts/pin-check --self-test pin-check` → `ok binding-handwritten-unsafe: … crates/ok/src/lib.rs:3` and `ok binding-loose-lints` (a binding crate's own lint table may only swap `forbid` for `deny`, which napi-rs needs); `scripts/binding-deps --fixture dep-cz-authz` → exit 1, naming `cz-authz`; `scripts/feature-check --fixture scripts/fixtures/features/reqwest-in-ffi.toml` → exit 1, naming `credenza-ffi -> reqwest`. `scripts/ci.sh` asserts each named message (the fixture copy now carries `third_party/` and merges tables, so a fixture can no longer pass by breaking the manifest).
+- [x] 5.4 Write `scripts/regen-check`: regenerate the Swift, Kotlin, Python and TypeScript bindings with the pinned tools and check `git diff --exit-code bindings/`.
   - **Spec:** [[openspec:language-bindings#Generated bindings are reproducible#Stale generated sources]].
   - **Proof:** n/a. Evidence: a fixture branch with a changed export and stale Kotlin sources.
   - **Verify:** `scripts/regen-check` → exit 0 on the tree; `scripts/regen-check --fixture stale-kotlin` → exit 1, naming the Kotlin file.
@@ -111,7 +111,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** [[openspec:language-bindings#Bindings return what the core returns#Corpus through Python]]. Build the opaque `State`, `Policy` and `Message` objects with `from_json`, call the facade function for the case kind, read the result with `to_json`, canonicalize with JCS, then compare.
   - **Proof:** refinement evidence: zero mismatches over the full corpus.
   - **Verify:** `cd bindings/python && pytest tests/test_conformance.py -q` → prints `ran=<N> mismatches=0`, where N is the line count of `expected.jsonl`.
-- [ ] 6.3 Node conformance runner `bindings/node/test/conformance.test.mjs`.
+- [x] 6.3 Node conformance runner `bindings/node/test/conformance.test.mjs`.
   - **Spec:** the Node part of "Corpus through every binding".
   - **Proof:** refinement evidence: zero mismatches.
   - **Verify:** `cd bindings/node && node --test test/conformance.test.mjs` → `ran=<N> mismatches=0`.

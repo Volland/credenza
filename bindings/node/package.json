@@ -1,0 +1,22 @@
+{
+  "name": "@credenza/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Credenza core for Node: authorization, composite signatures, sealing, pinned JSON-LD. No network API: communication is TSP (adr:0020).",
+  "license": "MIT OR Apache-2.0",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "napi": {
+    "binaryName": "credenza",
+    "targets": ["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
+  },
+  "engines": { "node": ">= 18" },
+  "scripts": {
+    "build": "napi build --platform --release --manifest-path ../../crates/credenza-node/Cargo.toml --output-dir . --js index.js --dts index.d.ts",
+    "build:debug": "napi build --platform --manifest-path ../../crates/credenza-node/Cargo.toml --output-dir . --js index.js --dts index.d.ts",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.12.0"
+  }
+}

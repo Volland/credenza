@@ -68,9 +68,21 @@ fi
 
 step "feature check"
 scripts/feature-check
+# Each seeded fixture must fail by naming the crate, not merely fail (a manifest that does not
+# parse also fails).
 # @tg: verifies:: [[openspec:build-toolchain#Core crates are portable and effect-free#Network dependency slips in]]
-if scripts/feature-check --fixture scripts/fixtures/features/cz-jsonld-reqwest.toml >/dev/null; then
-  echo "feature-check self-test: seeded reqwest dependency was accepted"; exit 1
+if ! grep -q "cz-jsonld -> reqwest" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/cz-jsonld-reqwest.toml || true)"; then
+  echo "feature-check self-test: seeded reqwest dependency in cz-jsonld was not named"; exit 1
+fi
+# @tg: verifies:: [[openspec:language-bindings#No transport in bindings#HTTP client slips in]]
+if ! grep -q "credenza-ffi -> reqwest" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/reqwest-in-ffi.toml || true)"; then
+  echo "feature-check self-test: seeded reqwest dependency in credenza-ffi was not named"; exit 1
+fi
+
+step "binding deps"
+scripts/binding-deps
+if ! grep -q "depends on cz-authz" <<<"$(scripts/binding-deps --fixture dep-cz-authz || true)"; then
+  echo "binding-deps self-test: seeded cz-authz dependency was not named"; exit 1
 fi
 
 step "network denied"

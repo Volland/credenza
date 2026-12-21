@@ -1,0 +1,9 @@
+[package]
+name = "ok"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A binding crate may restate the workspace lints with unsafe_code = "deny"; "allow" is too loose.
+[lints.rust]
+unsafe_code = "allow"

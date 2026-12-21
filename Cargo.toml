@@ -9,6 +9,7 @@ members = [
     "crates/cz-oracle",
     "crates/credenza",
     "crates/credenza-ffi",
+    "crates/credenza-node",
 ]
 
 [workspace.package]
@@ -31,7 +32,7 @@ print_stdout = "deny"
 
 [workspace.metadata.credenza]
 # Crates allowed `unsafe` only in code expanded from the pinned binding generators (adr:0021).
-generated-unsafe = ["credenza-ffi"]
+generated-unsafe = ["credenza-ffi", "credenza-node"]
 
 [workspace.dependencies]
 cz-model = { path = "crates/cz-model" }
@@ -47,6 +48,9 @@ cz-jsonld = { path = "crates/cz-jsonld" }
 credenza = { path = "crates/credenza" }
 # Bindings (m0-bindings D2, adr:0021): generators pinned exactly (pre-1.0 UniFFI, napi-rs majors).
 uniffi = { version = "=0.33.0" }
+napi = { version = "=3.17.0", default-features = false, features = ["napi6"] }
+napi-derive = { version = "=3.8.0", default-features = false, features = ["type-def"] }
+napi-build = "=2.7.0"
 cz-oracle = { path = "crates/cz-oracle" }
 # credenza facade (m0-bindings D1): OS randomness for key generation (getrandom 0.4 is the OS
 # generator on iOS, Android, macOS, Linux and Windows) and AES-256-GCM-SIV for sealing a private

@@ -44,6 +44,16 @@ def strip_comments(line: str) -> str:
     return line.split("//", 1)[0]
 
 
+def generated_lints_ok(generated: bool, lints: dict, workspace: dict) -> bool:
+    """A generated-unsafe crate may restate the workspace lints with `unsafe_code = "deny"` in place
+    of "forbid" (binding macros emit `allow(unsafe_code)`); every other lint must be identical."""
+    if not generated:
+        return False
+    expected = {k: dict(v) for k, v in workspace.items()}
+    expected.setdefault("rust", {})["unsafe_code"] = "deny"
+    return lints == expected
+
+
 def check(root: Path) -> list[str]:
     errors: list[str] = []
     manifest_path = root / "Cargo.toml"
@@ -65,7 +75,9 @@ def check(root: Path) -> list[str]:
     for crate_dir in members(root, manifest):
         crate = tomllib.loads((crate_dir / "Cargo.toml").read_text())
         name = crate.get("package", {}).get("name", crate_dir.name)
-        if crate.get("lints", {}).get("workspace") is not True:
+        if crate.get("lints", {}).get("workspace") is not True and not generated_lints_ok(
+            name in generated, crate.get("lints", {}), manifest.get("workspace", {}).get("lints", {})
+        ):
             errors.append(f"crate does not inherit workspace lints: {name}")
         roots = [p for p in (crate_dir / "src" / "lib.rs", crate_dir / "src" / "main.rs") if p.exists()]
         if name in generated:
@@ -132,7 +144,10 @@ PIN_CASES = [
     "no-workspace-lints",
     "no-forbid",
     # @tg: verifies:: [[openspec:build-toolchain#Safety baseline in every crate#Hand-written unsafe in a binding crate]]
+    # @tg: verifies:: [[openspec:language-bindings#Binding crates are thin and unsafe only by generation#Hand-written unsafe]]
     "binding-handwritten-unsafe",
+    # A generated-unsafe crate's own lint table may only swap "forbid" for "deny".
+    "binding-loose-lints",
     # @tg: verifies:: [[openspec:build-toolchain#Supply-chain gate#Expired advisory ignore]]
     "expired-ignore",
     "ignore-without-expiry",

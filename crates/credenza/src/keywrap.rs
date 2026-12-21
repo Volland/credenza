@@ -13,7 +13,7 @@ use zeroize::Zeroizing;
 /// The host's keystore (Keychain/Secure Enclave, Android Keystore, OS keychain). `wrap` protects a
 /// data-encryption key with a key that never leaves the keystore; `unwrap` reverses it.
 // @tg: implements:: [[openspec:language-bindings#Secret key bytes never cross the boundary]]
-pub trait KeyEncryptionKey: Send + Sync {
+pub trait KeyEncryptionKey {
     fn wrap(&self, dek: &[u8]) -> Result<Vec<u8>, HostError>;
     fn unwrap(&self, wrapped: &[u8]) -> Result<Vec<u8>, HostError>;
 }

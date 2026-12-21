@@ -1,0 +1,38 @@
+[package]
+name = "credenza-node"
+description = "napi-rs bindings (Node) over the credenza facade."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# The workspace lints with `unsafe_code = "deny"` instead of "forbid": napi-rs's registration macro
+# emits `#[allow(unsafe_code)]`, which "forbid" rejects. Hand-written `unsafe` still fails this lint
+# and scripts/pin-check's token scan (generated-unsafe crates, adr:0021).
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+print_stdout = "deny"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = []
+test-panic = ["credenza/test-panic"]
+
+[dependencies]
+credenza.workspace = true
+napi.workspace = true
+napi-derive.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+
+[build-dependencies]
+napi-build.workspace = true

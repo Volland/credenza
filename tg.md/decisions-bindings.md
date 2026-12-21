@@ -48,3 +48,11 @@ The facade exports what every generator can carry: `Limits` with `u64` fields (s
 - motivated_by:: [[decisions#Language bindings]]
 
 A host `ContextStore` callback returns owned bytes, so cz-jsonld's `ContextStore::get` returns `Option<Cow<[u8]>>` (see [[decisions-jsonld#Pin manifest separate from the context store]]). Python wheels are `py3-none` rather than `abi3`: UniFFI's Python bindings load the library through `ctypes` and use no Python C API.
+
+## Node errors and host callbacks
+
+Node exports are synchronous: errors are thrown as JS `Error`s whose `code` is the variant name, and host callbacks (`KeyEncryptionKey`, `ContextStore`) are plain JS objects called on the calling thread.
+
+- motivated_by:: [[decisions#Language bindings]]
+
+napi-rs turns only its own status codes into error codes, so `credenza-node` throws through `env.throw_error(message, code)` and returns `PendingException`. A host callback that throws propagates its own exception unchanged: napi-rs has no safe call that clears it, and hand-written `unsafe` is not allowed in a binding crate. UniFFI hosts get `InternalError` in that case. Because napi-rs's registration macro emits `allow(unsafe_code)`, `credenza-node` restates the workspace lints with `unsafe_code = "deny"`; `scripts/pin-check` accepts exactly that table for a generated-unsafe crate.
