@@ -210,6 +210,12 @@ for fx in "missing-differential:no Differential scenario" \
     || { echo "spec-lean-consistency --fixture ${fx%%:*}: expected '${fx#*:}'"; exit 1; }
 done
 
+step "carve check"
+# product-spec requirements move to their carving change unchanged: same name, same scenarios,
+# exactly once (product-spec/carving-baseline.json holds the scenarios as specified).
+scripts/carve-check --all
+scripts/carve-check --self-test
+
 step "oracle"
 # Differential oracle (m0-authz-model design D5): the recorded corpus, ORACLE_CASES generated cases
 # (100,000 per CI run, 10,000,000 nightly) and the metamorphic suites, Rust against cz-oracle.

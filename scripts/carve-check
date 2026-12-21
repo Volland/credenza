@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Carving check for product-spec (task 3.10; rule "names must not change").
+
+Every requirement in a carving change's rows of the product-spec carving map must appear exactly
+once across the carving change, product-spec and openspec/specs/, with the same scenarios it had
+in product-spec. The scenarios are compared with openspec/changes/product-spec/carving-baseline.json,
+a fingerprint per requirement taken while it still lived in product-spec. A carving change may hold
+no requirement of those capabilities that its rows do not list (a renamed requirement shows up both
+as missing and as unlisted).
+
+  scripts/carve-check CHANGE        check one carving change
+  scripts/carve-check --all         every carving change that exists, and the baseline's freshness
+  scripts/carve-check --baseline    rewrite the baseline from product-spec (after an intended edit)
+  scripts/carve-check --self-test   seeded fixtures: a renamed and a duplicated requirement must fail
+
+Exit 1 on any problem.
+"""
+# @tg: [[openspec:build-toolchain#Single CI entry point]]
+import hashlib
+import json
+import re
+import sys
+import tempfile
+import shutil
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+FIXTURES = REPO / "scripts" / "fixtures" / "carve-check"
+SOURCE = "product-spec"
+
+
+def parse(spec_file: Path) -> dict:
+    """Requirement name -> list of (scenario name, normalized lines); later duplicates kept apart."""
+    out, cur, scen = {}, None, None
+    if not spec_file.exists():
+        return out
+    for line in spec_file.read_text().splitlines():
+        if line.startswith("### Requirement:"):
+            name = line.split(":", 1)[1].strip()
+            cur = []
+            out.setdefault(name, []).append(cur)
+            scen = None
+        elif line.startswith("#### Scenario:") and cur is not None:
+            scen = (line.split(":", 1)[1].strip(), [])
+            cur.append(scen)
+        elif line.startswith("## ") or line.startswith("### "):
+            cur, scen = None, None
+        elif scen is not None and line.strip():
+            scen[1].append(" ".join(line.split()))
+    return out
+
+
+def fingerprint(scenarios) -> str:
+    text = "\n".join(f"{n}\n" + "\n".join(lines) for n, lines in scenarios)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def carving_map(root: Path) -> list:
+    """(change, capability, requirement) rows of the design's carving map."""
+    rows, inside = [], False
+    for line in (root / "openspec" / "changes" / SOURCE / "design.md").read_text().splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Carving map"
+            continue
+        if inside and line.startswith("| m"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 3:
+                rows.append(tuple(cells[:3]))
+    return rows
+
+
+def locations(root: Path, change: str, cap: str) -> dict:
+    return {
+        change: root / "openspec" / "changes" / change / "specs" / cap / "spec.md",
+        SOURCE: root / "openspec" / "changes" / SOURCE / "specs" / cap / "spec.md",
+        "openspec/specs": root / "openspec" / "specs" / cap / "spec.md",
+    }
+
+
+def baseline_file(root: Path) -> Path:
+    return root / "openspec" / "changes" / SOURCE / "carving-baseline.json"
+
+
+def make_baseline(root: Path) -> dict:
+    base = {}
+    for _, cap, req in carving_map(root):
+        found = parse(root / "openspec" / "changes" / SOURCE / "specs" / cap / "spec.md").get(req)
+        if found:
+            base.setdefault(cap, {})[req] = fingerprint(found[0])
+    return base
+
+
+def check_change(root: Path, change: str, base: dict) -> list:
+    problems = []
+    rows = [(cap, req) for ch, cap, req in carving_map(root) if ch == change]
+    if not rows:
+        return [f"{change}: no rows in the carving map"]
+    for cap, req in rows:
+        hits = []
+        for where, f in locations(root, change, cap).items():
+            for scenarios in parse(f).get(req, []):
+                hits.append((where, scenarios))
+        if not hits:
+            problems.append(f"{change}: {cap}#{req}: missing everywhere (renamed?)")
+        elif len(hits) > 1:
+            problems.append(f"{change}: {cap}#{req}: present {len(hits)} times ({', '.join(w for w, _ in hits)})")
+        for where, scenarios in hits:
+            want = base.get(cap, {}).get(req)
+            if want is None:
+                problems.append(f"{change}: {cap}#{req}: not in carving-baseline.json")
+            elif fingerprint(scenarios) != want:
+                problems.append(f"{change}: {cap}#{req}: scenarios in {where} differ from product-spec's")
+    listed = {(cap, req) for cap, req in rows}
+    for cap in sorted({cap for cap, _ in rows}):
+        for req in parse(locations(root, change, cap)[change]):
+            if (cap, req) not in listed:
+                problems.append(f"{change}: {cap}#{req}: not in this change's carving-map rows")
+    return problems
+
+
+def run(root: Path, args: list) -> int:
+    if args == ["--baseline"]:
+        baseline_file(root).write_text(json.dumps(make_baseline(root), indent=1, sort_keys=True) + "\n")
+        print(f"carve-check: wrote {baseline_file(root).relative_to(root)}")
+        return 0
+    bf = baseline_file(root)
+    if not bf.exists():
+        print("carve-check: no carving-baseline.json; run scripts/carve-check --baseline")
+        return 1
+    base = json.loads(bf.read_text())
+    problems = []
+    if args == ["--all"]:
+        # Requirements still in product-spec must match the baseline: an edit there is deliberate.
+        current = make_baseline(root)
+        for cap, reqs in current.items():
+            for req, fp in reqs.items():
+                if base.get(cap, {}).get(req) != fp:
+                    problems.append(f"{SOURCE}: {cap}#{req}: changed since the baseline (rerun --baseline if intended)")
+        changes = sorted({ch for ch, _, _ in carving_map(root) if (root / "openspec" / "changes" / ch).is_dir()
+                          or any((root / "openspec" / "changes" / "archive").glob(f"*-{ch}"))})
+        for ch in changes:
+            if (root / "openspec" / "changes" / ch).is_dir():
+                problems += check_change(root, ch, base)
+        # Rows of changes not started yet live in product-spec exactly once; every product-spec
+        # requirement has a row.
+        rows = carving_map(root)
+        mapped = {(cap, req) for _, cap, req in rows}
+        for ch, cap, req in rows:
+            if ch in changes:
+                continue
+            n = len(parse(root / "openspec" / "changes" / SOURCE / "specs" / cap / "spec.md").get(req, []))
+            if n != 1:
+                problems.append(f"{SOURCE}: {cap}#{req}: carving row for {ch} but found {n} time(s) in {SOURCE}")
+        for spec in sorted((root / "openspec" / "changes" / SOURCE / "specs").glob("*/spec.md")):
+            for req in parse(spec):
+                if (spec.parent.name, req) not in mapped:
+                    problems.append(f"{SOURCE}: {spec.parent.name}#{req}: no row in the carving map")
+        n = sum(len(v) for v in current.values())
+        summary = f"carve-check: {n} requirements still in {SOURCE}, carving changes checked: {', '.join(changes) or 'none yet'}"
+    elif len(args) == 1 and not args[0].startswith("-"):
+        problems = check_change(root, args[0], base)
+        summary = f"carve-check: {args[0]}"
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    for p in problems:
+        print(p)
+    print(f"{summary}; {len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+def self_test() -> int:
+    """Each fixture is a tree laid over a copy of a minimal openspec/ layout."""
+    expected = {
+        "renamed": ["m1-widgets: widgets#Widgets are ok: missing everywhere",
+                    "m1-widgets: widgets#Widgets are fine: not in this change's carving-map rows"],
+        "duplicated": ["m1-widgets: widgets#Widgets are ok: present 2 times"],
+        "ok": [],
+    }
+    detected = 0
+    for name, wants in expected.items():
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(FIXTURES / "base", root, dirs_exist_ok=True)
+            if name != "ok":
+                shutil.copytree(FIXTURES / name, root, dirs_exist_ok=True)
+            import io, contextlib
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = run(root, ["m1-widgets"])
+            out = buf.getvalue()
+        missed = [w for w in wants if w not in out]
+        if name == "ok":
+            if code != 0:
+                print(f"self-test ok: unexpected failure:\n{out}")
+                return 1
+        elif code == 0 or missed:
+            print(f"self-test {name}: not detected (exit {code}); missing {missed}\n{out}")
+            return 1
+        else:
+            detected += 1
+    print(f"carve-check --self-test: {detected} seeded failures detected, clean fixture passes")
+    return 0
+
+
+if __name__ == "__main__":
+    argv = sys.argv[1:]
+    sys.exit(self_test() if argv == ["--self-test"] else run(REPO, argv))

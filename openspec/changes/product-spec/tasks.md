@@ -84,10 +84,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map".
   - **Proof:** n/a.
   - **Verify:** as 3.1.
-- [ ] 3.10 Write `scripts/carve-check`: for a carving change, every requirement in its carving-map rows appears in exactly one of (the carving change, `product-spec`, `openspec/specs/`), with identical scenarios.
+- [x] 3.10 Write `scripts/carve-check`: for a carving change, every requirement in its carving-map rows appears in exactly one of (the carving change, `product-spec`, `openspec/specs/`), with identical scenarios.
   - **Spec:** this section's rule "names must not change".
   - **Proof:** n/a. Evidence: seeded fixtures — a renamed requirement and a duplicated requirement both fail.
-  - **Verify:** `scripts/carve-check --self-test` → 2 seeded failures detected, exit 0.
+  - **Verify:** `scripts/carve-check --self-test` → 2 seeded failures detected, exit 0. As built: scenarios are compared with `product-spec/carving-baseline.json` (a fingerprint per requirement taken while it lives here; `scripts/carve-check --baseline` rewrites it after an intended edit, and `--all` fails while product-spec differs from it). `--all` also checks that the rows of changes not started are in product-spec exactly once and that every product-spec requirement has a row: 175 requirements, 175 rows, 0 problems. A carving change may hold no unlisted requirement of its capabilities, so a rename shows as missing and unlisted. `scripts/ci.sh` runs `--all` and `--self-test`; a changed scenario fails as well (checked by hand).
 
 ## 4. Docs and typed graph
 
