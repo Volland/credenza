@@ -188,10 +188,10 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** OpenSpec format of this change.
   - **Proof:** n/a.
   - **Verify:** `openspec validate m0-bindings --strict` → "Change 'm0-bindings' is valid".
-- [ ] 10.2 `scripts/ci.sh --bindings` green locally, and the bindings workflow green on every runner, including one nightly emulator run.
+- [x] 10.2 `scripts/ci.sh --bindings` green locally, and the bindings workflow green on every runner, including one nightly emulator run.
   - **Spec:** every requirement of `language-bindings`.
   - **Proof:** conformance with zero mismatches in four languages refines the core, whose agreement with Lean is established by the earlier M0 changes.
-  - **Verify:** `scripts/ci.sh --bindings` → exit 0; the latest per-commit and nightly `bindings.yml` runs → `success`.
+  - **Verify:** `scripts/ci.sh --bindings` → exit 0; the latest per-commit and nightly `bindings.yml` runs → `success`. Evidence: local `scripts/ci.sh --bindings` → `ci: all gates passed` (2026-12-21, at c4ada09; Python, Node, Kotlin and Swift `ran=570 mismatches=0`); bindings run 50851899593 (768d49b) → `success`, all ten jobs; nightly run 50846912689 (c4ada09) → `success`: `android-emulator` printed `android-smoke: 1 test(s), 0 failed on emulator-5554: io.credenza.SmokeTest.smoke`, `fuzz` and `oracle` green.
 - [x] 10.3 Set ADRs 0020 and 0021 to `accepted` and update `tg.md/decisions.md`.
   - **Spec:** ADR front matter `status: accepted`.
   - **Proof:** n/a (decision records).
