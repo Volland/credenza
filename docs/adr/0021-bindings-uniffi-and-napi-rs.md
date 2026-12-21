@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-19
 decision-makers: [Volodymyr Pavlyshyn]
 ---
@@ -68,3 +68,5 @@ UniFFI and napi-rs are pre-1.0 or fast-moving; generated code changes with their
 ## More Information
 
 Amends [0018. Rust engineering baseline](0018-rust-engineering-baseline.md) (the `forbid(unsafe_code)` exemption for generated binding crates). Specified by the `language-bindings` capability in the change `m0-bindings`.
+
+Reviewed by Volodymyr Pavlyshyn on 2026-12-21 and accepted as written: `m0-bindings` built every artifact on its target platform and checks each rule mechanically (API manifest, secret surface, binding dependencies, generated-unsafe grep, conformance with zero mismatches in four languages).

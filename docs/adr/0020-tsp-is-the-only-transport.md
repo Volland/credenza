@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-19
 decision-makers: [Volodymyr Pavlyshyn]
 ---
@@ -60,3 +60,5 @@ Queries over TSP inherit TSP's message size and latency; large result sets need 
 ## More Information
 
 Refines [0011. VID methods and TSP stack](0011-vid-methods-and-tsp-stack.md) and [0014. Agents as delegated VIDs](0014-agents-as-delegated-vids.md). Checked in M0 by the dependency-feature check of `build-toolchain` and by `[[openspec:language-bindings#No transport in bindings]]`.
+
+Reviewed by Volodymyr Pavlyshyn on 2026-12-21 and accepted as written: `m0-bindings` exposes no network API in any binding, and the dependency-feature check (`HTTP client slips in`) enforces it.

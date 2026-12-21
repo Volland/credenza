@@ -50,6 +50,12 @@ android {
             it.systemProperty("credenza.root", repoRoot.path)
             it.testLogging { showStandardStreams = true; events("passed", "failed") }
             it.dependsOn(cargoHost)
+            // The library and the corpus reach the tests as paths, so declare their contents as
+            // inputs: a changed core or corpus must rerun conformance, never leave it UP-TO-DATE.
+            it.inputs.files(fileTree(hostLibDir) { include("libcredenza_ffi.*") })
+                .withPropertyName("hostLibrary").withPathSensitivity(PathSensitivity.NAME_ONLY)
+            it.inputs.dir(repoRoot.resolve("target/conformance"))
+                .withPropertyName("conformanceCorpus").withPathSensitivity(PathSensitivity.RELATIVE)
         }
     }
 }

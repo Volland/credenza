@@ -175,6 +175,8 @@ Every exchange between parties is a TSP message between VIDs; no REST or other s
 - motivated_by:: [[constraints#TSP wire protocol]] {weight: primary}
 - motivated_by:: [[decisions#Restrict-only policy]] {note: "one envelope and admission path for every request"}
 
+ADR 0020 was accepted on 2026-12-21, once `m0-bindings` shipped bindings with no network API.
+
 ## ML-DSA-65 TSP envelopes
 
 TSP envelopes are sealed with X-Wing and signed with ML-DSA-65 through `tsp_sdk`'s post-quantum suites; the composite signature lives on the author-signed inner message until TSP has a composite type.
@@ -202,3 +204,5 @@ One UniFFI facade generates Swift, Kotlin and Python bindings and napi-rs expose
 - amends:: [[decisions#Rust engineering baseline]]
 - motivated_by:: [[constraints#Mobile platforms]] {weight: primary}
 - motivated_by:: [[decisions#Agents as delegated VIDs]] {note: "owner keys stay in the platform keystore"}
+
+ADR 0021 was accepted on 2026-12-21, after `m0-bindings` built and smoke-tested every artifact and checked each rule mechanically.
