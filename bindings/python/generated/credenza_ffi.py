@@ -1468,7 +1468,9 @@ class _UniffiFfiConverterTypeCanonHash(_UniffiConverterRustBuffer):
 # namespace.
 class CredenzaError(Exception):
     """
-    A facade error. Every variant carries `code`, equal to the variant name, and a message.
+    A facade error. Every variant carries `code`, equal to the variant name, and `detail`, the
+    human-readable text. The field is not called `message`: UniFFI's Kotlin errors extend `Exception`,
+    whose `message` a field of that name would clash with.
 """
     pass
 
@@ -1476,174 +1478,176 @@ _UniffiTempCredenzaError = CredenzaError
 
 class CredenzaError:  # type: ignore
     """
-    A facade error. Every variant carries `code`, equal to the variant name, and a message.
+    A facade error. Every variant carries `code`, equal to the variant name, and `detail`, the
+    human-readable text. The field is not called `message`: UniFFI's Kotlin errors extend `Exception`,
+    whose `message` a field of that name would clash with.
 """
     
     class MalformedSignature(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.MalformedSignature({})".format(str(self))
     _UniffiTempCredenzaError.MalformedSignature = MalformedSignature # type: ignore
     class SignatureInvalid(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.SignatureInvalid({})".format(str(self))
     _UniffiTempCredenzaError.SignatureInvalid = SignatureInvalid # type: ignore
     class OpenFailed(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.OpenFailed({})".format(str(self))
     _UniffiTempCredenzaError.OpenFailed = OpenFailed # type: ignore
     class ProofTooWeak(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.ProofTooWeak({})".format(str(self))
     _UniffiTempCredenzaError.ProofTooWeak = ProofTooWeak # type: ignore
     class NoVerifiedProof(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.NoVerifiedProof({})".format(str(self))
     _UniffiTempCredenzaError.NoVerifiedProof = NoVerifiedProof # type: ignore
     class ContextMismatch(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.ContextMismatch({})".format(str(self))
     _UniffiTempCredenzaError.ContextMismatch = ContextMismatch # type: ignore
     class UnknownContext(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.UnknownContext({})".format(str(self))
     _UniffiTempCredenzaError.UnknownContext = UnknownContext # type: ignore
     class InputTooLarge(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.InputTooLarge({})".format(str(self))
     _UniffiTempCredenzaError.InputTooLarge = InputTooLarge # type: ignore
     class CanonicalizationLimit(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.CanonicalizationLimit({})".format(str(self))
     _UniffiTempCredenzaError.CanonicalizationLimit = CanonicalizationLimit # type: ignore
     class InvalidDocument(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.InvalidDocument({})".format(str(self))
     _UniffiTempCredenzaError.InvalidDocument = InvalidDocument # type: ignore
     class DecodeError(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.DecodeError({})".format(str(self))
     _UniffiTempCredenzaError.DecodeError = DecodeError # type: ignore
     class KeyUnwrapFailed(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.KeyUnwrapFailed({})".format(str(self))
     _UniffiTempCredenzaError.KeyUnwrapFailed = KeyUnwrapFailed # type: ignore
     class InternalError(_UniffiTempCredenzaError):
         
-        def __init__(self, code, message):
+        def __init__(self, code, detail):
             super().__init__(", ".join([
                 "code={!r}".format(code),
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
             self.code = code
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "CredenzaError.InternalError({})".format(str(self))
@@ -1728,55 +1732,55 @@ class _UniffiFfiConverterTypeCredenzaError(_UniffiConverterRustBuffer):
     def check_lower(value):
         if isinstance(value, CredenzaError.MalformedSignature):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.SignatureInvalid):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.OpenFailed):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.ProofTooWeak):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.NoVerifiedProof):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.ContextMismatch):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.UnknownContext):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.InputTooLarge):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.CanonicalizationLimit):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.InvalidDocument):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.DecodeError):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.KeyUnwrapFailed):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.InternalError):
             _UniffiFfiConverterString.check_lower(value.code)
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
 
     @staticmethod
@@ -1784,55 +1788,55 @@ class _UniffiFfiConverterTypeCredenzaError(_UniffiConverterRustBuffer):
         if isinstance(value, CredenzaError.MalformedSignature):
             buf.write_i32(1)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.SignatureInvalid):
             buf.write_i32(2)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.OpenFailed):
             buf.write_i32(3)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.ProofTooWeak):
             buf.write_i32(4)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.NoVerifiedProof):
             buf.write_i32(5)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.ContextMismatch):
             buf.write_i32(6)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.UnknownContext):
             buf.write_i32(7)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.InputTooLarge):
             buf.write_i32(8)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.CanonicalizationLimit):
             buf.write_i32(9)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.InvalidDocument):
             buf.write_i32(10)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.DecodeError):
             buf.write_i32(11)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.KeyUnwrapFailed):
             buf.write_i32(12)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
         if isinstance(value, CredenzaError.InternalError):
             buf.write_i32(13)
             _UniffiFfiConverterString.write(value.code, buf)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
 
 
 
@@ -1897,11 +1901,11 @@ class HostError:  # type: ignore
     
     class Failed(_UniffiTempHostError):
         
-        def __init__(self, message):
+        def __init__(self, detail):
             super().__init__(", ".join([
-                "message={!r}".format(message),
+                "detail={!r}".format(detail),
             ]))
-            self.message = message
+            self.detail = detail
 
         def __repr__(self):
             return "HostError.Failed({})".format(str(self))
@@ -1924,14 +1928,14 @@ class _UniffiFfiConverterTypeHostError(_UniffiConverterRustBuffer):
     @staticmethod
     def check_lower(value):
         if isinstance(value, HostError.Failed):
-            _UniffiFfiConverterString.check_lower(value.message)
+            _UniffiFfiConverterString.check_lower(value.detail)
             return
 
     @staticmethod
     def write(value, buf):
         if isinstance(value, HostError.Failed):
             buf.write_i32(1)
-            _UniffiFfiConverterString.write(value.message, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
 
 
 

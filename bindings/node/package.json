@@ -14,7 +14,7 @@
   "scripts": {
     "build": "napi build --platform --release --manifest-path ../../crates/credenza-node/Cargo.toml --output-dir . --js index.js --dts index.d.ts",
     "build:debug": "napi build --platform --manifest-path ../../crates/credenza-node/Cargo.toml --output-dir . --js index.js --dts index.d.ts",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
     "@napi-rs/cli": "3.12.0"

@@ -73,3 +73,11 @@ The Swift package wraps `Credenza.xcframework` as a binary target: the XCFramewo
 
 The simulator slice is arm64 only (Apple-silicon hosts and runners), so a simulator build passes `ARCHS=arm64`. `scripts/ios-smoke` runs the smoke case on the newest available iPhone simulator rather than a named device, because runner images change their device list; with no simulator it fails in CI and skips, loudly, elsewhere. A distributable package would point the binary target at a released, checksummed zip instead of a path.
 
+## Kotlin errors carry detail, not message
+
+The UniFFI error variants carry `code` and `detail`. A field named `message` would clash with `Exception.message` in the generated Kotlin, which then does not compile (UniFFI 0.33).
+
+- motivated_by:: [[decisions#Language bindings]]
+
+The rename applies to every UniFFI binding so that Swift, Kotlin and Python read the same field; Node errors are native `Error` objects whose `message` holds the text and whose `code` holds the variant name. The Android library tests on the JVM against the host build of `credenza-ffi`, so `scripts/ci.sh --bindings` needs no emulator; the emulator smoke test runs nightly.
+

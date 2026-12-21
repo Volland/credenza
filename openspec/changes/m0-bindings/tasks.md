@@ -54,10 +54,10 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** [[openspec:language-bindings#Every target platform builds and passes a smoke test]], the iOS targets `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
   - **Proof:** n/a. Evidence: the XCFramework artifact and the smoke test in task 7.1.
   - **Verify:** `scripts/build-xcframework && xcodebuild -checkFirstLaunchStatus && plutil -extract AvailableLibraries raw bindings/swift/Credenza.xcframework/Info.plist` → 3 libraries. As built: `scripts/build-xcframework [--debug]` packages the three static slices with the generated header and module map; `bindings/swift/Package.swift` wraps it as a binary target under the `Credenza` library (Swift 5.9 tools, iOS 15, macOS 12). The XCFramework is a build product, not committed. The simulator slice is arm64 only, so simulator builds pass `ARCHS=arm64`.
-- [ ] 3.3 Build the Kotlin AAR with cargo-ndk (`arm64-v8a`, `armeabi-v7a`, `x86_64`) in `bindings/kotlin`, plus a JVM host library for unit tests.
+- [x] 3.3 Build the Kotlin AAR with cargo-ndk (`arm64-v8a`, `armeabi-v7a`, `x86_64`) in `bindings/kotlin`, plus a JVM host library for unit tests.
   - **Spec:** the Android targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`.
   - **Proof:** n/a. Evidence: the AAR, and task 7.2.
-  - **Verify:** `cd bindings/kotlin && ./gradlew assembleRelease && unzip -l build/outputs/aar/*.aar | grep -c 'libcredenza_ffi.so'` → `3`.
+  - **Verify:** `cd bindings/kotlin && ./gradlew assembleRelease && unzip -l build/outputs/aar/*.aar | grep -c 'libcredenza_ffi.so'` → `3`. As built: one Android library module (AGP 9.5.3 with its built-in Kotlin, Gradle 9.9.4 wrapper with a pinned distribution checksum, compileSdk 36, minSdk 24, JNA 5.19.1) whose sources are `generated/`; `preBuild` runs cargo-ndk 4.1.2 for the three ABIs into `build/rustJniLibs`, and the JVM unit tests load the host `target/debug/libcredenza_ffi` through `jna.library.path`. The AAR is `build/outputs/aar/credenza-release.aar`. UniFFI 0.33's Kotlin errors extend `Exception`, so an error field named `message` does not compile: the FFI errors' text field is `detail` in every UniFFI binding.
 - [ ] 3.4 Build Python wheels (`py3-none`: UniFFI loads the library through ctypes, so one wheel per platform serves every Python 3; see decisions-bindings) with maturin (macOS arm64, manylinux x86_64 and aarch64) in `bindings/python`.
   - **Spec:** the wheel targets of [[openspec:language-bindings#Every target platform builds and passes a smoke test]].
   - **Proof:** n/a. Evidence: the wheels, and task 7.3.
@@ -119,10 +119,10 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** the Swift part of "Corpus through every binding".
   - **Proof:** refinement evidence: zero mismatches.
   - **Verify:** `cd bindings/swift && swift test --filter ConformanceTests` → `ran=<N> mismatches=0`. As built: `bindings/swift/Tests/CredenzaTests/ConformanceTests.swift`, `ran=570 mismatches=0`. Foundation also declares `Host`, so Swift code names the routing enum `Credenza.Host`.
-- [ ] 6.5 Kotlin conformance runner (JUnit on the JVM host).
+- [x] 6.5 Kotlin conformance runner (JUnit on the JVM host).
   - **Spec:** the Kotlin part of "Corpus through every binding".
   - **Proof:** refinement evidence: zero mismatches.
-  - **Verify:** `cd bindings/kotlin && ./gradlew test --tests '*ConformanceTest'` → `ran=<N> mismatches=0`.
+  - **Verify:** `cd bindings/kotlin && ./gradlew test --tests '*ConformanceTest'` → `ran=<N> mismatches=0`. As built: Android's aggregate `test` task takes no `--tests`, so the command is `./gradlew testDebugUnitTest --tests '*ConformanceTest'` → `ran=570 mismatches=0`; `ErrorTest` adds the typed `CredenzaException.MalformedSignature`, `KeyUnwrapFailed` and the smoke case. The tests parse JSON with kotlinx-serialization-json 1.9.0, because Android's stub `org.json` shadows the real one in unit tests.
 - [x] 6.6 Error-mapping tests in Swift and Python (malformed signature, unwrap with the wrong key-encryption key).
   - **Spec:** [[openspec:language-bindings#Errors are typed and panics do not cross#Malformed signature in Swift]] and [[openspec:language-bindings#Secret key bytes never cross the boundary#Wrapped key round trip]] from host code.
   - **Proof:** n/a. Evidence: `ErrorTests.swift`, `test_errors.py` and `test_keywrap.py`.

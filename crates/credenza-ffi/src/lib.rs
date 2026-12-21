@@ -13,41 +13,43 @@ uniffi::setup_scaffolding!();
 
 // --- errors ---------------------------------------------------------------------------------
 
-/// A facade error. Every variant carries `code`, equal to the variant name, and a message.
+/// A facade error. Every variant carries `code`, equal to the variant name, and `detail`, the
+/// human-readable text. The field is not called `message`: UniFFI's Kotlin errors extend `Exception`,
+/// whose `message` a field of that name would clash with.
 // @tg: implements:: [[openspec:language-bindings#Errors are typed and panics do not cross]]
 #[derive(Debug, uniffi::Error)]
 pub enum CredenzaError {
-    MalformedSignature { code: String, message: String },
-    SignatureInvalid { code: String, message: String },
-    OpenFailed { code: String, message: String },
-    ProofTooWeak { code: String, message: String },
-    NoVerifiedProof { code: String, message: String },
-    ContextMismatch { code: String, message: String },
-    UnknownContext { code: String, message: String },
-    InputTooLarge { code: String, message: String },
-    CanonicalizationLimit { code: String, message: String },
-    InvalidDocument { code: String, message: String },
-    DecodeError { code: String, message: String },
-    KeyUnwrapFailed { code: String, message: String },
-    InternalError { code: String, message: String },
+    MalformedSignature { code: String, detail: String },
+    SignatureInvalid { code: String, detail: String },
+    OpenFailed { code: String, detail: String },
+    ProofTooWeak { code: String, detail: String },
+    NoVerifiedProof { code: String, detail: String },
+    ContextMismatch { code: String, detail: String },
+    UnknownContext { code: String, detail: String },
+    InputTooLarge { code: String, detail: String },
+    CanonicalizationLimit { code: String, detail: String },
+    InvalidDocument { code: String, detail: String },
+    DecodeError { code: String, detail: String },
+    KeyUnwrapFailed { code: String, detail: String },
+    InternalError { code: String, detail: String },
 }
 
 impl std::fmt::Display for CredenzaError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let (Self::MalformedSignature { code, message }
-        | Self::SignatureInvalid { code, message }
-        | Self::OpenFailed { code, message }
-        | Self::ProofTooWeak { code, message }
-        | Self::NoVerifiedProof { code, message }
-        | Self::ContextMismatch { code, message }
-        | Self::UnknownContext { code, message }
-        | Self::InputTooLarge { code, message }
-        | Self::CanonicalizationLimit { code, message }
-        | Self::InvalidDocument { code, message }
-        | Self::DecodeError { code, message }
-        | Self::KeyUnwrapFailed { code, message }
-        | Self::InternalError { code, message }) = self;
-        write!(f, "{code}: {message}")
+        let (Self::MalformedSignature { code, detail }
+        | Self::SignatureInvalid { code, detail }
+        | Self::OpenFailed { code, detail }
+        | Self::ProofTooWeak { code, detail }
+        | Self::NoVerifiedProof { code, detail }
+        | Self::ContextMismatch { code, detail }
+        | Self::UnknownContext { code, detail }
+        | Self::InputTooLarge { code, detail }
+        | Self::CanonicalizationLimit { code, detail }
+        | Self::InvalidDocument { code, detail }
+        | Self::DecodeError { code, detail }
+        | Self::KeyUnwrapFailed { code, detail }
+        | Self::InternalError { code, detail }) = self;
+        write!(f, "{code}: {detail}")
     }
 }
 
@@ -58,19 +60,19 @@ impl From<credenza::CredenzaError> for CredenzaError {
         use credenza::CredenzaError as E;
         let code = e.code().to_owned();
         match e {
-            E::MalformedSignature(message) => Self::MalformedSignature { code, message },
-            E::SignatureInvalid(message) => Self::SignatureInvalid { code, message },
-            E::OpenFailed(message) => Self::OpenFailed { code, message },
-            E::ProofTooWeak(message) => Self::ProofTooWeak { code, message },
-            E::NoVerifiedProof(message) => Self::NoVerifiedProof { code, message },
-            E::ContextMismatch(message) => Self::ContextMismatch { code, message },
-            E::UnknownContext(message) => Self::UnknownContext { code, message },
-            E::InputTooLarge(message) => Self::InputTooLarge { code, message },
-            E::CanonicalizationLimit(message) => Self::CanonicalizationLimit { code, message },
-            E::InvalidDocument(message) => Self::InvalidDocument { code, message },
-            E::DecodeError(message) => Self::DecodeError { code, message },
-            E::KeyUnwrapFailed(message) => Self::KeyUnwrapFailed { code, message },
-            E::InternalError(message) => Self::InternalError { code, message },
+            E::MalformedSignature(detail) => Self::MalformedSignature { code, detail },
+            E::SignatureInvalid(detail) => Self::SignatureInvalid { code, detail },
+            E::OpenFailed(detail) => Self::OpenFailed { code, detail },
+            E::ProofTooWeak(detail) => Self::ProofTooWeak { code, detail },
+            E::NoVerifiedProof(detail) => Self::NoVerifiedProof { code, detail },
+            E::ContextMismatch(detail) => Self::ContextMismatch { code, detail },
+            E::UnknownContext(detail) => Self::UnknownContext { code, detail },
+            E::InputTooLarge(detail) => Self::InputTooLarge { code, detail },
+            E::CanonicalizationLimit(detail) => Self::CanonicalizationLimit { code, detail },
+            E::InvalidDocument(detail) => Self::InvalidDocument { code, detail },
+            E::DecodeError(detail) => Self::DecodeError { code, detail },
+            E::KeyUnwrapFailed(detail) => Self::KeyUnwrapFailed { code, detail },
+            E::InternalError(detail) => Self::InternalError { code, detail },
         }
     }
 }
@@ -78,13 +80,13 @@ impl From<credenza::CredenzaError> for CredenzaError {
 /// A failure reported by a host callback.
 #[derive(Debug, uniffi::Error)]
 pub enum HostError {
-    Failed { message: String },
+    Failed { detail: String },
 }
 
 impl std::fmt::Display for HostError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let Self::Failed { message } = self;
-        write!(f, "host error: {message}")
+        let Self::Failed { detail } = self;
+        write!(f, "host error: {detail}")
     }
 }
 
@@ -93,7 +95,7 @@ impl std::error::Error for HostError {}
 /// UniFFI's callback machinery reports a failed foreign call as this error.
 impl From<uniffi::UnexpectedUniFFICallbackError> for HostError {
     fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
-        Self::Failed { message: e.reason }
+        Self::Failed { detail: e.reason }
     }
 }
 

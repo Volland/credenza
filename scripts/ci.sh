@@ -42,7 +42,8 @@ elif [[ -n "$FIXTURE" ]]; then
 fi
 
 # Language-binding gates (m0-bindings task 7.5): API parity, secret surface, Python and Node
-# conformance and smoke, and reproducible generated sources. Needs Python 3, maturin, Node and npm.
+# conformance and smoke, and reproducible generated sources. Needs Python 3, Node and npm, a JDK
+# (17+), the Android SDK and NDK with cargo-ndk, and on macOS Xcode.
 # @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "host platforms"}
 bindings_gates() {
   step "api manifest"
@@ -77,9 +78,18 @@ bindings_gates() {
   (cd bindings/node && npm ci --no-audit --no-fund >/dev/null \
     && npm run -s build:debug -- --features test-panic >/dev/null)
   # The spec reporter on every Node: without a terminal, Node 22 defaults to TAP.
-  nout="$(cd bindings/node && node --test --test-reporter=spec test/ 2>&1)" || { echo "$nout"; exit 1; }
+  nout="$(cd bindings/node && node --test --test-reporter=spec test/*.test.mjs 2>&1)" || { echo "$nout"; exit 1; }
   grep -E "ran=|^ℹ (pass|fail)" <<<"$nout" || true
   (cd bindings/node && npm run -s build >/dev/null && node smoke.mjs)
+
+  step "kotlin binding"
+  # JVM unit tests against the host library, then the AAR with three Android ABIs (cargo-ndk).
+  local kout
+  kout="$(cd bindings/kotlin && ./gradlew --console=plain testDebugUnitTest assembleRelease 2>&1)" \
+    || { echo "$kout" | grep -vE "^> Task|^$" | tail -40; exit 1; }
+  grep -E "ran=|FAILED" <<<"$kout" | sed 's/^ *//' || true
+  [[ "$(unzip -l bindings/kotlin/build/outputs/aar/credenza-release.aar | grep -c libcredenza_ffi.so)" == 3 ]] \
+    || { echo "credenza-release.aar: expected libcredenza_ffi.so for 3 ABIs"; exit 1; }
 
   if [[ "$(uname -s)" == "Darwin" ]]; then
     step "swift binding"

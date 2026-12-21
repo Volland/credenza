@@ -2775,38 +2775,40 @@ public func FfiConverterTypeCanonHash_lift(_ buf: RustBuffer) throws -> CanonHas
 
 
 /**
- * A facade error. Every variant carries `code`, equal to the variant name, and a message.
+ * A facade error. Every variant carries `code`, equal to the variant name, and `detail`, the
+ * human-readable text. The field is not called `message`: UniFFI's Kotlin errors extend `Exception`,
+ * whose `message` a field of that name would clash with.
  */
 public 
 enum CredenzaError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
-    case MalformedSignature(code: String, message: String
+    case MalformedSignature(code: String, detail: String
     )
-    case SignatureInvalid(code: String, message: String
+    case SignatureInvalid(code: String, detail: String
     )
-    case OpenFailed(code: String, message: String
+    case OpenFailed(code: String, detail: String
     )
-    case ProofTooWeak(code: String, message: String
+    case ProofTooWeak(code: String, detail: String
     )
-    case NoVerifiedProof(code: String, message: String
+    case NoVerifiedProof(code: String, detail: String
     )
-    case ContextMismatch(code: String, message: String
+    case ContextMismatch(code: String, detail: String
     )
-    case UnknownContext(code: String, message: String
+    case UnknownContext(code: String, detail: String
     )
-    case InputTooLarge(code: String, message: String
+    case InputTooLarge(code: String, detail: String
     )
-    case CanonicalizationLimit(code: String, message: String
+    case CanonicalizationLimit(code: String, detail: String
     )
-    case InvalidDocument(code: String, message: String
+    case InvalidDocument(code: String, detail: String
     )
-    case DecodeError(code: String, message: String
+    case DecodeError(code: String, detail: String
     )
-    case KeyUnwrapFailed(code: String, message: String
+    case KeyUnwrapFailed(code: String, detail: String
     )
-    case InternalError(code: String, message: String
+    case InternalError(code: String, detail: String
     )
 
     
@@ -2839,55 +2841,55 @@ public struct FfiConverterTypeCredenzaError: FfiConverterRustBuffer {
         
         case 1: return .MalformedSignature(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 2: return .SignatureInvalid(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 3: return .OpenFailed(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 4: return .ProofTooWeak(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 5: return .NoVerifiedProof(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 6: return .ContextMismatch(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 7: return .UnknownContext(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 8: return .InputTooLarge(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 9: return .CanonicalizationLimit(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 10: return .InvalidDocument(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 11: return .DecodeError(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 12: return .KeyUnwrapFailed(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 13: return .InternalError(
             code: try FfiConverterString.read(from: &buf), 
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -2901,82 +2903,82 @@ public struct FfiConverterTypeCredenzaError: FfiConverterRustBuffer {
 
         
         
-        case let .MalformedSignature(code,message):
+        case let .MalformedSignature(code,detail):
             writeInt(&buf, Int32(1))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .SignatureInvalid(code,message):
+        case let .SignatureInvalid(code,detail):
             writeInt(&buf, Int32(2))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .OpenFailed(code,message):
+        case let .OpenFailed(code,detail):
             writeInt(&buf, Int32(3))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .ProofTooWeak(code,message):
+        case let .ProofTooWeak(code,detail):
             writeInt(&buf, Int32(4))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .NoVerifiedProof(code,message):
+        case let .NoVerifiedProof(code,detail):
             writeInt(&buf, Int32(5))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .ContextMismatch(code,message):
+        case let .ContextMismatch(code,detail):
             writeInt(&buf, Int32(6))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .UnknownContext(code,message):
+        case let .UnknownContext(code,detail):
             writeInt(&buf, Int32(7))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .InputTooLarge(code,message):
+        case let .InputTooLarge(code,detail):
             writeInt(&buf, Int32(8))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .CanonicalizationLimit(code,message):
+        case let .CanonicalizationLimit(code,detail):
             writeInt(&buf, Int32(9))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .InvalidDocument(code,message):
+        case let .InvalidDocument(code,detail):
             writeInt(&buf, Int32(10))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .DecodeError(code,message):
+        case let .DecodeError(code,detail):
             writeInt(&buf, Int32(11))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .KeyUnwrapFailed(code,message):
+        case let .KeyUnwrapFailed(code,detail):
             writeInt(&buf, Int32(12))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .InternalError(code,message):
+        case let .InternalError(code,detail):
             writeInt(&buf, Int32(13))
             FfiConverterString.write(code, into: &buf)
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         }
     }
@@ -3072,7 +3074,7 @@ enum HostError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
-    case Failed(message: String
+    case Failed(detail: String
     )
 
     
@@ -3104,7 +3106,7 @@ public struct FfiConverterTypeHostError: FfiConverterRustBuffer {
 
         
         case 1: return .Failed(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -3118,9 +3120,9 @@ public struct FfiConverterTypeHostError: FfiConverterRustBuffer {
 
         
         
-        case let .Failed(message):
+        case let .Failed(detail):
             writeInt(&buf, Int32(1))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         }
     }
