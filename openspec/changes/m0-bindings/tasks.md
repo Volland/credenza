@@ -8,10 +8,10 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** proposal, "M0 sequence". The facade exposes their capabilities, and their corpora are the conformance suite.
   - **Proof:** n/a (precondition). Evidence: the archive folders.
   - **Verify:** `ls openspec/changes/archive | grep -cE 'm0-authz-model|m0-hybrid-crypto|m0-pinned-jsonld'` → `3`.
-- [ ] 1.2 PREREQUISITE, owner upstream (Mozilla UniFFI, napi-rs, PyO3/maturin), outside this repository: pin `uniffi`, `napi`, `napi-derive`, `napi-build`, `maturin` and `cargo-ndk` versions that build with Rust 1.91.1; record them in the proposal's table (P8).
+- [x] 1.2 PREREQUISITE, owner upstream (Mozilla UniFFI, napi-rs, PyO3/maturin), outside this repository: pin `uniffi`, `napi`, `napi-derive`, `napi-build`, `maturin` and `cargo-ndk` versions that build with Rust 1.91.1; record them in the proposal's table (P8).
   - **Spec:** [[openspec:language-bindings#Generated bindings are reproducible]]. Exact `=x.y.z` pins in `Cargo.toml`, and `maturin`/`cargo-ndk` versions in `bindings/tools.toml`.
   - **Proof:** n/a (prerequisite). Evidence: the pinned versions and `Cargo.lock`.
-  - **Verify:** `grep -cE '^(uniffi|napi|napi-derive|napi-build) *= *"=[0-9]' Cargo.toml` → `4`; `cargo metadata --locked --format-version 1 >/dev/null` → exit 0.
+  - **Verify:** `grep -cE '^(uniffi|napi|napi-derive|napi-build) *= *"=[0-9]' Cargo.toml` → `4`; `cargo metadata --locked --format-version 1 >/dev/null` → exit 0. Done: the four crates are pinned as workspace dependencies (three in table form, so the as-built check is `grep -cE '^(uniffi|napi|napi-derive|napi-build) *= *(\{ *version *= *)?"=[0-9]' Cargo.toml` → `4`), the other tools in `bindings/tools.toml`, and the proposal's P8 row records them.
 - [ ] 1.3 PREREQUISITE, owner CI owner, outside this repository: provision runners for macOS arm64 with Xcode, Linux x86_64 with Android SDK/NDK r27+ and an emulator, and Linux aarch64 (P9); record a green workflow link here.
   - **Spec:** [[openspec:language-bindings#Every target platform builds and passes a smoke test]], the runner requirements.
   - **Proof:** n/a (prerequisite). Evidence: the workflow run URL recorded in this task.
@@ -130,10 +130,10 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 7. Platform smoke tests (CI)
 
-- [ ] 7.1 Run the smoke case in the iOS simulator through `xcodebuild test`.
+- [x] 7.1 Run the smoke case in the iOS simulator through `xcodebuild test`.
   - **Spec:** [[openspec:language-bindings#Every target platform builds and passes a smoke test]], iOS. One corpus case through the XCFramework in the simulator.
   - **Proof:** n/a. Evidence: the CI log.
-  - **Verify:** `xcodebuild test -scheme CredenzaSmoke -destination 'platform=iOS Simulator,name=iPhone 15'` → `** TEST SUCCEEDED **`. As built (pending a green macOS bindings run): `scripts/ios-smoke` runs `xcodebuild test -scheme Credenza -only-testing:CredenzaTests/ErrorTests/testSmoke` on the newest available iPhone simulator; it fails in CI without one and skips, loudly, on a machine with no iOS runtime. Locally `xcodebuild build-for-testing -destination 'generic/platform=iOS Simulator'` → `** TEST BUILD SUCCEEDED **`.
+  - **Verify:** `xcodebuild test -scheme CredenzaSmoke -destination 'platform=iOS Simulator,name=iPhone 15'` → `** TEST SUCCEEDED **`. As built: `scripts/ios-smoke` runs `xcodebuild test -scheme Credenza -only-testing:CredenzaTests/ErrorTests/testSmoke` on the newest available iPhone simulator; it fails in CI without one and skips, loudly, on a machine with no iOS runtime. Locally `xcodebuild build-for-testing -destination 'generic/platform=iOS Simulator'` → `** TEST BUILD SUCCEEDED **`. Evidence: bindings run 50779260214 (commit 703a042, macos-15): `testSmoke` passed, `** TEST SUCCEEDED **`.
 - [ ] 7.2 Run the smoke case nightly in an Android `x86_64` emulator through `connectedAndroidTest`.
   - **Spec:** the scenario "Android emulator smoke test".
   - **Proof:** n/a. Evidence: the nightly CI log.
@@ -164,11 +164,11 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 9. Docs and typed graph
 
-- [ ] 9.1 Add the `language-bindings` section to `tg.md/architecture.md` and its `openspec:` frontmatter, with `cites::` edges to adr:0020 and adr:0021 and `motivated_by::` to `[[constraints#Mobile platforms]]`.
+- [x] 9.1 Add the `language-bindings` section to `tg.md/architecture.md` and its `openspec:` frontmatter, with `cites::` edges to adr:0020 and adr:0021 and `motivated_by::` to `[[constraints#Mobile platforms]]`.
   - **Spec:** a leading paragraph of at most 250 characters, plus typed edges.
   - **Proof:** n/a.
-  - **Verify:** `tg check` → pass; `grep -c 'language-bindings' tg.md/architecture.md` ≥ 1.
-- [ ] 9.2 Record D1–D5 as `type: Decision` sections with options and `motivated_by::` edges; record `[[constraints#Mobile platforms]]` `constrains::` `[[openspec:language-bindings#Every target platform builds and passes a smoke test]]` {strength: must}.
+  - **Verify:** `tg check` → pass; `grep -c 'language-bindings' tg.md/architecture.md` ≥ 1. As built: `architecture.md` is a Concept, and the ontology allows `motivated_by` only from a Decision, so the section `cites::` the constraint (`{intent: citesAsAuthority}`); the Decision sections carry the `motivated_by` edges.
+- [x] 9.2 Record D1–D5 as `type: Decision` sections with options and `motivated_by::` edges; record `[[constraints#Mobile platforms]]` `constrains::` `[[openspec:language-bindings#Every target platform builds and passes a smoke test]]` {strength: must}.
   - **Spec:** five Decision sections and one `constrains::` edge.
   - **Proof:** n/a.
   - **Verify:** `tg ontology check` → all typed edges agree.

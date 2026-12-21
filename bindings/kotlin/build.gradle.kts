@@ -31,6 +31,7 @@ android {
     compileSdk = 36
     defaultConfig {
         minSdk = 24
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
     sourceSets {
@@ -60,5 +61,8 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.19.1@aar")
     testImplementation("net.java.dev.jna:jna:5.19.1")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("net.java.dev.jna:jna:5.19.1@aar")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 }

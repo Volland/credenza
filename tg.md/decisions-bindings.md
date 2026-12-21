@@ -9,6 +9,116 @@ specs: ["adr:0021"]
 
 Decisions made while building the `m0-bindings` change: the licence exception UniFFI needs, how the conformance corpus reaches every binding, and the facade details the design left open.
 
+## One facade for every binding
+
+D1: a pure-Rust crate, `credenza`, is the only surface the bindings see. Model types cross as opaque objects built from and read as the oracle JSON, so the Lean vocabulary is never copied by hand.
+
+- motivated_by:: [[decisions#Language bindings]] {weight: primary}
+- motivated_by:: [[decisions#Lean-guided specification]] {note: "one wire form, the oracle JSON"}
+
+The facade forbids unsafe code and owns the key handling: keys are generated inside the core from the OS generator, and leave it only sealed under a host `KeyEncryptionKey` that wraps and unwraps data-encryption keys.
+
+<option id="d1-opaque-objects" outcome="chosen">
+
+Opaque objects with `from_json` and `to_json`: typed at the boundary, with JSON as the only serialization.
+
+</option>
+
+<option id="d1-json-strings" outcome="rejected">
+
+Plain JSON strings in and out: the same drift protection, but every host call is stringly typed and a policy can be passed where a message is expected.
+
+</option>
+
+<option id="d1-typed-records" outcome="rejected">
+
+Every model type mirrored as a UniFFI record and a napi object: two more hand-kept copies of the Lean vocabulary, so drift would come back.
+
+</option>
+
+<option id="d1-kek-inward" outcome="rejected">
+
+The host passes a 32-byte key-encryption key into the core. Simpler, but the key must then be exportable, which Secure Enclave and StrongBox keys are not.
+
+</option>
+
+<option id="d1-entropy-callback" outcome="rejected">
+
+An entropy callback for key generation: `getrandom` already uses the OS generator on every target, so a callback adds surface without strength.
+
+</option>
+
+## Generated bindings from two generators
+
+D2: UniFFI generates Swift, Kotlin and Python from `credenza-ffi`; napi-rs exposes the facade to Node from `credenza-node`. Both crates are thin, and only they may contain generated unsafe code.
+
+- motivated_by:: [[decisions#Language bindings]] {weight: primary}
+- motivated_by:: [[constraints#Mobile platforms]]
+
+UniFFI covers the three mobile and scripting languages from one set of proc-macros; napi-rs gives Node a native addon with TypeScript types. The generated sources are committed and `scripts/regen-check` keeps them reproducible.
+
+<option id="d2-uniffi-napi" outcome="chosen">
+
+UniFFI plus napi-rs: two generators, one facade.
+
+</option>
+
+<option id="d2-pyo3-direct" outcome="rejected">
+
+pyo3 for Python: a third API surface to keep in sync, for no capability we need.
+
+</option>
+
+## Binding properties checked mechanically
+
+D3: the properties that matter across bindings are scripts that fail with a named message: the same API everywhere, no secret bytes in the surface, no logic dependency or HTTP client, no hand-written unsafe.
+
+- motivated_by:: [[decisions#Rust engineering baseline]]
+- motivated_by:: [[decisions#TSP only]]
+
+The checks are `scripts/api-manifest`, `scripts/secret-surface`, `scripts/binding-deps`, `scripts/feature-check` and `scripts/pin-check`, each with a seeded fixture that must fail; `scripts/ci.sh --bindings` runs them.
+
+<option id="d3-scripts" outcome="chosen">
+
+Check scripts with fixtures, run per commit.
+
+</option>
+
+<option id="d3-review-only" outcome="rejected">
+
+Code review alone: none of these properties survives review at scale.
+
+</option>
+
+## Conformance through every binding
+
+D4: every language runs the same expected-results file through its binding and must reproduce the core's answer for every case, so a binding refines the core whose agreement with Lean the oracle establishes.
+
+- motivated_by:: [[decisions#Lean-guided specification]] {note: "bindings refine the core"}
+
+Python (pytest), Node (`node --test`), Swift (XCTest) and Kotlin (JUnit on the JVM) each print `ran=570 mismatches=0`; see the "One expected-results file for every binding" decision for how the file is made.
+
+<option id="d4-shared-corpus" outcome="chosen">
+
+One corpus, one runner per language.
+
+</option>
+
+<option id="d4-per-language-tests" outcome="rejected">
+
+Hand-written per-language tests: four copies of the scenarios, with no link to the proofs.
+
+</option>
+
+## Panics become InternalError
+
+D5: a panic inside the core never crosses the boundary; every binding reports it as the error `InternalError` with a fixed text and no panic payload.
+
+- motivated_by:: [[decisions#Language bindings]]
+- motivated_by:: [[decisions#Rust engineering baseline]]
+
+UniFFI catches panics at its scaffolding; `credenza-node` catches them explicitly. The test-only feature `test-panic` adds a function that panics, and each binding's error test asserts the code and the absence of the payload.
+
 ## UniFFI licence exception
 
 UniFFI's six crates are MPL-2.0; `deny.toml` allows MPL-2.0 for exactly those crates and keeps every other dependency on the permissive allowlist (decided 2026-12-20).

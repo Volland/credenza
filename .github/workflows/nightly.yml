@@ -1,5 +1,6 @@
 # Nightly: bounded fuzzing of every registered parser (build-toolchain: Parsers are fuzzed), and
-# the differential oracle at 10,000,000 generated cases (differential-oracle: Generated coverage).
+# the differential oracle at 10,000,000 generated cases (differential-oracle: Generated coverage),
+# and the Android emulator smoke test (language-bindings).
 # Each target runs `cargo fuzz run <target> -- -max_total_time=300`; a crash fails the job and
 # its input is uploaded.
 # @tg: implements:: [[openspec:build-toolchain#Parsers are fuzzed]] {note: "nightly job"}
@@ -68,3 +69,39 @@ jobs:
         with:
           name: oracle-regressions
           path: lean/oracle/cases/regressions
+
+  android-emulator:
+    # The smoke case through the AAR in an x86_64 Android emulator (m0-bindings task 7.2,
+    # language-bindings: Android emulator smoke test). KVM is available on the Linux runners.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Rust toolchain and Android targets
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> "$GITHUB_ENV"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Build the AAR and its instrumented test
+        working-directory: bindings/kotlin
+        run: ./gradlew --console=plain assembleDebug assembleDebugAndroidTest
+      - name: Smoke test in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot-save
+          script: scripts/android-smoke

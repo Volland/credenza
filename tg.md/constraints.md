@@ -119,3 +119,5 @@ Source: WebAssembly and browser platform.
 iOS and Android run the embedded core inside apps: native code only (no JIT, no wasm runtime required), limited background execution, platform keystores whose hardware keys support only classical algorithms, and wake-ups only through APNs or FCM.
 
 Source: Apple App Store Review Guidelines and iOS platform documentation; Android platform and Keystore documentation.
+
+- constrains:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {strength: must}

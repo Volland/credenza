@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings]
 ---
 # Architecture
 
@@ -81,3 +81,19 @@ Its four parsers are fuzzed (`fuzz/fuzz_targets/{composite_sig,composite_key,jcs
 Its two parsers are fuzzed (`fuzz/fuzz_targets/jsonld_{parse_document,decode_context}.rs`).
 
 - cites:: [[decisions-m0#Parser-fuzzing registry]] {intent: usesMethodIn}
+
+## Language bindings
+
+`crates/credenza` is the one facade over the core; `crates/credenza-ffi` (UniFFI) and `crates/credenza-node` (napi-rs) expose it to Swift, Kotlin, Python and Node, with no network API.
+
+- cites:: [[adr:0020]] {intent: citesAsSourceDocument}
+- cites:: [[adr:0021]] {intent: citesAsSourceDocument}
+- cites:: [[constraints#Mobile platforms]] {intent: citesAsAuthority}
+- cites:: [[decisions-bindings#One facade for every binding]] {intent: usesMethodIn}
+- cites:: [[decisions-bindings#Generated bindings from two generators]] {intent: usesMethodIn}
+- cites:: [[decisions-bindings#Binding properties checked mechanically]] {intent: usesMethodIn}
+- cites:: [[decisions-bindings#Conformance through every binding]] {intent: usesMethodIn}
+- cites:: [[decisions-bindings#Panics become InternalError]] {intent: usesMethodIn}
+
+Artifacts: a Python wheel (maturin, `py3-none`), a Node addon (`bindings/node`), a Swift package over `Credenza.xcframework` (`scripts/build-xcframework`) and an Android AAR (`bindings/kotlin`, cargo-ndk). The generated sources live in `bindings/*/generated/` and `bindings/node/index.{js,d.ts}`, checked by `scripts/regen-check`. `scripts/ci.sh --bindings` runs the API-manifest, secret-surface, dependency and conformance checks (`ran=570 mismatches=0` in each language) and the smoke tests; `.github/workflows/bindings.yml` runs it on macOS arm64 and Linux x86_64, and the nightly workflow runs the Android emulator smoke test. `bindings/README.md` is the user guide.
+

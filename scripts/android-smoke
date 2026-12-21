@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Android smoke test (m0-bindings task 7.2): the smoke case through the AAR on a device or emulator,
+# by `./gradlew connectedDebugAndroidTest`. With no device attached it boots the first AVD headless
+# (or $CREDENZA_AVD) and shuts it down afterwards; in CI the emulator action provides the device.
+# @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "Android emulator"}
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+ADB="$SDK/platform-tools/adb"
+
+STARTED=""
+cleanup() { if [[ -n "$STARTED" ]]; then "$ADB" -s "$STARTED" emu kill >/dev/null 2>&1 || true; fi; }
+trap cleanup EXIT
+
+if ! "$ADB" devices | grep -qE "\sdevice$"; then
+  AVD="${CREDENZA_AVD:-$("$SDK/emulator/emulator" -list-avds 2>/dev/null | grep -v INFO | head -1)}"
+  if [[ -z "$AVD" ]]; then echo "android-smoke: no device and no AVD"; exit 1; fi
+  echo "android-smoke: booting $AVD"
+  LOG="$(mktemp -t android-smoke)"
+  "$SDK/emulator/emulator" -avd "$AVD" -no-window -no-audio -no-boot-anim -no-snapshot-save >"$LOG" 2>&1 &
+  EMU_PID=$!
+  # Give up when the emulator exits or does not boot within BOOT_TIMEOUT seconds (default 600).
+  deadline=$((SECONDS + ${BOOT_TIMEOUT:-600}))
+  until [[ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+    if ! kill -0 "$EMU_PID" 2>/dev/null; then
+      echo "android-smoke: the emulator exited:"; grep -E "ERROR|FATAL|PANIC" "$LOG" | head -5; exit 1
+    fi
+    if (( SECONDS > deadline )); then
+      echo "android-smoke: $AVD did not boot in ${BOOT_TIMEOUT:-600}s"; kill "$EMU_PID" 2>/dev/null; exit 1
+    fi
+    sleep 3
+  done
+  STARTED="$("$ADB" devices | awk '/emulator-[0-9]+\tdevice$/ {print $1; exit}')"
+fi
+
+cd "$ROOT/bindings/kotlin"
+./gradlew --console=plain connectedDebugAndroidTest 2>&1 | grep -E "Tests on|BUILD|FAILED|tests completed|SmokeTest"

@@ -1,0 +1,26 @@
+# Binding tool versions (m0-bindings task 1.2, proposal P8). Rust crates are pinned with `=x.y.z` in
+# the workspace Cargo.toml (uniffi, napi, napi-derive, napi-build); npm packages in
+# bindings/node/package-lock.json; the Gradle wrapper and its checksum in
+# bindings/kotlin/gradle/wrapper/gradle-wrapper.properties. The tools below are installed
+# separately; each version builds with Rust 1.91.1. CI installs exactly these.
+
+[python]
+maturin = "1.15.0"          # scripts/ci.sh --bindings, pip install maturin==1.15.0
+
+[android]
+cargo-ndk = "4.1.2"         # .github/workflows/{bindings,nightly}.yml
+android-gradle-plugin = "9.5.3"
+gradle = "9.9.4"
+jna = "5.19.1"
+compile-sdk = 36
+min-sdk = 24
+ndk = "27"                  # r27 or later
+
+[apple]
+swift-tools = "5.9"         # bindings/swift/Package.swift
+ios-deployment = "15"
+macos-deployment = "12"
+
+[node]
+napi-cli = "3.12.0"         # @napi-rs/cli, bindings/node/package.json
+node = "22"                 # CI; Node 22 or later

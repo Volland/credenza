@@ -79,7 +79,7 @@ None. `build-toolchain` (from `m0-toolchain`) already carries the `generated-uns
 
 | # | What | Owner | Proof of landing |
 |---|---|---|---|
-| P8 | UniFFI, napi-rs, maturin and cargo-ndk versions that support the pinned Rust 1.91.1 | upstream (Mozilla UniFFI, napi-rs, PyO3/maturin) | exact versions pinned in `Cargo.toml` and `bindings/*/` lockfiles |
+| P8 | UniFFI, napi-rs, maturin and cargo-ndk versions that support the pinned Rust 1.91.1 | upstream (Mozilla UniFFI, napi-rs, PyO3/maturin) | exact versions pinned in `Cargo.toml` and `bindings/*/` lockfiles. Resolved 2026-12-21: uniffi =0.33.0, napi =3.17.0, napi-derive =3.8.0, napi-build =2.7.0 (`Cargo.toml`); maturin 1.15.0, cargo-ndk 4.1.2, @napi-rs/cli 3.12.0, AGP 9.5.3, Gradle 9.9.4 (`bindings/tools.toml`) |
 | P9 | CI runners: macOS arm64 with Xcode, Linux x86_64 with Android SDK/NDK and emulator, Linux aarch64 for wheels | CI owner (Volodymyr Pavlyshyn) | workflow run links recorded in tasks 7.x |
 
 **Dependencies:** `uniffi` (exact), `napi`/`napi-derive` (exact), `serde_json`; host side: Xcode toolchain, Android NDK r27+, Python ≥ 3.9 (abi3), Node ≥ 20 LTS.
