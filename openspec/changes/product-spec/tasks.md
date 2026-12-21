@@ -16,10 +16,10 @@ This change is spec-only: its tasks review the specs, settle open questions and 
   - **Spec:** design "Cross-cutting invariants".
   - **Proof:** n/a. Evidence: each invariant lists the requirements that carry it; a missing carrier is a finding.
   - **Verify:** every invariant row in design.md names ≥ 1 requirement that exists (`grep -F` per name → found). As built: `scripts/spec-lean-consistency product-spec` resolves each carrier (`capability#Requirement` in the change's specs, `[[openspec:…]]` in openspec/specs): 10 invariants, 41 carriers, `unknown_carrier=0`; fixture `unknown-carrier` fails naming the carrier.
-- [ ] 1.4 Settle each open question in design.md: answer it in the design, or move it to the carving change that owns it, with an owner.
+- [x] 1.4 Settle each open question in design.md: answer it in the design, or move it to the carving change that owns it, with an owner.
   - **Spec:** design "Open questions".
   - **Proof:** n/a.
-  - **Verify:** design "Open questions" lists only items with an owner and a target change.
+  - **Verify:** design "Open questions" lists only items with an owner and a target change. As built: the one question M0 answered (X-Wing in `tsp_sdk`, spike S2, adr:0022) became a tsp-messaging decision; the other 33 are tagged `**→ <carving change>** (owner: Volodymyr Pavlyshyn)` in their capability's list, each assigned to the change that carves the requirements it affects (or that must settle it first), and the closing "Open Questions" section is now an index by carving change instead of a second copy. None was answered here: each is the product owner's decision when its change is proposed.
 
 ## 2. Prerequisites
 

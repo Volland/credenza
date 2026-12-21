@@ -20,6 +20,7 @@ This change specifies Credenza v1 behaviour beyond M0 (see proposal). M0 fixed t
 - **Clocks.** "Node time" is the owner file's transaction time (`Credenza.Authz.Time`); authorization, revocation, leases, timeouts, rate windows and caches use it. "Valid time" comes from content (`validFrom`/`validUntil`, `did:webvh` log entries). No requirement trusts a client timestamp.
 - **Refusals** name a stage (`envelope`, `admission`, `post`) and a kebab-case rule id, and write a receipt. **Errors** returned to a caller are typed variants named in the requirement.
 - **Milestone** is the last sentence of each requirement body; the carving map below is authoritative where they differ.
+- **Open questions** each name the carving change that must settle them before carving its requirements, and an owner: `**→ <change>** (owner: …)`.
 - **Critical path** requirements carry `Machine-checked` (theorems named below with Lean signatures) and `Differential` (oracle case kinds named below) scenarios.
 
 ## Cross-cutting invariants
@@ -159,11 +160,11 @@ No M0 oracle kind is fed: storage holds no authorization logic.
 
 #### Open questions
 
-- Restoring a backup taken *before* an erasure brings back the shredded key. Options:
+- **→ m1-storage-ingest** (owner: Volodymyr Pavlyshyn). Restoring a backup taken *before* an erasure brings back the shredded key. Options:
   - an erasure log that is replicated to the relay and replayed on restore;
   - keeping content keys outside the backup, wrapped by the owner keystore.
-- `until-ack` expiry depends on acks from the mailbox capability. Storage provides the sweep, and mailbox decides when an item counts as acked.
-- Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). `until-ack` expiry depends on acks from the mailbox capability. Storage provides the sweep, and mailbox decides when an item counts as acked.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
 
 ### record-ingest
 
@@ -296,8 +297,8 @@ Feeds the M0 oracle kinds `decide`, `route` and `accept`. A replay test runs the
 
 #### Open questions
 
-- In M1 (no TSP), how does the author's DID document reach the store before the first message? Proposal: the owner seeds `credenza:did` records. M2's `identity-resolution` automates this.
-- The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses. Revisit them after M1 profiling.
+- **→ m1-storage-ingest** (owner: Volodymyr Pavlyshyn). In M1 (no TSP), how does the author's DID document reach the store before the first message? Proposal: the owner seeds `credenza:did` records. M2's `identity-resolution` automates this.
+- **→ m1-storage-ingest** (owner: Volodymyr Pavlyshyn). The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses. Revisit them after M1 profiling.
 
 ### protocol-definitions
 
@@ -438,9 +439,9 @@ Feeds M0 oracle kinds `decide` and `route`. The compiler is checked differential
 
 #### Open questions
 
-- Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
-- The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
-- Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph. Coordinate with the `relationships` capability.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
+- **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
+- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph. Coordinate with the `relationships` capability.
 
 ### grant-lifecycle
 
@@ -591,9 +592,9 @@ A separate `credenza:relay-grants`. Two places to search for authority, with no 
 
 #### Open questions
 
-- Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
-- Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
-- The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
 
 ### policy-records
 
@@ -732,8 +733,8 @@ In-memory token buckets. Lost on restart and not reproducible in the oracle.
 
 #### Open questions
 
-- The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
-- Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
 
 ### identity-resolution
 
@@ -869,9 +870,9 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 
 #### Open questions
 
-- M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2. Confirm when carving m1-protocols-grants-policy.
-- did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
-- Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2. Confirm when carving m1-protocols-grants-policy.
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 
 ### tsp-messaging
 
@@ -933,6 +934,8 @@ Chunks are ordinary TSP messages, so envelope policy, quotas and relationship ch
 Upload large blobs over HTTPS to a pre-signed URL. That is a second store API, forbidden by ADR 0020.
 
 </option>
+
+**Envelopes use `tsp_sdk`'s post-quantum suites.** `tsp_sdk =0.16.0` with its `pq` feature seals with X-Wing and signs with ML-DSA-65, so no custom suite is needed (M0 spike S2, adr:0022); the composite author signature stays on the inner message.
 
 **Replay protection is idempotency by message hash.** `messageHash = sha2-256(JCS(M))`; the signature is excluded because ML-DSA signing is randomized. A duplicate returns the original outcome and is never re-evaluated.
 
@@ -1006,10 +1009,9 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
 
 #### Open questions
 
-- ~~Whether `tsp_sdk` at the pinned version (P10) can carry an X-Wing suite natively.~~ Answered by M0 spike S2: `tsp_sdk =0.16.0` with `pq` has X-Wing built in (adr:0022).
-- How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`). Check what `tsp_sdk` intermediaries accept today.
-- The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`. The scenario or the module's placement must change.
-- Whether the 10-minute chunk assembly window should be a per-protocol setting.
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`). Check what `tsp_sdk` intermediaries accept today.
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`. The scenario or the module's placement must change.
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Whether the 10-minute chunk assembly window should be a per-protocol setting.
 
 ### relay-host
 
@@ -1125,8 +1127,8 @@ A web sign-up form. It is a second, non-TSP API, and it would leave no signed ev
 
 #### Open questions
 
-- **Erasure versus "never forget":** should the system file keep a tombstone (a hash of the owner VID and the offboarding time) after deletion? This bears on the right-to-erasure constraint.
-- **Quota counters on rolled-back transactions:** should a refused-after-decrypt message count toward the rolling message quota? The current answer is yes.
+- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). **Erasure versus "never forget":** should the system file keep a tombstone (a hash of the owner VID and the offboarding time) after deletion? This bears on the right-to-erasure constraint.
+- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). **Quota counters on rolled-back transactions:** should a refused-after-decrypt message count toward the rolling message quota? The current answer is yes.
 
 ### relationships
 
@@ -1356,8 +1358,8 @@ Generators: proptest over four peers plus two pairwise VIDs, all modes, both hos
 
 #### Open questions
 
-- Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later. The machine is the same either way; only the `tsp` module changes.
-- Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
+- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later. The machine is the same either way; only the `tsp` module changes.
+- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
 
 ### mailbox
 
@@ -1594,8 +1596,8 @@ Generators: proptest with three senders, two agents with generated grants (with 
 
 #### Open questions
 
-- Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
-- Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
 
 ### record-queries
 
@@ -1866,9 +1868,9 @@ Kinds are registered in `lean/oracle/kinds.toml`:
 
 #### Open questions
 
-- **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups. Is a constant-shape access path for `read`, such as a lookup that always touches the index, worth the cost, or is the timing class out of scope for v1?
-- **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
-- **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
+- **→ m1-records-api** (owner: Volodymyr Pavlyshyn). **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups. Is a constant-shape access path for `read`, such as a lookup that always touches the index, worth the cost, or is the timing class out of scope for v1?
+- **→ m1-records-api** (owner: Volodymyr Pavlyshyn). **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
+- **→ m1-records-api** (owner: Volodymyr Pavlyshyn). **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
 
 ### owner-sync
 
@@ -2077,9 +2079,9 @@ end Credenza.Sync
 
 #### Open questions
 
-- **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)? The current spec includes them, so the owner gets one history.
-- **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
-- **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)? The current spec includes them, so the owner gets one history.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
 
 ### agent-access
 
@@ -2169,8 +2171,8 @@ A time-boxed admin session. A prompt-injected agent could do anything during the
 
 #### Open questions
 
-- Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)? It also needs its own local TSP relationship bootstrap.
-- Whether `named_query` should be listed only when the agent's grant covers at least one named query.
+- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)? It also needs its own local TSP relationship bootstrap.
+- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Whether `named_query` should be listed only when the agent's grant covers at least one named query.
 
 ## Carving map
 
@@ -2379,64 +2381,55 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Collected from the capability designs; task 1.4 settles or assigns each.
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision.
 
-**owner-storage**
-- Restoring a backup taken *before* an erasure brings back the shredded key. Options:
-- `until-ack` expiry depends on acks from the mailbox capability. Storage provides the sweep, and mailbox decides when an item counts as acked.
-- Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
+**m1-storage-ingest** (3)
+- owner-storage: Restoring a backup taken *before* an erasure brings back the shredded key.
+- record-ingest: In M1 (no TSP), how does the author's DID document reach the store before the first message?
+- record-ingest: The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses.
 
-**record-ingest**
-- In M1 (no TSP), how does the author's DID document reach the store before the first message? Proposal: the owner seeds `credenza:did` records. M2's `identity-resolution` automates this.
-- The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses. Revisit them after M1 profiling.
+**m1-protocols-grants-policy** (4)
+- grant-lifecycle: Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
+- grant-lifecycle: Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
+- policy-records: The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
+- identity-resolution: M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2.
 
-**protocol-definitions**
-- Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
-- The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
-- Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph. Coordinate with the `relationships` capability.
+**m1-records-api** (3)
+- record-queries: **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups.
+- record-queries: **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
+- record-queries: **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
 
-**grant-lifecycle**
-- Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
-- Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
-- The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
+**m2-tsp-identity** (5)
+- identity-resolution: did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
+- identity-resolution: Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
+- tsp-messaging: How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`).
+- tsp-messaging: The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`.
+- tsp-messaging: Whether the 10-minute chunk assembly window should be a per-protocol setting.
 
-**policy-records**
-- The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
-- Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
+**m2-relay-relationships** (5)
+- protocol-definitions: Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph.
+- relay-host: **Erasure versus "never forget":** should the system file keep a tombstone (a hash of the owner VID and the offboarding time) after deletion?
+- relay-host: **Quota counters on rolled-back transactions:** should a refused-after-decrypt message count toward the rolling message quota?
+- relationships: Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later.
+- relationships: Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
 
-**identity-resolution**
-- M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2. Confirm when carving m1-protocols-grants-policy.
-- did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
-- Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
+**m2-mailbox** (5)
+- owner-storage: `until-ack` expiry depends on acks from the mailbox capability.
+- protocol-definitions: Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents.
+- grant-lifecycle: The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
+- mailbox: Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
+- mailbox: Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
 
-**tsp-messaging**
-- ~~Whether `tsp_sdk` at the pinned version (P10) can carry an X-Wing suite natively.~~ Answered by M0 spike S2: `tsp_sdk =0.16.0` with `pq` has X-Wing built in (adr:0022).
-- How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`). Check what `tsp_sdk` intermediaries accept today.
-- The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`. The scenario or the module's placement must change.
-- Whether the 10-minute chunk assembly window should be a per-protocol setting.
+**m3-sync** (5)
+- owner-storage: Whether erasure of `custody: owner` content must also propagate to the relay's receipts.
+- policy-records: Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
+- owner-sync: **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)?
+- owner-sync: **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
+- owner-sync: **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
 
-**relay-host**
-- **Erasure versus "never forget":** should the system file keep a tombstone (a hash of the owner VID and the offboarding time) after deletion? This bears on the right-to-erasure constraint.
-- **Quota counters on rolled-back transactions:** should a refused-after-decrypt message count toward the rolling message quota? The current answer is yes.
+**m3-named-queries** (1)
+- protocol-definitions: The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language.
 
-**relationships**
-- Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later. The machine is the same either way; only the `tsp` module changes.
-- Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
-
-**mailbox**
-- Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
-- Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
-
-**record-queries**
-- **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups. Is a constant-shape access path for `read`, such as a lookup that always touches the index, worth the cost, or is the timing class out of scope for v1?
-- **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
-- **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
-
-**owner-sync**
-- **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)? The current spec includes them, so the owner gets one history.
-- **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
-- **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
-
-**agent-access**
-- Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)? It also needs its own local TSP relationship bootstrap.
-- Whether `named_query` should be listed only when the agent's grant covers at least one named query.
+**m3-mcp** (2)
+- agent-access: Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)?
+- agent-access: Whether `named_query` should be listed only when the agent's grant covers at least one named query.
