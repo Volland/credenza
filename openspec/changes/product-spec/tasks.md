@@ -95,10 +95,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** `openspec/config.yaml` rule `tasks` (record decisions).
   - **Proof:** n/a.
   - **Verify:** `tg check` and `tg ontology check` pass after each carving change.
-- [ ] 4.2 Add the glossary terms this change introduces (see design "New terms") to `tg.md/glossary.md` with `defines::` edges to their ADRs.
+- [x] 4.2 Add the glossary terms this change introduces (see design "New terms") to `tg.md/glossary.md` with `defines::` edges to their ADRs.
   - **Spec:** design "New terms".
   - **Proof:** n/a.
-  - **Verify:** `tg check` → all checks passed; `tg ontology check` → agrees.
+  - **Verify:** `tg check` → all checks passed; `tg ontology check` → agrees. As built: the eight terms (Relationship state, Acceptance mode, Mailbox entry, Named query, Query budget, Relay partition, Wake token, System file), each checked against its spec and Lean model and `defines::` its ADR (0009, 0009, 0012, 0008, 0008, 0010, 0020, 0002).
 
 ## 5. Gate
 

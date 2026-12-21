@@ -130,3 +130,51 @@ The layer on a verified record saying whether its issuer proof was `hybrid`, `po
 The view a grantee's reads and named queries run on: only readable records' graphs, clipped in transaction time to the grant's start unless `history: true`.
 
 - defines:: [[adr:0008]]
+
+## Relationship state
+
+The per-peer state of `Credenza.Relationship`: `none`, `requested`, `pending`, `accepted`, `declined` or `cancelled`; only `accepted` admits writes from that peer.
+
+- defines:: [[adr:0009]]
+
+## Acceptance mode
+
+How a pending inbound relationship is decided: `auto`, `vp-gated` (a verified presentation matching a predicate) or `owner-approved`.
+
+- defines:: [[adr:0009]]
+
+## Mailbox entry
+
+The receipt of one accepted arrival at one mailbox sequence number; acks and retention change only its `acked` and `blob` fields, never remove it.
+
+- defines:: [[adr:0012]]
+
+## Named query
+
+A parameterized query declared in a protocol and approved by the owner, run with a fixed query budget against the grantee view only.
+
+- defines:: [[adr:0008]]
+
+## Query budget
+
+The row, step and memory limits a query runs under; exceeding one is a deterministic `BudgetExceeded` naming the limit.
+
+- defines:: [[adr:0008]]
+
+## Relay partition
+
+What the relay holds of an owner: system protocols, `custody: node` record graphs and receipts, never `custody: owner` content.
+
+- defines:: [[adr:0010]]
+
+## Wake token
+
+The opaque, content-free push payload (APNs or FCM) that tells a device to pull its mail over TSP.
+
+- defines:: [[adr:0020]]
+
+## System file
+
+The relay's own store of routing table, quotas and owner registry; it holds no owner content.
+
+- defines:: [[adr:0002]]
