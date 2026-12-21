@@ -94,7 +94,7 @@ bindings_gates() {
   if [[ "$(uname -s)" == "Darwin" ]]; then
     step "swift binding"
     scripts/build-xcframework --debug
-    plutil -extract AvailableLibraries raw bindings/swift/Credenza.xcframework/Info.plist | grep -qx 3 \
+    [[ "$(plutil -extract AvailableLibraries raw bindings/swift/Credenza.xcframework/Info.plist)" == 3 ]] \
       || { echo "Credenza.xcframework: expected 3 libraries"; exit 1; }
     local out
     out="$(cd bindings/swift && swift test 2>&1)" || { echo "$out" | grep -E "error|failed" | head -20; exit 1; }
@@ -197,6 +197,18 @@ step "lake build"
 
 step "policy-check"
 (cd lean && lake exe policy-check && lake exe policy-check --self-test)
+
+step "spec-lean consistency"
+# Critical-path specs name theorems and oracle kinds the design declares (open changes, before
+# their proofs exist); each seeded fixture must fail by naming its problem.
+scripts/spec-lean-consistency --all | grep '^spec-lean-consistency:'
+for fx in "missing-differential:no Differential scenario" \
+          "unknown-theorem:\`widget_missing\` has no signature" \
+          "unknown-kind:kind \`hybrid-signatures\` is not listed" \
+          "unknown-carrier:\`widgets#Widgets are fine\` is not a requirement"; do
+  grep -qF "${fx#*:}" <<<"$(scripts/spec-lean-consistency --fixture "${fx%%:*}" || true)" \
+    || { echo "spec-lean-consistency --fixture ${fx%%:*}: expected '${fx#*:}'"; exit 1; }
+done
 
 step "oracle"
 # Differential oracle (m0-authz-model design D5): the recorded corpus, ORACLE_CASES generated cases

@@ -8,14 +8,14 @@ This change is spec-only: its tasks review the specs, settle open questions and 
   - **Spec:** proposal "Capabilities"; design "Cross-cutting invariants".
   - **Proof:** n/a (review). Evidence: a review note per capability in the change's PR, listing ADR rule → requirement name.
   - **Verify:** `grep -c '^### Requirement:' openspec/changes/product-spec/specs/*/spec.md` → every capability ≥ 8; review notes merged.
-- [ ] 1.2 Review the four critical-path capabilities (`relationships`, `mailbox`, `record-queries`, `owner-sync`) for the Lean rules: every requirement has a `Machine-checked` and a `Differential` scenario, and every theorem a scenario names has a signature in design.md.
+- [x] 1.2 Review the four critical-path capabilities (`relationships`, `mailbox`, `record-queries`, `owner-sync`) for the Lean rules: every requirement has a `Machine-checked` and a `Differential` scenario, and every theorem a scenario names has a signature in design.md.
   - **Spec:** `openspec/config.yaml` rules `specs` (critical path) and `design` (Lean model first).
   - **Proof:** n/a. Evidence: the consistency script below.
-  - **Verify:** `scripts/spec-lean-consistency product-spec` (the same check run for M0) → `missing=0 unknown_theorem=0`.
-- [ ] 1.3 Review the cross-cutting invariants (design) once across all capabilities: never forget, TSP only, owner keys never on the relay, refusals always recorded, node time for authorization.
+  - **Verify:** `scripts/spec-lean-consistency product-spec` (the same check run for M0) → `missing=0 unknown_theorem=0`. As built: M0 had no such script (its designs are not laid out per capability), so it was written here and runs in `scripts/ci.sh` over every open change. A capability is critical path when its design section has a `#### Lean model`; each requirement needs a `Machine-checked` and a `Differential` scenario, each theorem named before "holds" needs a `theorem` signature in that Lean model, and each Differential scenario must name a kind declared in the `#### Oracle` subsection. Result: 4 capabilities, 56 requirements, 98 signatures (every one named by a scenario), `missing=0 unknown_theorem=0 unknown_kind=0`. Seeded fixtures `missing-differential`, `unknown-theorem` and `unknown-kind` each fail naming the problem.
+- [x] 1.3 Review the cross-cutting invariants (design) once across all capabilities: never forget, TSP only, owner keys never on the relay, refusals always recorded, node time for authorization.
   - **Spec:** design "Cross-cutting invariants".
   - **Proof:** n/a. Evidence: each invariant lists the requirements that carry it; a missing carrier is a finding.
-  - **Verify:** every invariant row in design.md names ≥ 1 requirement that exists (`grep -F` per name → found).
+  - **Verify:** every invariant row in design.md names ≥ 1 requirement that exists (`grep -F` per name → found). As built: `scripts/spec-lean-consistency product-spec` resolves each carrier (`capability#Requirement` in the change's specs, `[[openspec:…]]` in openspec/specs): 10 invariants, 41 carriers, `unknown_carrier=0`; fixture `unknown-carrier` fails naming the carrier.
 - [ ] 1.4 Settle each open question in design.md: answer it in the design, or move it to the carving change that owns it, with an owner.
   - **Spec:** design "Open questions".
   - **Proof:** n/a.

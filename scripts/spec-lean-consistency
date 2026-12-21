@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Spec/design consistency for Lean-guided capabilities (openspec/config.yaml, rules `specs` and
+`design`; product-spec task 1.2).
+
+A capability is critical path when its section in the change's design.md has a `#### Lean model`
+subsection. For each one, every requirement in specs/<capability>/spec.md must have a
+`Machine-checked ...` and a `Differential ...` scenario; each theorem a Machine-checked scenario
+names (the backticked names before "hold"/"holds") must have a `theorem <name>` signature in that
+capability's Lean model; and each Differential scenario must name an oracle kind listed in the
+capability's `#### Oracle` subsection. Each row of the design's `## Cross-cutting invariants`
+table must name at least one carrier (`capability#Requirement` or `[[openspec:capability#Requirement]]`),
+and every carrier must exist in the change's specs or in openspec/specs. This runs before the proofs exist: lake exe policy-check
+takes over once the theorems are written and indexed.
+
+  scripts/spec-lean-consistency CHANGE        openspec/changes/CHANGE
+  scripts/spec-lean-consistency --all         every active change
+  scripts/spec-lean-consistency --fixture N   scripts/fixtures/spec-lean-consistency/N
+
+Prints one line per problem and a summary `missing=N unknown_theorem=N unknown_kind=N`; exit 1 on
+any problem (and `unknown_carrier=N` when the design has an invariants table).
+"""
+# @tg: [[openspec:proof-policy#Theorem index for proven requirements]]
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHANGES = ROOT / "openspec" / "changes"
+FIXTURES = ROOT / "scripts" / "fixtures" / "spec-lean-consistency"
+
+BACKTICK = re.compile(r"`([^`]+)`")
+IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'.]*$")
+KIND = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$")
+HOLD = re.compile(r"\bholds?\b")
+# A kind is declared as a list item "- `kind`: ...", as "Kind `kind`", or in a table's first cell;
+# other backticked names in the Oracle prose (capabilities, files) are not kinds.
+KIND_DECL = [
+    re.compile(r"^\s*-\s+`([a-z0-9-]+)`:"),
+    re.compile(r"\bKinds?\s+`([a-z0-9-]+)`"),
+    re.compile(r"^\|\s*`([a-z0-9-]+)`\s*\|"),
+]
+
+
+def design_sections(design: str) -> dict:
+    """Capability name -> {"theorems": set, "kinds": set} for sections with a Lean model."""
+    caps = {}
+    cap, sub = None, None
+    for line in design.splitlines():
+        if line.startswith("### "):
+            cap, sub = line[4:].strip(), None
+            continue
+        if line.startswith("#### "):
+            sub = line[5:].strip()
+            if cap and sub == "Lean model":
+                caps.setdefault(cap, {"theorems": set(), "kinds": set()})
+            continue
+        if line.startswith("## "):
+            cap, sub = None, None
+            continue
+        if cap not in caps:
+            continue
+        if sub == "Lean model":
+            m = re.match(r"\s*(?:private\s+)?(?:theorem|lemma)\s+([^\s:({\[]+)", line)
+            if m:
+                caps[cap]["theorems"].add(m.group(1))
+        elif sub == "Oracle":
+            for decl in KIND_DECL:
+                caps[cap]["kinds"].update(k for k in decl.findall(line) if KIND.match(k))
+    return caps
+
+
+def requirements(spec: str):
+    """(requirement, [(scenario name, [lines])]) in order."""
+    reqs, cur, scen = [], None, None
+    for line in spec.splitlines():
+        if line.startswith("### Requirement:"):
+            cur = (line.split(":", 1)[1].strip(), [])
+            reqs.append(cur)
+            scen = None
+        elif line.startswith("#### Scenario:") and cur:
+            scen = (line.split(":", 1)[1].strip(), [])
+            cur[1].append(scen)
+        elif line.startswith("## ") or line.startswith("### "):
+            cur, scen = None, None
+        elif scen is not None:
+            scen[1].append(line)
+    return reqs
+
+
+def requirement_names(spec_file: Path) -> set:
+    if not spec_file.exists():
+        return set()
+    return {name for name, _ in requirements(spec_file.read_text())}
+
+
+CARRIER = re.compile(r"\[\[openspec:([a-z0-9-]+)#([^\]#]+)\]\]|`([a-z0-9-]+)#([^`#]+)`")
+
+
+def invariant_rows(design: str):
+    """(invariant, [(capability, requirement)]) for each row of the cross-cutting invariants table."""
+    rows, inside = [], False
+    for line in design.splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Cross-cutting invariants"
+            continue
+        if not inside or not line.startswith("|") or line.startswith("|---"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not cells or cells[0] == "Invariant":
+            continue
+        carriers = [(m[0] or m[2], (m[1] or m[3]).strip()) for m in CARRIER.findall(cells[-1])]
+        rows.append((cells[0], carriers))
+    return rows
+
+
+def clause(lines, word):
+    return " ".join(l for l in lines if l.lstrip("- ").startswith(f"**{word}**"))
+
+
+def check(change_dir: Path, label: str) -> int:
+    design_file = change_dir / "design.md"
+    if not design_file.exists():
+        print(f"spec-lean-consistency: {label}: no design.md, nothing to check")
+        return 0
+    caps = design_sections(design_file.read_text())
+    all_theorems = {t: c for c, d in caps.items() for t in d["theorems"]}
+    problems = {"missing": 0, "unknown_theorem": 0, "unknown_kind": 0}
+    named = set()
+    nreq = 0
+
+    def report(kind, msg):
+        problems[kind] += 1
+        print(f"{kind}: {msg}")
+
+    for cap in sorted(caps):
+        spec_file = change_dir / "specs" / cap / "spec.md"
+        if not spec_file.exists():
+            report("missing", f"{cap}: design has a Lean model but specs/{cap}/spec.md is absent")
+            continue
+        for req, scenarios in requirements(spec_file.read_text()):
+            nreq += 1
+            mc = [s for s in scenarios if s[0].startswith("Machine-checked")]
+            df = [s for s in scenarios if s[0].startswith("Differential")]
+            if not mc:
+                report("missing", f"{cap}: {req}: no Machine-checked scenario")
+            if not df:
+                report("missing", f"{cap}: {req}: no Differential scenario")
+            for name, lines in mc:
+                then = clause(lines, "THEN")
+                head = HOLD.split(then, maxsplit=1)[0]
+                thms = [t for t in BACKTICK.findall(head) if IDENT.match(t)]
+                if not thms:
+                    report("missing", f"{cap}: {req}: scenario '{name}' names no theorem before 'holds'")
+                for t in thms:
+                    named.add(t)
+                    if t not in caps[cap]["theorems"]:
+                        where = f" (declared under {all_theorems[t]})" if t in all_theorems else ""
+                        report("unknown_theorem", f"{cap}: {req}: `{t}` has no signature in the Lean model{where}")
+            for name, lines in df:
+                kinds = [k for k in BACKTICK.findall(clause(lines, "WHEN")) if KIND.match(k)]
+                if not kinds:
+                    report("unknown_kind", f"{cap}: {req}: scenario '{name}' names no oracle kind")
+                for k in kinds:
+                    if k not in caps[cap]["kinds"]:
+                        report("unknown_kind", f"{cap}: {req}: kind `{k}` is not listed in the Oracle section")
+
+    rows = invariant_rows(design_file.read_text())
+    if rows:
+        problems["unknown_carrier"] = 0
+    known = {}
+    for inv, carriers in rows:
+        if not carriers:
+            report("unknown_carrier", f"invariant '{inv}': names no carrying requirement")
+        for cap, req in carriers:
+            if cap not in known:
+                known[cap] = requirement_names(change_dir / "specs" / cap / "spec.md") | requirement_names(
+                    ROOT / "openspec" / "specs" / cap / "spec.md"
+                )
+            if req not in known[cap]:
+                report("unknown_carrier", f"invariant '{inv}': `{cap}#{req}` is not a requirement")
+
+    declared = set(all_theorems)
+    unused = sorted(declared - named)
+    print(
+        f"spec-lean-consistency: {label}: {len(caps)} critical-path capabilit"
+        f"{'y' if len(caps) == 1 else 'ies'}, {nreq} requirements, {len(declared)} theorem signatures, {len(rows)} invariants "
+        f"({len(unused)} not named by a scenario: lemmas or helpers); "
+        + " ".join(f"{k}={v}" for k, v in problems.items())
+    )
+    return 1 if any(problems.values()) else 0
+
+
+def main(argv):
+    if len(argv) == 2 and argv[1] == "--all":
+        dirs = [d for d in sorted(CHANGES.iterdir()) if d.is_dir() and d.name != "archive" and not d.name.startswith(".")]
+        return max([check(d, d.name) for d in dirs] or [0])
+    if len(argv) == 3 and argv[1] == "--fixture":
+        return check(FIXTURES / argv[2], f"fixture {argv[2]}")
+    if len(argv) == 2 and not argv[1].startswith("-"):
+        d = CHANGES / argv[1]
+        if not d.is_dir():
+            print(f"spec-lean-consistency: no change {argv[1]}", file=sys.stderr)
+            return 2
+        return check(d, argv[1])
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
