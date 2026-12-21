@@ -135,4 +135,5 @@ opt-level = 2
 [patch.crates-io]
 json-ld-context-processing = { path = "third_party/json-ld-context-processing" }
 linked-data = { path = "third_party/linked-data" }
+pct-str = { path = "third_party/pct-str" }
 xsd-types = { path = "third_party/xsd-types" }

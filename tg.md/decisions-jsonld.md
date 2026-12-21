@@ -98,14 +98,14 @@ Require the W3C error code: 22 failures in a crate we do not control, for no gai
 
 ## Patched json-ld dependencies
 
-Three dependencies of `json-ld` 0.21 are replaced by minimal forks in `third_party/` so that `cargo deny`, the effect-free rule and a silent library hold without exceptions.
+Four dependencies of `json-ld` 0.21 are replaced by minimal forks in `third_party/` so that `cargo deny`, the effect-free rule, a silent library and a panic-free parser hold without exceptions.
 
 - motivated_by:: [[decisions-m0#Supply chain and pins]] {weight: primary}
 - motivated_by:: [[decisions-m0#Repository layout]]
 
 <option id="forks" outcome="chosen">
 
-`[patch.crates-io]` with `third_party/linked-data` (std `HashSet` instead of `im`, which is MPL-2.0+) and `third_party/xsd-types` (`chrono` without `clock`, `now` constructors removed); neither code path is reached by expansion. `third_party/json-ld-context-processing` (added by m0-bindings, 2026-12-20) drops context-processing warnings instead of printing them to stderr with `eprintln!`, so an embedding app's logs never receive document fragments; `crates/cz-jsonld/tests/quiet.rs` checks it in a child process. Each fork's `PATCHES.md` holds its diff and the upstream change that ends it; issue drafts are in `openspec/changes/archive/2026-12-20-m0-pinned-jsonld/upstream/`.
+`[patch.crates-io]` with `third_party/linked-data` (std `HashSet` instead of `im`, which is MPL-2.0+) and `third_party/xsd-types` (`chrono` without `clock`, `now` constructors removed); neither code path is reached by expansion. `third_party/json-ld-context-processing` (added by m0-bindings, 2026-12-20) drops context-processing warnings instead of printing them to stderr with `eprintln!`, so an embedding app's logs never receive document fragments; `crates/cz-jsonld/tests/quiet.rs` checks it in a child process. `third_party/pct-str` (added 2026-12-21 after nightly fuzzing found a panic) compares, orders and hashes percent-encoded strings by their decoded bytes instead of unwrapping their UTF-8 decoding: `iref` builds them unchecked, and an IRI such as `http://a.example/p%88` is valid under RFC 3987 yet does not decode to UTF-8, so one such property key panicked expansion. Distinct invalid escapes stay distinct IRIs; `crates/cz-jsonld/tests/pct_encoding.rs` replays the fuzz input. Each fork's `PATCHES.md` holds its diff and the upstream change that ends it; issue drafts are in `openspec/changes/archive/2026-12-20-m0-pinned-jsonld/upstream/`.
 
 Three advisories under `json-ld` say only "unmaintained" and have no fixed release: RUSTSEC-2024-0370 (`proc-macro-error`, build time only), RUSTSEC-2026-0215 (`smallstr`) and RUSTSEC-2026-0543 (`chrono`). They are ignored in `deny.toml` with reasons until 2027-06-30, when `scripts/pin-check` fails and the `json-ld` pin is reviewed.
 
