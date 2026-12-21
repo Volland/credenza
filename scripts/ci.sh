@@ -73,10 +73,24 @@ bindings_gates() {
   "$venv/bin/python" -m credenza.smoke
 
   step "node binding"
+  local nout
   (cd bindings/node && npm ci --no-audit --no-fund >/dev/null \
-    && npm run -s build:debug -- --features test-panic >/dev/null \
-    && node --test test/ 2>&1 | grep -E "ran=|^ℹ (pass|fail)" \
-    && npm run -s build >/dev/null && node smoke.mjs)
+    && npm run -s build:debug -- --features test-panic >/dev/null)
+  # The spec reporter on every Node: without a terminal, Node 22 defaults to TAP.
+  nout="$(cd bindings/node && node --test --test-reporter=spec test/ 2>&1)" || { echo "$nout"; exit 1; }
+  grep -E "ran=|^ℹ (pass|fail)" <<<"$nout" || true
+  (cd bindings/node && npm run -s build >/dev/null && node smoke.mjs)
+
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    step "swift binding"
+    scripts/build-xcframework --debug
+    plutil -extract AvailableLibraries raw bindings/swift/Credenza.xcframework/Info.plist | grep -qx 3 \
+      || { echo "Credenza.xcframework: expected 3 libraries"; exit 1; }
+    local out
+    out="$(cd bindings/swift && swift test 2>&1)" || { echo "$out" | grep -E "error|failed" | head -20; exit 1; }
+    grep -E "ran=|Executed .* tests" <<<"$out" | tail -2
+    scripts/ios-smoke
+  fi
 
   step "generated sources"
   scripts/regen-check

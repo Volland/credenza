@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Build bindings/swift/Credenza.xcframework (m0-bindings task 3.2): credenza-ffi as a static
+# library for ios-arm64, ios-arm64-simulator and macos-arm64, with the UniFFI header and module map
+# committed under bindings/swift/generated/. Usage: scripts/build-xcframework [--debug]
+# @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "Swift XCFramework"}
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+PROFILE=release
+FLAG=(--release)
+if [[ "${1:-}" == "--debug" ]]; then PROFILE=debug; FLAG=(); fi
+TARGETS=(aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin)
+
+for t in "${TARGETS[@]}"; do
+  cargo build --locked -q -p credenza-ffi --lib --target "$t" ${FLAG[@]+"${FLAG[@]}"}
+done
+
+HEADERS="$ROOT/target/xcframework/headers"
+rm -rf "$HEADERS" bindings/swift/Credenza.xcframework
+mkdir -p "$HEADERS"
+cp bindings/swift/generated/credenza_ffiFFI.h "$HEADERS/"
+cp bindings/swift/generated/credenza_ffiFFI.modulemap "$HEADERS/module.modulemap"
+
+ARGS=()
+for t in "${TARGETS[@]}"; do
+  ARGS+=(-library "target/$t/$PROFILE/libcredenza_ffi.a" -headers "$HEADERS")
+done
+xcodebuild -create-xcframework "${ARGS[@]}" -output bindings/swift/Credenza.xcframework >/dev/null
+echo "build-xcframework: bindings/swift/Credenza.xcframework ($PROFILE)"

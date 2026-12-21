@@ -65,3 +65,11 @@ The UniFFI and Node APIs are reduced to one manifest shape and compared with nam
 
 Types compare by kind: `int` covers every integer width, because Node numbers carry the limits as `u32` where UniFFI uses `u64`. Node exports the error codes as a string enum `CredenzaError` (useful to callers as `e.code === CredenzaError.KeyUnwrapFailed`), so the error variants are compared like any enum. Binding mechanism stays out of the diff: UniFFI's `HostError` and the callback interfaces, which Node types inline. `scripts/secret-surface` scans the same manifests, callbacks included. Both run in `scripts/ci.sh --bindings` and in `.github/workflows/bindings.yml`.
 
+## Swift package over a built XCFramework
+
+The Swift package wraps `Credenza.xcframework` as a binary target: the XCFramework is built by `scripts/build-xcframework`, not committed, and the generated Swift source is the package's only source.
+
+- motivated_by:: [[decisions#Language bindings]]
+
+The simulator slice is arm64 only (Apple-silicon hosts and runners), so a simulator build passes `ARCHS=arm64`. `scripts/ios-smoke` runs the smoke case on the newest available iPhone simulator rather than a named device, because runner images change their device list; with no simulator it fails in CI and skips, loudly, elsewhere. A distributable package would point the binary target at a released, checksummed zip instead of a path.
+

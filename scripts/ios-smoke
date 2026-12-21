@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# iOS simulator smoke test (m0-bindings task 7.1): the smoke case (sign and verify, key wrap round
+# trip, seal and open) through Credenza.xcframework's ios-arm64-simulator slice, by `xcodebuild
+# test` on the first available iPhone simulator. Needs scripts/build-xcframework first.
+# Without an iOS simulator runtime it fails in CI and is skipped, loudly, elsewhere.
+# @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "iOS simulator"}
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+DEVICE="$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone")]
+print(devs[-1]["udid"] if devs else "")')"
+if [[ -z "$DEVICE" ]]; then
+  if [[ -n "${CI:-}" ]]; then echo "ios-smoke: no iOS simulator available"; exit 1; fi
+  echo "ios-smoke: SKIPPED, no iOS simulator runtime (install one: xcodebuild -downloadPlatform iOS)"
+  exit 0
+fi
+
+cd "$ROOT/bindings/swift"
+xcodebuild test -scheme Credenza -destination "id=$DEVICE" -derivedDataPath "$ROOT/target/xcode" \
+  -only-testing:CredenzaTests/ErrorTests/testSmoke ARCHS=arm64 ONLY_ACTIVE_ARCH=YES 2>&1 \
+  | grep -E "error:|Test Case .*(passed|failed)|\*\* TEST" 

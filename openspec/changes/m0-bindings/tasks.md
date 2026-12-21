@@ -50,10 +50,10 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]], design D2.
   - **Proof:** n/a. Evidence: the binding-dependency check and the hand-written-unsafe grep (task 5.3).
   - **Verify:** `cargo build -p credenza-ffi` → success; `cargo metadata --format-version 1 | jq -r '.packages[] | select(.name=="credenza-ffi") | .dependencies[].name' | sort -u` → exactly `credenza`, `serde_json`, `uniffi`.
-- [ ] 3.2 Build the Swift XCFramework (`ios-arm64`, `ios-arm64-simulator`, `macos-arm64`) and package it with SwiftPM in `bindings/swift`.
+- [x] 3.2 Build the Swift XCFramework (`ios-arm64`, `ios-arm64-simulator`, `macos-arm64`) and package it with SwiftPM in `bindings/swift`.
   - **Spec:** [[openspec:language-bindings#Every target platform builds and passes a smoke test]], the iOS targets `aarch64-apple-ios` and `aarch64-apple-ios-sim`.
   - **Proof:** n/a. Evidence: the XCFramework artifact and the smoke test in task 7.1.
-  - **Verify:** `scripts/build-xcframework && xcodebuild -checkFirstLaunchStatus && plutil -extract AvailableLibraries raw bindings/swift/Credenza.xcframework/Info.plist` → 3 libraries.
+  - **Verify:** `scripts/build-xcframework && xcodebuild -checkFirstLaunchStatus && plutil -extract AvailableLibraries raw bindings/swift/Credenza.xcframework/Info.plist` → 3 libraries. As built: `scripts/build-xcframework [--debug]` packages the three static slices with the generated header and module map; `bindings/swift/Package.swift` wraps it as a binary target under the `Credenza` library (Swift 5.9 tools, iOS 15, macOS 12). The XCFramework is a build product, not committed. The simulator slice is arm64 only, so simulator builds pass `ARCHS=arm64`.
 - [ ] 3.3 Build the Kotlin AAR with cargo-ndk (`arm64-v8a`, `armeabi-v7a`, `x86_64`) in `bindings/kotlin`, plus a JVM host library for unit tests.
   - **Spec:** the Android targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`.
   - **Proof:** n/a. Evidence: the AAR, and task 7.2.
@@ -115,25 +115,25 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** the Node part of "Corpus through every binding".
   - **Proof:** refinement evidence: zero mismatches.
   - **Verify:** `cd bindings/node && node --test test/conformance.test.mjs` → `ran=<N> mismatches=0`.
-- [ ] 6.4 Swift conformance runner (XCTest on macOS host).
+- [x] 6.4 Swift conformance runner (XCTest on macOS host).
   - **Spec:** the Swift part of "Corpus through every binding".
   - **Proof:** refinement evidence: zero mismatches.
-  - **Verify:** `cd bindings/swift && swift test --filter ConformanceTests` → `ran=<N> mismatches=0`.
+  - **Verify:** `cd bindings/swift && swift test --filter ConformanceTests` → `ran=<N> mismatches=0`. As built: `bindings/swift/Tests/CredenzaTests/ConformanceTests.swift`, `ran=570 mismatches=0`. Foundation also declares `Host`, so Swift code names the routing enum `Credenza.Host`.
 - [ ] 6.5 Kotlin conformance runner (JUnit on the JVM host).
   - **Spec:** the Kotlin part of "Corpus through every binding".
   - **Proof:** refinement evidence: zero mismatches.
   - **Verify:** `cd bindings/kotlin && ./gradlew test --tests '*ConformanceTest'` → `ran=<N> mismatches=0`.
-- [ ] 6.6 Error-mapping tests in Swift and Python (malformed signature, unwrap with the wrong key-encryption key).
+- [x] 6.6 Error-mapping tests in Swift and Python (malformed signature, unwrap with the wrong key-encryption key).
   - **Spec:** [[openspec:language-bindings#Errors are typed and panics do not cross#Malformed signature in Swift]] and [[openspec:language-bindings#Secret key bytes never cross the boundary#Wrapped key round trip]] from host code.
   - **Proof:** n/a. Evidence: `ErrorTests.swift`, `test_errors.py` and `test_keywrap.py`.
-  - **Verify:** `swift test --filter ErrorTests` → pass, asserting `CredenzaError.malformedSignature` and code `MalformedSignature`; `pytest tests/test_errors.py tests/test_keywrap.py -q` → pass.
+  - **Verify:** `swift test --filter ErrorTests` → pass, asserting `CredenzaError.malformedSignature` and code `MalformedSignature`; `pytest tests/test_errors.py tests/test_keywrap.py -q` → pass. As built: UniFFI keeps the Rust variant names for a flat error with fields, so the Swift case is `CredenzaError.MalformedSignature(code:message:)`, not `.malformedSignature`; `ErrorTests.swift` asserts that case and code `MalformedSignature`, and a wrong key-encryption key gives `KeyUnwrapFailed`.
 
 ## 7. Platform smoke tests (CI)
 
 - [ ] 7.1 Run the smoke case in the iOS simulator through `xcodebuild test`.
   - **Spec:** [[openspec:language-bindings#Every target platform builds and passes a smoke test]], iOS. One corpus case through the XCFramework in the simulator.
   - **Proof:** n/a. Evidence: the CI log.
-  - **Verify:** `xcodebuild test -scheme CredenzaSmoke -destination 'platform=iOS Simulator,name=iPhone 15'` → `** TEST SUCCEEDED **`.
+  - **Verify:** `xcodebuild test -scheme CredenzaSmoke -destination 'platform=iOS Simulator,name=iPhone 15'` → `** TEST SUCCEEDED **`. As built (pending a green macOS bindings run): `scripts/ios-smoke` runs `xcodebuild test -scheme Credenza -only-testing:CredenzaTests/ErrorTests/testSmoke` on the newest available iPhone simulator; it fails in CI without one and skips, loudly, on a machine with no iOS runtime. Locally `xcodebuild build-for-testing -destination 'generic/platform=iOS Simulator'` → `** TEST BUILD SUCCEEDED **`.
 - [ ] 7.2 Run the smoke case nightly in an Android `x86_64` emulator through `connectedAndroidTest`.
   - **Spec:** the scenario "Android emulator smoke test".
   - **Proof:** n/a. Evidence: the nightly CI log.

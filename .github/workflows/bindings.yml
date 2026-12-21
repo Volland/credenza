@@ -1,7 +1,8 @@
 # Language-binding gates (m0-bindings task 7.5): `scripts/ci.sh --bindings-only` on macOS arm64 and
 # Linux x86_64 per commit: API-manifest parity, secret surface, Python and Node conformance and
-# smoke, reproducible generated sources. Swift (XCFramework, iOS simulator), Kotlin (AAR, Android
-# emulator, nightly) and Linux aarch64 join when their tasks land (m0-bindings 3.2, 3.3, 7.1–7.3).
+# smoke, reproducible generated sources; on macOS also the Swift XCFramework, XCTest conformance and
+# the iOS simulator smoke. Kotlin (AAR, Android emulator, nightly) and Linux aarch64 join when
+# their tasks land (m0-bindings 3.3, 7.2, 7.3).
 # @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "per-commit host jobs"}
 name: bindings
 
@@ -38,6 +39,10 @@ jobs:
 
       - name: Rust toolchain (from rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Apple targets (XCFramework, iOS simulator smoke)
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 
       - name: Cache cargo
         uses: actions/cache@v4
