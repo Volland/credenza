@@ -165,6 +165,7 @@ No M0 oracle kind is fed: storage holds no authorization logic.
   - keeping content keys outside the backup, wrapped by the owner keystore.
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). `until-ack` expiry depends on acks from the mailbox capability. Storage provides the sweep, and mailbox decides when an item counts as acked.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Unfetched owner-custody blobs on the relay** (adr:0007 deletes the blob "on ack or TTL"). The relay's receipt of an opaque entry has no TTL or protocol hint, since it cannot read the inner message, so only the owner's ack frees the blob. Should the outer envelope carry a retention hint, or the relay apply an operator default for unfetched mail (the mailbox model already has a ttl tick)?
 
 ### record-ingest
 
@@ -442,6 +443,8 @@ Feeds M0 oracle kinds `decide` and `route`. The compiler is checked differential
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
 - **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
 - **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph. Coordinate with the `relationships` capability.
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **One enforcement path** (adr:0005 lowers protocol rules to "tiramemsu commit-time constraints"). The specs enforce them in the ingest pipeline (`decide`, `route`, the shapes step), and owner-sync merges do not re-check them. Either install compiled rules as commit-time constraints as well, or amend adr:0005 to name the ingest pipeline and add a sync requirement that merged statements are re-checked.
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **Custody pinned per protocol URI** (adr:0003 risk). "New versions apply to new messages only" lets a superseding version change a type from `owner` to `node` custody with no check. Should such a change need an explicit owner override, or a policy that pins custody per protocol URI and type path?
 
 ### grant-lifecycle
 
@@ -595,6 +598,7 @@ A separate `credenza:relay-grants`. Two places to search for authority, with no 
 - **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
 - **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **Relay grants presented inline** (adr:0019). "Grants are stored under credenza:grants" admits writes only from the owner and delegating grantees, and "First contact presents the chain inline" has the message author sign the VP. A relay grant's sender is not its author: who signs its VP, and is its ingest exempt from the grants write rule?
 
 ### policy-records
 
@@ -735,6 +739,7 @@ In-memory token buckets. Lost on restart and not reproducible in the oracle.
 
 - **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **Relationship and delegation settings** (adr:0006 "maximum depth set by policy", adr:0009 acceptance "by policy"). relationships reads `Mode`, `nodeMayAccept` and `cooldown` from the compiled policy and grant-lifecycle reads `maxDepth`, but no policy-records requirement defines these fields or their defaults under the empty policy. `cooldown` defaults to 86 400 000 ms (relationships); `nodeMayAccept = false` is the safe default; the default `Mode` and `maxDepth` are not chosen.
 
 ### identity-resolution
 
@@ -873,6 +878,8 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 - **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2. Confirm when carving m1-protocols-grants-policy.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
+- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Composite root keys** (adr:0016: owner `did:webvh` update and pre-rotation keys are composite). did:webvh 1.0 admits only `eddsa-jcs-2022`, so this needs the Credenza log extension of adr:0023 (proposed). Accept adr:0023 and add the requirement (composite `updateKeys` and `nextKeyHashes`, composite entry proofs) before carving.
 
 ### tsp-messaging
 
@@ -972,7 +979,7 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
 - `cz-model::wire`:
   - `Payload` and `MessageBody` with `#[serde(deny_unknown_fields)]`, decoded strictly and re-encoded with JCS for comparison.
   - `message_hash`.
-- `RefusalRule` constants: `envelope-too-large`, `envelope-malformed`, `seal-suite`, `route-mismatch`, `payload-malformed`, `payload-too-large`, `data-cid-mismatch`, `data-incomplete`, `custody-mismatch`, `author-unresolvable`.
+- `RefusalRule` constants: `envelope-too-large`, `envelope-malformed`, `seal-suite`, `signature-suite`, `route-mismatch`, `payload-malformed`, `payload-too-large`, `data-cid-mismatch`, `data-incomplete`, `custody-mismatch`, `author-unresolvable`.
 
 #### Evidence
 
@@ -1598,6 +1605,8 @@ Generators: proptest with three senders, two agents with generated grants (with 
 
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Pull filter** (adr:0012: `pull(after, filter, limit)`). `pull` and `Op.pull` take no filter, so a consumer narrows entries only through its grant. Add a filter (protocol, path, sender) applied after `mayPull`, extending `pull_no_gap` to filtered pulls, or record that grant scope is the only filter.
+- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Leases on revocation.** agent-access ("Revoking the agent's grant cuts it off") requires the agent's leases to be released, but "Leases are exclusive and expire at node time" releases them only at expiry. Add release on revocation, with its theorem, or relax agent-access to expiry.
 
 ### record-queries
 
@@ -2173,6 +2182,7 @@ A time-boxed admin session. A prompt-injected agent could do anything during the
 
 - **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)? It also needs its own local TSP relationship bootstrap.
 - **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Whether `named_query` should be listed only when the agent's grant covers at least one named query.
+- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). **Agent VID method.** adr:0014 allows "`did:peer` or a `did:webvh` sub-identity" for agents; adr:0011 and "DID methods follow the role" allow agents only `did:peer:2`, and "The MCP server is an agent VID" follows adr:0014. Pick one and amend the other ADR.
 
 ## Carving map
 
@@ -2206,6 +2216,7 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-storage-ingest | record-ingest | Admission is recorded with the record |
 | m1-storage-ingest | record-ingest | Every refusal writes a receipt |
 | m1-storage-ingest | record-ingest | Ingest is atomic |
+| m1-storage-ingest | record-ingest | Data matches its declared type |
 | m1-protocols-grants-policy | protocol-definitions | Protocol identity is URI plus hash |
 | m1-protocols-grants-policy | protocol-definitions | Protocols are owner-signed records |
 | m1-protocols-grants-policy | protocol-definitions | Protocol documents are validated at install |
@@ -2373,7 +2384,7 @@ Glossary additions (task 4.2), each `defines::` its ADR:
 - **Spec drift before carving.** Requirements written now may be wrong by M3. → Carving moves them unchanged *or* changes them in the carving change's delta with a reason; `scripts/carve-check` makes a silent rename impossible.
 - **Lean scope grows** from one model to five. → Each model is a separate verified module over the shared `Credenza.Authz` vocabulary; `owner-sync` waits on P14 rather than modelling tiramemsu here.
 - **External drafts** (TSP, did:webvh, ML-DSA cryptosuite, MCP) move. → Prerequisites P10–P14 pin versions before the carving change that needs them; a draft change is a new carving-change delta, not an edit here.
-- **Size.** 175 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
+- **Size.** 176 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
 
 ## Migration Plan
 
@@ -2388,23 +2399,29 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 - record-ingest: In M1 (no TSP), how does the author's DID document reach the store before the first message?
 - record-ingest: The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses.
 
-**m1-protocols-grants-policy** (4)
+**m1-protocols-grants-policy** (8)
 - grant-lifecycle: Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
 - grant-lifecycle: Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
 - policy-records: The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
 - identity-resolution: M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2.
+- protocol-definitions: **One enforcement path** (adr:0005 lowers protocol rules to "tiramemsu commit-time constraints"). The specs enforce them in the ingest pipeline (`decide`, `route`, the shapes step), and owner-sync merges do not re-check them. Either install compiled rules as commit-time constraints as well, or amend adr:0005 to name the ingest pipeline and add a sync requirement that merged statements are re-checked.
+- protocol-definitions: **Custody pinned per protocol URI** (adr:0003 risk). "New versions apply to new messages only" lets a superseding version change a type from `owner` to `node` custody with no check. Should such a change need an explicit owner override, or a policy that pins custody per protocol URI and type path?
+- grant-lifecycle: **Relay grants presented inline** (adr:0019). "Grants are stored under credenza:grants" admits writes only from the owner and delegating grantees, and "First contact presents the chain inline" has the message author sign the VP. A relay grant's sender is not its author: who signs its VP, and is its ingest exempt from the grants write rule?
+- policy-records: **Relationship and delegation settings** (adr:0006 "maximum depth set by policy", adr:0009 acceptance "by policy"). relationships reads `Mode`, `nodeMayAccept` and `cooldown` from the compiled policy and grant-lifecycle reads `maxDepth`, but no policy-records requirement defines these fields or their defaults under the empty policy. `cooldown` defaults to 86 400 000 ms (relationships); `nodeMayAccept = false` is the safe default; the default `Mode` and `maxDepth` are not chosen.
 
 **m1-records-api** (3)
 - record-queries: **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups.
 - record-queries: **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
 - record-queries: **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
 
-**m2-tsp-identity** (5)
+**m2-tsp-identity** (7)
 - identity-resolution: did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
 - identity-resolution: Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 - tsp-messaging: How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`).
 - tsp-messaging: The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`.
 - tsp-messaging: Whether the 10-minute chunk assembly window should be a per-protocol setting.
+- identity-resolution: **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
+- identity-resolution: **Composite root keys** (adr:0016: owner `did:webvh` update and pre-rotation keys are composite). did:webvh 1.0 admits only `eddsa-jcs-2022`, so this needs the Credenza log extension of adr:0023 (proposed). Accept adr:0023 and add the requirement (composite `updateKeys` and `nextKeyHashes`, composite entry proofs) before carving.
 
 **m2-relay-relationships** (5)
 - protocol-definitions: Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph.
@@ -2413,12 +2430,15 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 - relationships: Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later.
 - relationships: Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
 
-**m2-mailbox** (5)
+**m2-mailbox** (8)
 - owner-storage: `until-ack` expiry depends on acks from the mailbox capability.
 - protocol-definitions: Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents.
 - grant-lifecycle: The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
 - mailbox: Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
 - mailbox: Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
+- owner-storage: **Unfetched owner-custody blobs on the relay** (adr:0007 deletes the blob "on ack or TTL"). The relay's receipt of an opaque entry has no TTL or protocol hint, since it cannot read the inner message, so only the owner's ack frees the blob. Should the outer envelope carry a retention hint, or the relay apply an operator default for unfetched mail (the mailbox model already has a ttl tick)?
+- mailbox: **Pull filter** (adr:0012: `pull(after, filter, limit)`). `pull` and `Op.pull` take no filter, so a consumer narrows entries only through its grant. Add a filter (protocol, path, sender) applied after `mayPull`, extending `pull_no_gap` to filtered pulls, or record that grant scope is the only filter.
+- mailbox: **Leases on revocation.** agent-access ("Revoking the agent's grant cuts it off") requires the agent's leases to be released, but "Leases are exclusive and expire at node time" releases them only at expiry. Add release on revocation, with its theorem, or relax agent-access to expiry.
 
 **m3-sync** (5)
 - owner-storage: Whether erasure of `custody: owner` content must also propagate to the relay's receipts.
@@ -2430,6 +2450,7 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 **m3-named-queries** (1)
 - protocol-definitions: The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language.
 
-**m3-mcp** (2)
+**m3-mcp** (3)
 - agent-access: Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)?
 - agent-access: Whether `named_query` should be listed only when the agent's grant covers at least one named query.
+- agent-access: **Agent VID method.** adr:0014 allows "`did:peer` or a `did:webvh` sub-identity" for agents; adr:0011 and "DID methods follow the role" allow agents only `did:peer:2`, and "The MCP server is an agent VID" follows adr:0014. Pick one and amend the other ADR.

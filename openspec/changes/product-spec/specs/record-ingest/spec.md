@@ -12,7 +12,7 @@ Every record SHALL enter an owner store through the ingest pipeline, in this ord
 - **THEN** it is refused with rule `author-signature`, the earlier step, as `[[openspec:authorization-model#Refusals name stage and rule]]` requires
 
 ### Requirement: Messages are strict and bounded
-The inner message SHALL be a JSON object with exactly the fields `op`, `protocol` (`uri`, `hash`), `path`, `parent`, `recipient`, `grant`, `dataCid`, `dataFormat` and `dateCreated` (absent optional fields omitted, not null), at most 16 KiB, with `path` of at most 8 segments. Unknown fields, duplicate keys or a violation SHALL be refused at stage `admission` with rule `malformed-message`. Milestone: M1.
+The inner message SHALL be a JSON object with exactly the fields `op`, `author`, `recipient`, `protocol` (`uri`, `hash`), `path`, `parent`, `grant`, `dataCid`, `dataFormat` and `dateCreated` (absent optional fields omitted, not null), at most 16 KiB, with `path` of at most 8 segments. Unknown fields, duplicate keys or a violation SHALL be refused at stage `admission` with rule `malformed-message`. Milestone: M1.
 
 #### Scenario: Unknown field
 - **WHEN** a message carries an extra field `"priority": 1`
@@ -38,7 +38,7 @@ The data bytes SHALL hash to the message's `dataCid` (CIDv1, sha2-256), and thei
 - **THEN** the size check passes
 
 ### Requirement: Author signature is verified once
-The core SHALL verify the detached composite signature over `JCS(message)` against the author's verification method valid at the message's node time, as resolved from the owner store's DID document records, and SHALL set `Message.authorSigOk` from the result per `[[openspec:hybrid-signatures#Both halves must verify]]`. The result SHALL be stored as a layer and SHALL never be re-verified on read. Milestone: M1.
+The core SHALL verify the detached composite signature by the message's `author` over `"credenza/message/v1\0" ‖ JCS(message)` against the author's verification method valid at the message's node time, as resolved from the owner store's DID document records, and SHALL set `Message.authorSigOk` from the result per `[[openspec:hybrid-signatures#Both halves must verify]]`. The result SHALL be stored as a layer and SHALL never be re-verified on read. Milestone: M1.
 
 #### Scenario: Valid composite signature
 - **WHEN** a message is signed by the author's current composite key
@@ -53,11 +53,15 @@ The core SHALL verify the detached composite signature over `JCS(message)` again
 - **THEN** it is refused with rule `author-signature`
 
 ### Requirement: Record nodes are immutable
-An admitted message SHALL become a record node identified by the CID of its signed message, with statements for media type, protocol URI and hash, path, author, recipient, parent, grant, data CID, data size and `receivedAt` (node time). These statements SHALL never be changed; later changes to the data SHALL be new records that supersede it. Milestone: M1.
+An admitted message SHALL become a record node identified by the CID of its signed message, with statements for media type, protocol URI and hash, path, author, recipient, parent, grant, data CID, data size and `receivedAt` (node time). The signed message bytes and author signature SHALL be kept, so the author stays verifiable after sync (adr:0013). These statements SHALL never be changed; later changes to the data SHALL be new records that supersede it. Milestone: M1.
 
 #### Scenario: Record node content
 - **WHEN** a message is admitted at node time 1700
 - **THEN** its record node has `receivedAt 1700` and the protocol hash the message named
+
+#### Scenario: Synced record re-verifies its author
+- **WHEN** a record is exported to another store and that store checks its author signature
+- **THEN** the stored message bytes and author signature alone verify against the author key valid at the record's `receivedAt`
 
 #### Scenario: Update creates a new record
 - **WHEN** the author updates the record's data
@@ -99,6 +103,17 @@ A credential with a failed proof SHALL be refused with rule `credential-proof-fa
 #### Scenario: Unverified allowed by protocol
 - **WHEN** a type sets `allowUnverified: true` and a credential has only an unsupported proof
 - **THEN** it is stored and projected with `verification: unverified`
+
+### Requirement: Data matches its declared type
+A message's `dataFormat` SHALL be one of the media types its protocol type declares in `dataFormats`, and JSON-LD data SHALL use only the contexts its type declares in `contexts` (adr:0004, adr:0005). A mismatched `dataFormat` SHALL be refused at stage `admission` with rule `data-format-mismatch` before any proof is verified or anything is projected; a context that is pinned but not declared by the type SHALL be refused with rule `projection-failed` and error `UnknownContext`. Milestone: M1.
+
+#### Scenario: Credential labelled as an image
+- **WHEN** a type declares `dataFormats: ["application/vc"]` and a message under it says `dataFormat: image/png`
+- **THEN** it is refused with rule `data-format-mismatch` and no proof is verified
+
+#### Scenario: Pinned context outside the type
+- **WHEN** the data uses a context that is in the pin manifest but not in its type's `contexts`
+- **THEN** it is refused with rule `projection-failed` and error `UnknownContext`
 
 ### Requirement: Projection into the record's named graph
 JSON-LD data (`application/ld+json`, `application/vc`, `application/vp`) SHALL be expanded with the pinned contexts, under `[[openspec:pinned-jsonld#Inputs are bounded]]`, and its quads written into the named graph `urn:cz:record:<cid>`. Other media types SHALL be stored as blobs only. Expansion failure SHALL be refused with rule `projection-failed` and the error variant. Milestone: M1.

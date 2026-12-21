@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: DID methods follow the role
-Credenza SHALL accept `did:webvh` for owner VIDs, `did:web` or `did:webvh` for node VIDs, and `did:peer:2` for agent and pairwise VIDs; a VID of any other method, or of an allowed method in the wrong role, SHALL fail with `UnsupportedDidMethod { method, role }`. Milestone: M2.
+Credenza SHALL accept `did:webvh` for owner VIDs, `did:web` or `did:webvh` on the relay's configured domain for node VIDs, and `did:peer:2` for agent and pairwise VIDs; a VID of any other method, or of an allowed method in the wrong role, SHALL fail with `UnsupportedDidMethod { method, role }`, and a node VID on another domain with `NodeVidOffDomain { domain }`. Milestone: M2.
 
 #### Scenario: Owner on did:key
 - **WHEN** onboarding is attempted with owner VID `did:key:z6Mk…`
@@ -11,8 +11,12 @@ Credenza SHALL accept `did:webvh` for owner VIDs, `did:web` or `did:webvh` for n
 - **WHEN** an agent VID `did:peer:2.Vz….Ez…` is used as a TSP sender
 - **THEN** it resolves locally without any network request
 
+#### Scenario: Node VID on another domain
+- **WHEN** a relay configured for `relay.example` is given the node VID `did:web:other.example`
+- **THEN** it fails with `NodeVidOffDomain { domain: "other.example" }`
+
 ### Requirement: Resolution is the only HTTPS exchange
-DID resolution SHALL be the only exchange outside TSP: the resolver SHALL issue only HTTPS GET requests for `did.jsonl` (did:webvh) or `did.json` (did:web) and their witness files, with TLS certificate validation, no cookies or credentials, and no owner data in the URL, headers or body. No other component SHALL open a network connection except the TSP transport. Milestone: M2.
+DID resolution SHALL be the only exchange outside TSP: the resolver SHALL issue only HTTPS GET requests for `did.jsonl` (did:webvh) or `did.json` (did:web) and their witness files, with TLS certificate validation, no cookies or credentials, and no owner data in the URL, headers or body. Only the TSP transport and the push sender (opaque wake tokens, adr:0020) SHALL open other network connections. Milestone: M2.
 
 #### Scenario: Request shape
 - **WHEN** the resolver fetches `did:webvh:{scid}:example.com:alice`
@@ -93,7 +97,7 @@ A third-party credential's issuer proof SHALL be verified against the issuer's k
 - **THEN** verification fails with `ProofCreatedInFuture`
 
 ### Requirement: Verification methods are hybrid
-Credenza-created DID documents SHALL list a composite Ed25519+ML-DSA-65 multikey under `authentication` and `assertionMethod` and an X-Wing multikey under `keyAgreement`. A counterparty whose document lacks a composite authentication key or an X-Wing key agreement key SHALL be unable to form a TSP relationship (`NoHybridKeys`), but its classical credential proofs SHALL still verify as `classical`. Milestone: M2.
+Credenza-created DID documents SHALL list a composite Ed25519+ML-DSA-65 multikey under `authentication` and `assertionMethod` and an X-Wing multikey under `keyAgreement`. A counterparty lacking either key SHALL be unable to form a TSP relationship (`NoHybridKeys`), but its classical credential proofs SHALL still verify as `classical`. Suites and codes pinned earlier SHALL stay verifiable; new keys SHALL use the current pins (adr:0016). Milestone: M2.
 
 #### Scenario: New owner document
 - **WHEN** an owner DID is created
@@ -102,6 +106,10 @@ Credenza-created DID documents SHALL list a composite Ed25519+ML-DSA-65 multikey
 #### Scenario: Classical-only peer
 - **WHEN** a party whose document has only an Ed25519 key requests a relationship
 - **THEN** the request fails with `NoHybridKeys`
+
+#### Scenario: Retired draft suite
+- **WHEN** a credential proved under an ML-DSA suite id pinned by an earlier release, and since replaced, is ingested
+- **THEN** its proof verifies as before, and a key created now uses only the current suite id
 
 ### Requirement: Routes are published in the owner document
 The owner's DID document SHALL publish a TSP service entry whose route lists the relay's node VID as the intermediary for nested and routed messages; senders SHALL route to the owner through it, and the relay SHALL accept routed traffic for an owner only while the owner's current document names its node VID. Milestone: M2.

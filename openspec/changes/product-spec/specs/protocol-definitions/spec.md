@@ -27,7 +27,7 @@ A protocol document SHALL be installed as a record of the built-in protocol `cre
 - **THEN** it is refused with rule `install-not-owner`
 
 ### Requirement: Protocol documents are validated at install
-At install the core SHALL reject, with error `InvalidProtocol { pointer, reason }`, a document that has unknown keywords, more than 256 types, a type path deeper than 8 segments, a `$actions` rule whose `of` is not an ancestor path of its type, an `@context` that is not pinned, or a size over 256 KiB. A rejected document SHALL not be installed. Milestone: M1.
+At install the core SHALL reject, with error `InvalidProtocol { pointer, reason }`, a document that has unknown keywords, more than 256 types, a type path deeper than 8 segments, a `$actions` rule whose `of` is not an ancestor path of its type, a type without `dataFormats` (its allowed media types), a type `contexts` entry (URL → content hash) or any other `@context` that is not pinned, or a size over 256 KiB. A rejected document SHALL not be installed. Milestone: M1.
 
 #### Scenario: Action rule names a non-ancestor
 - **WHEN** type `thread/reply` has the rule `{who: author, of: "profile", can: [create]}`
@@ -36,6 +36,10 @@ At install the core SHALL reject, with error `InvalidProtocol { pointer, reason 
 #### Scenario: Unknown keyword
 - **WHEN** a type carries the keyword `$admin`
 - **THEN** install fails with `InvalidProtocol` naming `$admin`
+
+#### Scenario: Type without data formats
+- **WHEN** type `post` declares no `dataFormats`
+- **THEN** install fails with `InvalidProtocol` whose pointer is `post`
 
 ### Requirement: Structure and actions follow DWN semantics
 A protocol's `structure` SHALL be a tree of types, each with `$actions` rules of the form `{who: anyone | author | recipient, of?: path, role?: path, can: [actions]}` over the actions `create`, `read`, `update`, `delete`, `query`, `subscribe` and `process`. The rules SHALL mean exactly the M0 `Who` and `ActionRule` semantics of `[[openspec:authorization-model#Protocol action rules match]]`. Milestone: M1.
@@ -93,7 +97,7 @@ A type MAY declare `inbox: open`, which compiles to an action rule `{who: anyone
 - **THEN** it is admitted with a `protocolAction` witness
 
 ### Requirement: Request and response pairs
-A type MAY declare `response: {path, ttl}`, naming a child type as its reply and a reply deadline (ISO 8601, `PT1S` to `P30D`). A reply SHALL be a child record of the request. When the deadline passes in node time with no admitted reply, the core SHALL write a `timedOut` statement on the request; a later reply SHALL still be admitted and flagged `late`. Milestone: M1.
+A type MAY declare `response: {path, ttl}`, naming a child type as its reply and a reply deadline (ISO 8601, `PT1S` to `P30D`). A reply SHALL be a child record of the request. When the deadline passes in node time with no admitted reply, the core SHALL write a `timedOut` statement on the request; a later reply SHALL be refused with `(admission, "reply-after-timeout")` (mailbox: "Late and unmatched replies are refused"). Milestone: M1.
 
 #### Scenario: Reply in time
 - **WHEN** a request with `ttl: PT1H` gets a reply 10 minutes later in node time
@@ -105,7 +109,7 @@ A type MAY declare `response: {path, ttl}`, naming a child type as its reply and
 
 #### Scenario: Late reply
 - **WHEN** a reply arrives after `timedOut`
-- **THEN** it is admitted and flagged `late`
+- **THEN** it is refused with `(admission, "reply-after-timeout")` and a refusal receipt is written
 
 ### Requirement: Shapes use a closed SHACL subset
 A type MAY declare shapes using only `sh:targetClass`, `sh:property`, `sh:path` (a single IRI), `sh:minCount`, `sh:maxCount`, `sh:datatype`, `sh:class`, `sh:nodeKind`, `sh:in`, `sh:minLength` and `sh:maxLength`. Install SHALL fail with `UnsupportedShape` on any other feature. At ingest, a projected graph that violates a shape SHALL be refused with rule `shape-violation` and the shape's id. Milestone: M1.
@@ -134,7 +138,7 @@ A protocol MAY declare named predicates, used by policy and grant conditions thr
 - **THEN** install fails with `InvalidProtocol`
 
 ### Requirement: Named queries are declared with budgets
-A protocol MAY declare named queries, each with an id, typed parameters, a query template over its own types' graphs and budgets (`maxRows` up to 10,000, `maxMillis` up to 5,000, `maxSteps`). Install SHALL fail with `InvalidProtocol` when a budget is missing or too large, or when the template reads outside the protocol's types. Milestone: M3.
+A protocol MAY declare named queries, each with an id, typed parameters, a query template over its own types' graphs and budgets (`maxRows` up to 10,000, `maxSteps` and `maxBindings`), all counted by the evaluator; no budget is measured in wall-clock time (record-queries: "Query budgets are deterministic"). Install SHALL fail with `InvalidProtocol` when a budget is missing or too large, or when the template reads outside the protocol's types. Milestone: M3.
 
 #### Scenario: Budget missing
 - **WHEN** a named query declares no `maxRows`

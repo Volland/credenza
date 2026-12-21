@@ -25,7 +25,7 @@ Credenza SHALL use a non-TSP transport for exactly two purposes: resolving DID d
 
 #### Scenario: Plain HTTP resolution is refused
 - **WHEN** a `did:web` document would have to be fetched over `http://`
-- **THEN** resolution fails with `ResolutionInsecure` and the message that needed the key is refused with `(admission, "author-unresolvable")`
+- **THEN** resolution fails with `ResolutionFailed { reason: "insecure-transport" }` and the message that needed the key is refused with `(admission, "author-unresolvable")`
 
 ### Requirement: Push wake tokens carry no content
 A push notification sent to wake an owner's device SHALL carry only an opaque, random, single-use wake token of 16 bytes and the push provider's mandatory fields. It SHALL NOT carry a sender VID, protocol, path, CID, size, count or any bytes derived from a message. The woken device SHALL fetch its mail over TSP. Milestone: M2.
@@ -39,7 +39,7 @@ A push notification sent to wake an owner's device SHALL carry only an opaque, r
 - **THEN** the two pushes carry different wake tokens, and a wake token presented twice in a TSP pull is ignored the second time
 
 ### Requirement: Payload is a canonical Credenza message
-The payload of a Credenza TSP message SHALL be the UTF-8 JCS form of `{"type":"credenza/message/v1","message":M,"authorSig":S}` with optional `"data"` (base64url), where `M` has exactly `op`, `author`, `recipient`, `protocol{uri,hash}`, `path`, `parent`, `grant`, `dataCid`, `dataFormat`, `dateCreated`. A non-canonical payload, or one with unknown or missing fields, SHALL be refused with `(admission, "payload-malformed")`. Milestone: M2.
+The payload of a Credenza TSP message SHALL be the UTF-8 JCS form of `{"type":"credenza/message/v1","message":M,"authorSig":S}` with optional `"data"` (base64url), where `M` is the inner message of record-ingest ("Messages are strict and bounded"). A non-canonical payload, or a wrapper with unknown or missing keys, SHALL be refused with `(admission, "payload-malformed")`; the fields of `M` SHALL be judged by record-ingest's rule `malformed-message`. Milestone: M2.
 
 #### Scenario: Canonical payload round-trips
 - **WHEN** a payload is decoded and re-encoded with JCS
@@ -50,8 +50,12 @@ The payload of a Credenza TSP message SHALL be the UTF-8 JCS form of `{"type":"c
 - **THEN** it is refused with `(admission, "payload-malformed")` and a refusal receipt records the sender VID, payload size and node time
 
 #### Scenario: Unknown field is refused
+- **WHEN** the wrapper contains an extra key `"priority": 1` beside `message`
+- **THEN** it is refused with `(admission, "payload-malformed")`; unknown keys are never ignored
+
+#### Scenario: Unknown message field is refused
 - **WHEN** `message` contains an extra field `"priority": 1`
-- **THEN** it is refused with `(admission, "payload-malformed")`; unknown fields are never ignored
+- **THEN** it is refused with `(admission, "malformed-message")`, the same rule as a message submitted without TSP
 
 #### Scenario: Client date is informational
 - **WHEN** a message carries `dateCreated` of 2030-01-01 and arrives at node time `t`
@@ -103,7 +107,7 @@ Data larger than the inline limit (default 1 MiB, set per relay up to 4 MiB) SHA
 - **THEN** it is held in a separate assembly keyed by sender and CID, and does not complete the first sender's upload
 
 ### Requirement: Sealing follows custody
-A sender SHALL seal a message to the node VID when the protocol type's custody is `node`, and to the owner VID when it is `owner`, using the X-Wing seal of hybrid-signatures as the TSP sealing suite. A message sealed under any other suite SHALL be refused with `(envelope, "seal-suite")`. Milestone: M2.
+A sender SHALL seal a message to the node VID when the protocol type's custody is `node`, and to the owner VID when it is `owner`, using the X-Wing seal of hybrid-signatures as the TSP sealing suite, and SHALL sign the TSP envelope with ML-DSA-65 through `tsp_sdk`'s post-quantum suite (adr:0022). A message sealed under any other suite SHALL be refused with `(envelope, "seal-suite")`, and one whose envelope is signed under any other suite with `(envelope, "signature-suite")`. Milestone: M2.
 
 #### Scenario: Node-custody message
 - **WHEN** an agent writes to a protocol path with `custody: node`
@@ -116,6 +120,10 @@ A sender SHALL seal a message to the node VID when the protocol type's custody i
 #### Scenario: Classical-only seal refused
 - **WHEN** a message arrives sealed with a TSP suite using X25519 alone
 - **THEN** it is refused with `(envelope, "seal-suite")` before any decryption is attempted
+
+#### Scenario: Classical envelope signature refused
+- **WHEN** a correctly sealed message arrives whose TSP envelope is signed with Ed25519 alone
+- **THEN** it is refused with `(envelope, "signature-suite")` and a refusal receipt records the sender VID
 
 ### Requirement: sealedTo comes from the envelope
 The `sealedTo` input of `decide` and `route` SHALL be derived only from the receiver VID of the innermost envelope the host can see: the node VID gives `node`, the owner VID gives `owner`. No payload field SHALL influence it. A payload that names a custody different from its protocol type's custody SHALL be refused by admission as `(admission, "custody-mismatch")`. Milestone: M2.
@@ -166,11 +174,11 @@ The receiver SHALL refuse, before decryption, an envelope larger than the inline
 - **THEN** no input causes a panic, unbounded allocation or a timeout
 
 ### Requirement: Replays are idempotent
-The receiver SHALL identify a message by `messageHash = sha2-256(JCS(M))` as a multihash. A message whose hash is already recorded in the owner file SHALL create no new record, blob or projection; it SHALL return the original outcome and append only a `duplicateOf` receipt statement at its node time. Milestone: M2.
+The receiver SHALL identify a message by `messageHash = sha2-256(JCS(M))` as a multihash. A message whose hash is already recorded in the owner file SHALL create no new record, blob, projection or statement, and SHALL leave the owner file's last transaction number unchanged; it SHALL return the original outcome (duplicates are free, adr:0012). Milestone: M2.
 
 #### Scenario: Same message twice
 - **WHEN** the same signed message is delivered twice, at node times 10 and 20
-- **THEN** one record exists, the second delivery returns the outcome of the first, and a receipt at time 20 says `duplicateOf` the first
+- **THEN** one record exists, the second delivery returns the outcome of the first, and nothing is written at time 20
 
 #### Scenario: Replay after revocation
 - **WHEN** a message admitted at time 10 under a grant is replayed at time 30 after the grant was revoked at time 20

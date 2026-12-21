@@ -4,10 +4,10 @@ This change is spec-only: its tasks review the specs, settle open questions and 
 
 ## 1. Review
 
-- [ ] 1.1 Review each of the thirteen capability specs against its ADRs (proposal, "New Capabilities" table): every ADR rule is a requirement or a stated non-goal.
+- [x] 1.1 Review each of the thirteen capability specs against its ADRs (proposal, "New Capabilities" table): every ADR rule is a requirement or a stated non-goal.
   - **Spec:** proposal "Capabilities"; design "Cross-cutting invariants".
   - **Proof:** n/a (review). Evidence: a review note per capability in the change's PR, listing ADR rule → requirement name.
-  - **Verify:** `grep -c '^### Requirement:' openspec/changes/product-spec/specs/*/spec.md` → every capability ≥ 8; review notes merged.
+  - **Verify:** `grep -c '^### Requirement:' openspec/changes/product-spec/specs/*/spec.md` → every capability ≥ 8; review notes merged. As built: there are no PRs, so the review notes are `openspec/changes/product-spec/review.md` (one ADR rule → requirement table per capability, from four independent reviewers, each finding checked against the ADR and spec text). Requirements per capability: 12–15. Eleven findings were fixed in the specs (among them duplicates writing nothing, late replies refused, deterministic query budgets, one inner-message field set and signing input, kept author signatures, per-type `dataFormats` and `contexts` with the new requirement "Data matches its declared type", the ML-DSA-65 envelope signature, `NodeVidOffDomain`, old suites still verifiable). Ten that need a decision became tagged open questions (43 in all), and the proposal now names the two disagreements with ADRs (grant verification clock vs adr:0011, agent DID method adr:0011 vs adr:0014). `carve-check --baseline` refreshed: 176 requirements, 0 problems.
 - [x] 1.2 Review the four critical-path capabilities (`relationships`, `mailbox`, `record-queries`, `owner-sync`) for the Lean rules: every requirement has a `Machine-checked` and a `Differential` scenario, and every theorem a scenario names has a signature in design.md.
   - **Spec:** `openspec/config.yaml` rules `specs` (critical path) and `design` (Lean model first).
   - **Proof:** n/a. Evidence: the consistency script below.
