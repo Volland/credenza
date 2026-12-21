@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# The smoke case through this host's built artifacts (m0-bindings tasks 7.3, 7.4): installs the
+# wheel for this platform, from DIR only, in a clean virtual environment outside the source tree
+# and runs `python -m credenza.smoke`; with --node, copies the Node prebuild and its loader into an
+# empty directory and runs smoke.mjs there. Each must print `smoke ok`. DIR is what
+# scripts/build-artifacts produced, here or on another runner.
+#
+#   scripts/artifact-smoke DIR [--node]
+#
+# @tg: verifies:: [[openspec:language-bindings#Every target platform builds and passes a smoke test#Wheel on Linux aarch64]] {note: "run on each wheel host; CI ubuntu-24.04-arm for aarch64"}
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DIR="${1:?usage: scripts/artifact-smoke DIR [--node]}"
+DIR="$(cd "$DIR" && pwd)"
+NODE=0
+[ "${2:-}" = --node ] && NODE=1
+
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) wheel_glob="*manylinux_2_28_x86_64*.whl" ;;
+  Linux-aarch64) wheel_glob="*manylinux_2_28_aarch64*.whl" ;;
+  Darwin-arm64) wheel_glob="*macosx_*_arm64.whl" ;;
+  *) echo "artifact-smoke: no wheel target for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
+esac
+# shellcheck disable=SC2206
+wheels=( "$DIR"/$wheel_glob )
+if [ ! -f "${wheels[0]}" ] || [ "${#wheels[@]}" -ne 1 ]; then
+  echo "artifact-smoke: expected one $wheel_glob in $DIR" >&2
+  ls -1 "$DIR" >&2
+  exit 1
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+echo "wheel: $(basename "${wheels[0]}")"
+"${PYTHON:-python3}" -m venv "$tmp/venv"
+"$tmp/venv/bin/pip" install -q --no-index "${wheels[0]}"
+out="$(cd "$tmp" && "$tmp/venv/bin/python" -m credenza.smoke)"
+echo "$out"
+[ "$out" = "smoke ok" ]
+
+if [ "$NODE" = 1 ]; then
+  mkdir -p "$tmp/node/test"
+  cp "$DIR"/credenza.*.node "$ROOT/bindings/node/index.js" "$ROOT/bindings/node/smoke.mjs" "$tmp/node/"
+  cp "$ROOT/bindings/node/test/helpers.mjs" "$tmp/node/test/"
+  echo "node prebuild: $(cd "$DIR" && ls credenza.*.node)"
+  out="$(cd "$tmp/node" && node smoke.mjs)"
+  echo "$out"
+  [ "$out" = "smoke ok" ]
+fi

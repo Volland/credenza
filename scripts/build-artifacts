@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Build this host's distributable binding artifacts into one directory (m0-bindings tasks 3.4,
+# 4.2): the Python wheel (`py3-none`; on Linux `manylinux_2_28`, so CI runs it inside the
+# manylinux_2_28 container) and, with --node, the Node prebuild `credenza.<platform>.node`.
+# scripts/artifact-smoke runs the smoke case through them on a clean host.
+#
+#   scripts/build-artifacts [--node] [--out DIR]     (DIR defaults to dist/)
+#
+# @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "wheels and Node prebuilds"}
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/dist"
+NODE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --node) NODE=1 ;;
+    --out) OUT="$2"; shift ;;
+    *) echo "usage: scripts/build-artifacts [--node] [--out DIR]" >&2; exit 2 ;;
+  esac
+  shift
+done
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
+cd "$ROOT"
+
+# maturin runs the first `uniffi-bindgen` on PATH: put the pinned one there.
+cargo build --release --locked -q --manifest-path bindings/tools/uniffi-bindgen/Cargo.toml
+export PATH="${CARGO_TARGET_DIR:-$ROOT/bindings/tools/uniffi-bindgen/target}/release:$PATH"
+
+# Python for maturin: the manylinux image's CPython when present, otherwise python3.
+PY=python3
+[ -x /opt/python/cp312-cp312/bin/python ] && PY=/opt/python/cp312-cp312/bin/python
+venv="${CARGO_TARGET_DIR:-$ROOT/target}/build-venv"
+rm -rf "$venv"
+"$PY" -m venv "$venv"
+"$venv/bin/pip" install -q "maturin==1.15.0"
+
+# On Linux the wheel must load on any glibc >= 2.28: maturin refuses to tag it manylinux_2_28 if
+# the library needs newer symbols.
+compat=""
+[ "$(uname -s)" = Linux ] && compat="--compatibility manylinux_2_28"
+# shellcheck disable=SC2086
+(cd bindings/python && "$venv/bin/maturin" build --release --locked $compat --out "$OUT")
+
+if [ "$NODE" = 1 ]; then
+  rm -f bindings/node/credenza.*.node
+  (cd bindings/node && npm ci --no-audit --no-fund >/dev/null && npm run -s build >/dev/null)
+  cp bindings/node/credenza.*.node "$OUT/"
+fi
+
+echo "artifacts in $OUT:"
+ls -1 "$OUT"

@@ -61,7 +61,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 - [ ] 3.4 Build Python wheels (`py3-none`: UniFFI loads the library through ctypes, so one wheel per platform serves every Python 3; see decisions-bindings) with maturin (macOS arm64, manylinux x86_64 and aarch64) in `bindings/python`.
   - **Spec:** the wheel targets of [[openspec:language-bindings#Every target platform builds and passes a smoke test]].
   - **Proof:** n/a. Evidence: the wheels, and task 7.3.
-  - **Verify:** `cd bindings/python && maturin build --release --locked && ls target/wheels/*abi3*.whl | wc -l` ≥ 1 per runner.
+  - **Verify:** `cd bindings/python && maturin build --release --locked && ls target/wheels/*abi3*.whl | wc -l` ≥ 1 per runner. As built: the wheels are `py3-none`, not abi3 (see decisions-bindings). `scripts/build-artifacts --out dist` builds the host's wheel; on Linux it targets `manylinux_2_28` and runs in the pinned manylinux_2_28 images (bindings workflow job `artifacts-linux`, x86_64 on `ubuntu-24.04` and aarch64 on `ubuntu-24.04-arm`), on macOS natively (`artifacts-macos`). Locally: `credenza-0.0.0-py3-none-macosx_11_0_arm64.whl`, and in the aarch64 image under Docker `credenza-0.0.0-py3-none-manylinux_2_28_aarch64.whl`.
 - [x] 3.5 Generate the Swift, Kotlin and Python sources with the pinned `uniffi-bindgen` and commit them under `bindings/*/generated/`.
   - **Spec:** [[openspec:language-bindings#Generated bindings are reproducible]].
   - **Proof:** n/a. Evidence: the regeneration check in task 5.4.
@@ -76,7 +76,7 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 - [ ] 4.2 Build Node prebuilds for macOS arm64 and Linux x86_64.
   - **Spec:** the Node targets of [[openspec:language-bindings#Every target platform builds and passes a smoke test]].
   - **Proof:** n/a. Evidence: the prebuild artifacts, and task 7.4.
-  - **Verify:** `ls bindings/node/npm/*/credenza.*.node | wc -l` → `2`.
+  - **Verify:** `ls bindings/node/npm/*/credenza.*.node | wc -l` → `2`. As built: `scripts/build-artifacts --node` builds the host's prebuild (`credenza.darwin-arm64.node` on macOS; `credenza.linux-x64-gnu.node` in the manylinux_2_28 x86_64 image, so glibc 2.28); the workflow job `node-prebuilds` runs `napi create-npm-dirs` and `napi artifacts`, which refuses a missing target, then checks the count and uploads `npm/` as the `node-prebuilds` artifact.
 - [x] 4.3 Map errors: each `CredenzaError` becomes a JS `Error` with `code` equal to the variant name, and `#[napi(catch_unwind)]` is set on every export.
   - **Spec:** [[openspec:language-bindings#Errors are typed and panics do not cross#Injected panic]].
   - **Proof:** n/a. Evidence: `bindings/node/test/errors.test.mjs` (malformed signature and injected panic).
@@ -134,18 +134,18 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** [[openspec:language-bindings#Every target platform builds and passes a smoke test]], iOS. One corpus case through the XCFramework in the simulator.
   - **Proof:** n/a. Evidence: the CI log.
   - **Verify:** `xcodebuild test -scheme CredenzaSmoke -destination 'platform=iOS Simulator,name=iPhone 15'` → `** TEST SUCCEEDED **`. As built: `scripts/ios-smoke` runs `xcodebuild test -scheme Credenza -only-testing:CredenzaTests/ErrorTests/testSmoke` on the newest available iPhone simulator; it fails in CI without one and skips, loudly, on a machine with no iOS runtime. Locally `xcodebuild build-for-testing -destination 'generic/platform=iOS Simulator'` → `** TEST BUILD SUCCEEDED **`. Evidence: bindings run 50779260214 (commit 703a042, macos-15): `testSmoke` passed, `** TEST SUCCEEDED **`.
-- [ ] 7.2 Run the smoke case nightly in an Android `x86_64` emulator through `connectedAndroidTest`.
+- [x] 7.2 Run the smoke case nightly in an Android `x86_64` emulator through `connectedAndroidTest`.
   - **Spec:** the scenario "Android emulator smoke test".
   - **Proof:** n/a. Evidence: the nightly CI log.
-  - **Verify:** `cd bindings/kotlin/smoke && ./gradlew connectedAndroidTest` → `BUILD SUCCESSFUL`, 1 test passed.
+  - **Verify:** `cd bindings/kotlin/smoke && ./gradlew connectedAndroidTest` → `BUILD SUCCESSFUL`, 1 test passed. As built: `scripts/android-smoke` runs `./gradlew connectedDebugAndroidTest` in `bindings/kotlin` (the instrumented `io.credenza.SmokeTest`; no separate smoke app) and then counts the JUnit results, failing unless at least one test ran and none failed, because a green build alone does not show that a test ran. Evidence: nightly run 50814516506 (commit 8999123), job `android-emulator` (API 34 `x86_64` google_apis): emulator booted, `connectedDebugAndroidTest` → `BUILD SUCCESSFUL`.
 - [ ] 7.3 Install the wheel in a clean virtual environment on macOS arm64, manylinux x86_64 and manylinux aarch64, and run the smoke case.
   - **Spec:** the scenario "Wheel on Linux aarch64" and the other two wheel hosts.
   - **Proof:** n/a. Evidence: the CI log per runner.
-  - **Verify:** `python -m venv /tmp/v && /tmp/v/bin/pip install target/wheels/*.whl && /tmp/v/bin/python -m credenza.smoke` → prints `smoke ok`.
+  - **Verify:** `python -m venv /tmp/v && /tmp/v/bin/pip install target/wheels/*.whl && /tmp/v/bin/python -m credenza.smoke` → prints `smoke ok`. As built: `scripts/artifact-smoke DIR` installs this platform's wheel from DIR alone (`pip --no-index`) into a new virtual environment outside the source tree and runs the module there; the workflow job `artifact-smoke` runs it on a clean runner per platform with the wheel another job built. Locally: macOS arm64 → `smoke ok`; the manylinux_2_28 aarch64 wheel in its image under Docker with CPython 3.9 → `smoke ok`.
 - [ ] 7.4 Run the smoke case through the Node prebuilds on macOS arm64 and Linux x86_64.
   - **Spec:** the Node part of the smoke requirement.
   - **Proof:** n/a. Evidence: the CI log.
-  - **Verify:** `node bindings/node/smoke.mjs` → prints `smoke ok`.
+  - **Verify:** `node bindings/node/smoke.mjs` → prints `smoke ok`. As built: `scripts/artifact-smoke DIR --node` copies the prebuild, `index.js`, `smoke.mjs` and `test/helpers.mjs` into an empty directory and runs `node smoke.mjs` there. Locally: `credenza.darwin-arm64.node` → `smoke ok`.
 - [ ] 7.5 Wire the bindings jobs into CI (`.github/workflows/bindings.yml`): per-commit runs build every artifact plus the host conformance and checks; nightly runs the emulator smoke.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]], extended. `scripts/ci.sh --bindings` runs tasks 5.x and 6.x locally.
   - **Proof:** n/a. Evidence: a green workflow run.
@@ -153,14 +153,14 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
 
 ## 8. Annotations
 
-- [ ] 8.1 Annotate each check script and binding crate with `@tg: implements:: [[openspec:language-bindings#<Requirement>]]`.
+- [x] 8.1 Annotate each check script and binding crate with `@tg: implements:: [[openspec:language-bindings#<Requirement>]]`.
   - **Spec:** all 8 requirements implemented somewhere: the facade (2.x), the bindings (3.x, 4.x) or the checks (5.x).
   - **Proof:** n/a.
-  - **Verify:** `tg trace language-bindings --gaps` → no "unimplemented" entry.
-- [ ] 8.2 Annotate each scenario's test (Rust, Swift, Kotlin, Python, Node and fixture tests) with `@tg: verifies:: [[openspec:language-bindings#<Requirement>#<Scenario>]]`, using the host language's comment syntax.
+  - **Verify:** `tg trace language-bindings --gaps` → no "unimplemented" entry. As built: 8 of 8 requirements implemented, by the facade (`crates/credenza`), both binding crates, the check scripts (`api-manifest`, `secret-surface`, `binding-deps`, `feature-check`, `regen-check`) and the build and smoke scripts (`build-xcframework`, `build-artifacts`, `ios-smoke`, `android-smoke`), plus `bindings/kotlin/build.gradle.kts` and `scripts/ci.sh`.
+- [x] 8.2 Annotate each scenario's test (Rust, Swift, Kotlin, Python, Node and fixture tests) with `@tg: verifies:: [[openspec:language-bindings#<Requirement>#<Scenario>]]`, using the host language's comment syntax.
   - **Spec:** all 14 scenarios of the language-bindings spec.
   - **Proof:** n/a.
-  - **Verify:** `tg trace language-bindings --gaps` → no "unverified" scenario.
+  - **Verify:** `tg trace language-bindings --gaps` → no "unverified" scenario. As built: all 14 scenarios verified: "Corpus through every binding" from the Swift, Kotlin and Node runners and "Corpus through Python" from pytest; the error scenarios from `ErrorTests.swift` and `errors.test.mjs`; the wrapped-key round trip from `test_keywrap.py`; the Android scenario from the instrumented `SmokeTest.kt`; "Wheel on Linux aarch64" from `scripts/artifact-smoke`; the rest from the fixture assertions in the check scripts and `scripts/ci.sh`.
 
 ## 9. Docs and typed graph
 
@@ -176,14 +176,14 @@ Party-to-party communication is TSP only (adr:0020). Bindings are in-process cal
   - **Spec:** developer documentation for the four host languages.
   - **Proof:** n/a (documentation).
   - **Verify:** `grep -cE 'Keychain|Keystore|adr:0020|TSP' bindings/README.md` ≥ 4.
-- [ ] 9.4 Run `tg check`, `tg ontology check` and `tg trace language-bindings --gaps`; close every gap.
+- [x] 9.4 Run `tg check`, `tg ontology check` and `tg trace language-bindings --gaps`; close every gap.
   - **Spec:** every requirement implemented and every scenario verified.
   - **Proof:** n/a.
-  - **Verify:** `tg check && tg ontology check && tg trace language-bindings --gaps` → exit 0, no gaps.
+  - **Verify:** `tg check && tg ontology check && tg trace language-bindings --gaps` → exit 0, no gaps. As built: exit 0; `8 requirements: 8 implemented, 8 verified, 8 documented`.
 
 ## 10. Final gate
 
-- [ ] 10.1 `openspec validate m0-bindings --strict` passes.
+- [x] 10.1 `openspec validate m0-bindings --strict` passes.
   - **Spec:** OpenSpec format of this change.
   - **Proof:** n/a.
   - **Verify:** `openspec validate m0-bindings --strict` → "Change 'm0-bindings' is valid".

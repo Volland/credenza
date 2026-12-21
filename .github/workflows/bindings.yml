@@ -1,8 +1,11 @@
 # Language-binding gates (m0-bindings task 7.5): `scripts/ci.sh --bindings-only` on macOS arm64 and
 # Linux x86_64 per commit: API-manifest parity, secret surface, Python and Node conformance and
 # smoke, Kotlin JUnit conformance and the Android AAR, reproducible generated sources; on macOS also
-# the Swift XCFramework, XCTest conformance and the iOS simulator smoke. The Android emulator smoke
-# (nightly) and Linux aarch64 join when their tasks land (m0-bindings 7.2, 7.3).
+# the Swift XCFramework, XCTest conformance and the iOS simulator smoke. Then the distributable
+# artifacts (m0-bindings 3.4, 4.2, 7.3, 7.4): wheels for macOS arm64 and manylinux_2_28 x86_64 and
+# aarch64 (built in the pinned manylinux containers) and Node prebuilds for macOS arm64 and Linux
+# x86_64, each installed and smoke-tested on a clean runner of its platform. The Android emulator
+# smoke runs nightly (.github/workflows/nightly.yml).
 # @tg: implements:: [[openspec:language-bindings#Every target platform builds and passes a smoke test]] {note: "per-commit host jobs"}
 name: bindings
 
@@ -72,3 +75,164 @@ jobs:
 
       - name: scripts/ci.sh --bindings-only
         run: scripts/ci.sh --bindings-only
+
+  # scripts/build-artifacts inside the manylinux_2_28 image, so the wheels and the Linux Node prebuild
+  # need only glibc 2.28. Images pinned by digest (tag 2026.12.19-1).
+  artifacts-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            image: quay.io/pypa/manylinux_2_28_x86_64@sha256:70ef1f19865cfe172f19bc340a8937d119f29a00822803ae3f1880a6e5ae4de7
+            node: true
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: quay.io/pypa/manylinux_2_28_aarch64@sha256:1f465d74b21124b939ef162897c89b92d97d287e3e82480618edd5a9ae5126a6
+            node: false
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        if: matrix.node
+        with:
+          node-version: "22"
+
+      - name: Rust (rustup; the toolchain comes from rust-toolchain.toml)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --profile minimal --default-toolchain none --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            bindings/tools/uniffi-bindgen/target
+          key: artifacts-linux-${{ matrix.arch }}-${{ hashFiles('Cargo.lock', 'bindings/tools/uniffi-bindgen/Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: scripts/build-artifacts
+        run: scripts/build-artifacts --out dist ${{ matrix.node && '--node' || '' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-linux-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+
+  artifacts-macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            bindings/tools/uniffi-bindgen/target
+          key: artifacts-macos-${{ hashFiles('Cargo.lock', 'bindings/tools/uniffi-bindgen/Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: scripts/build-artifacts
+        run: scripts/build-artifacts --node --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-macos-arm64
+          path: dist/
+          if-no-files-found: error
+
+  # Each artifact installed on a clean runner of its platform (no build there): the wheel in a new
+  # virtual environment from the file alone, the Node prebuild in an empty directory with its loader.
+  artifact-smoke:
+    needs: [artifacts-linux, artifacts-macos]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            artifact: artifacts-linux-x86_64
+            python: "3.12"
+            node: true
+          - runner: ubuntu-24.04-arm
+            artifact: artifacts-linux-aarch64
+            python: "3.12"
+            node: false
+          - runner: macos-15
+            artifact: artifacts-macos-arm64
+            python: "3.12"
+            node: true
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/setup-node@v4
+        if: matrix.node
+        with:
+          node-version: "22"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+
+      - name: scripts/artifact-smoke
+        run: scripts/artifact-smoke dist ${{ matrix.node && '--node' || '' }}
+
+  # The two Node prebuilds as per-platform npm packages (napi create-npm-dirs + napi artifacts).
+  node-prebuilds:
+    needs: [artifacts-linux, artifacts-macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: bindings/node/artifacts
+          merge-multiple: true
+
+      - name: npm packages per platform
+        working-directory: bindings/node
+        run: |
+          npm ci --no-audit --no-fund
+          npx napi create-npm-dirs
+          npx napi artifacts --output-dir artifacts --npm-dir npm
+          ls -1 npm/*/credenza.*.node
+          test "$(ls npm/*/credenza.*.node | wc -l)" -eq 2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node-prebuilds
+          path: bindings/node/npm/
+          if-no-files-found: error

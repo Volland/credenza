@@ -12,7 +12,7 @@ STARTED=""
 cleanup() { if [[ -n "$STARTED" ]]; then "$ADB" -s "$STARTED" emu kill >/dev/null 2>&1 || true; fi; }
 trap cleanup EXIT
 
-if ! "$ADB" devices | grep -qE "\sdevice$"; then
+if ! grep -qE "\sdevice$" <<<"$("$ADB" devices)"; then
   AVD="${CREDENZA_AVD:-$("$SDK/emulator/emulator" -list-avds 2>/dev/null | grep -v INFO | head -1)}"
   if [[ -z "$AVD" ]]; then echo "android-smoke: no device and no AVD"; exit 1; fi
   echo "android-smoke: booting $AVD"
@@ -34,4 +34,17 @@ if ! "$ADB" devices | grep -qE "\sdevice$"; then
 fi
 
 cd "$ROOT/bindings/kotlin"
-./gradlew --console=plain connectedDebugAndroidTest 2>&1 | grep -E "Tests on|BUILD|FAILED|tests completed|SmokeTest"
+RESULTS="build/outputs/androidTest-results/connected/debug"
+rm -rf "$RESULTS"
+./gradlew --console=plain connectedDebugAndroidTest 2>&1 | { grep -E "Tests on|BUILD|FAILED|tests completed|SmokeTest" || true; }
+# A green build is not proof that a test ran: count them in the JUnit results.
+python3 - "$RESULTS" <<'PY'
+import glob, sys, xml.etree.ElementTree as ET
+suites = [ET.parse(f).getroot() for f in glob.glob(sys.argv[1] + "/**/TEST-*.xml", recursive=True)]
+tests = sum(int(s.get("tests", 0)) for s in suites)
+bad = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
+devices = sorted({p.get("value") for s in suites for p in s.iter("property") if p.get("name") == "device"})
+cases = sorted(c.get("classname", "") + "." + c.get("name", "") for s in suites for c in s.iter("testcase"))
+print(f"android-smoke: {tests} test(s), {bad} failed on {', '.join(devices) or 'unknown device'}: {', '.join(cases)}")
+sys.exit(0 if tests > 0 and bad == 0 else 1)
+PY

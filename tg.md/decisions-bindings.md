@@ -191,3 +191,29 @@ The UniFFI error variants carry `code` and `detail`. A field named `message` wou
 
 The rename applies to every UniFFI binding so that Swift, Kotlin and Python read the same field; Node errors are native `Error` objects whose `message` holds the text and whose `code` holds the variant name. The Android library tests on the JVM against the host build of `credenza-ffi`, so `scripts/ci.sh --bindings` needs no emulator; the emulator smoke test runs nightly.
 
+
+## Linux artifacts built for glibc 2.28
+
+The Linux wheels and the Linux Node prebuild are built inside the pinned `manylinux_2_28` images, so they load on any distribution with glibc 2.28 or later; each is smoke-tested on a clean runner.
+
+- motivated_by:: [[decisions#Language bindings]] {weight: primary}
+
+They are the manylinux wheels and Linux prebuild of [[openspec:language-bindings#Every target platform builds and passes a smoke test]]. `scripts/build-artifacts` builds this host's wheel (and, with `--node`, its Node prebuild); `scripts/artifact-smoke` installs them from the files alone, in a new virtual environment and an empty directory, and runs the smoke case. The images are pinned by digest in `.github/workflows/bindings.yml`; the aarch64 wheel builds on GitHub's `ubuntu-24.04-arm` runner, with no emulation.
+
+<option id="d6-manylinux-container" outcome="chosen">
+
+Build inside `quay.io/pypa/manylinux_2_28_{x86_64,aarch64}`: maturin checks the library's glibc symbols against the tag, so a wheel that needs newer glibc fails the build instead of a user's install.
+
+</option>
+
+<option id="d6-native-runner" outcome="rejected">
+
+Build on the Ubuntu 24.04 runner: glibc 2.39 symbols (`pthread_*@GLIBC_2.34` and later) end up in the library, so the wheel would load only on 2024-era distributions.
+
+</option>
+
+<option id="d6-zig-cross" outcome="rejected">
+
+Cross-link with zig (`maturin --zig`, `napi --use-napi-cross`): no container, but two more toolchains to pin, and the aarch64 wheel would never be loaded on aarch64 by the build itself.
+
+</option>

@@ -21,3 +21,8 @@ spikes/target/
 
 # Python bytecode (bindings/python tests)
 __pycache__/
+
+# binding artifacts (scripts/build-artifacts) and napi npm packaging
+dist/
+bindings/node/npm/
+bindings/node/artifacts/
