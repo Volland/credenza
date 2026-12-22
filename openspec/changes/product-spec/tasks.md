@@ -56,10 +56,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map".
   - **Proof:** n/a. Evidence: as 3.1.
   - **Verify:** as 3.1 for `m1-protocols-grants-policy`. As built (2026-12-22): the owner settled the eight questions first. Ingest is the single enforcement path (adr:0024, amending adr:0005; merge re-check left to m3-sync). Custody downgrade needs `allowCustodyChange`. Grant context `urn:credenza:context:grants:v1`. Revocations record `revokedBy`. Relay grants arrive as holder-signed evidence (new requirement). Policy is JSON-LD under `urn:credenza:context:policy:v1`. Settings default to `ownerApproved`, `nodeMayAccept false`, 24 h and `maxDepth 3` (new requirement). Unknown issuers are refused with `issuer-unresolvable` in M1 (new requirement). 40 requirements carved (13 protocol-definitions, 15 grant-lifecycle, 12 policy-records); 108 remain. Named queries stay for m3-named-queries, and the two stage-1 envelope requirements for m2-relay-relationships.
-- [ ] 3.3 Carve `m1-records-api` (`record-queries` tier 1). Critical path: the change must order its tasks Lean first.
+- [x] 3.3 Carve `m1-records-api` (`record-queries` tier 1). Critical path: the change must order its tasks Lean first.
   - **Spec:** design "Carving map"; design `record-queries` Lean model.
   - **Proof:** the carved `Machine-checked` scenarios move with their theorem signatures into the new change's design.
-  - **Verify:** as 3.1; `lake exe policy-check --change m1-records-api` lists every carved theorem as pending.
+  - **Verify:** as 3.1; `lake exe policy-check --change m1-records-api` lists every carved theorem as pending. As built (2026-12-22): the owner settled the three questions first. Timing is out of scope for v1. A watchdog firing returns `InternalError { incident }`. There is no `includeRetracted` flag. 12 requirements carved (record-queries tier 1, with local subscriptions); the three named-query requirements stay for m3-named-queries. The new design keeps the Lean model with the request types fixed (including `named`) and the 19 tier-1 theorem signatures. `policy-check --change m1-records-api` lists all twelve as pending, and spec-lean-consistency checks the change as critical path.
 - [ ] 3.4 Carve `m2-tsp-identity` (`identity-resolution`, `tsp-messaging`).
   - **Spec:** design "Carving map".
   - **Proof:** n/a.

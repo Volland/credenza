@@ -1810,7 +1810,7 @@ Server-sealed opaque cursors. They need a node secret, and they protect nothing:
 
 </option>
 
-**Deterministic budgets.** Budgets count rows, evaluation steps and intermediate bindings. All three are counted by the model, so `BudgetExceeded` depends only on the view and the request. A wall-clock watchdog stays outside the model as an operator safety net. It is set to 10× the worst case the step budget allows, and when it fires it raises an operator incident, not a modelled response (see Open questions).
+**Deterministic budgets.** Budgets count rows, evaluation steps and intermediate bindings. All three are counted by the model, so `BudgetExceeded` depends only on the view and the request. A wall-clock watchdog stays outside the model as an operator safety net. It is set to 10× the worst case the step budget allows. When it fires, the caller gets `InternalError { incident }` with an opaque incident id and the operator gets an incident: a fired watchdog means the step budget is wrong, so it is not dressed up as a modelled `BudgetExceeded`. Settled with the owner on 2026-12-22.
 
 - motivated_by:: [[decisions#Tiered queries]]
 - motivated_by:: [[decisions#Lean-guided specification]]
@@ -1848,6 +1848,32 @@ Full SPARQL 1.1. Property paths, `SERVICE` and aggregates cannot be modelled in 
 
 - motivated_by:: [[decisions#Mailbox delivery]]
 - motivated_by:: [[decisions#TSP only]]
+
+**Timing is out of scope for v1.** Responses are value-equal across states with the same grantee view, and that is what is proven. Response time may still vary with the size of the owner file through tiramemsu index lookups; a constant-shape read path is not built in v1. An owner file is single-tenant, so index timing reveals at most roughly how large the file is. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Tiered queries]]
+
+<option id="timing-out-of-scope" outcome="chosen">
+
+State it as a non-goal and revisit it if a threat model needs it.
+
+</option>
+
+<option id="constant-shape" outcome="rejected">
+
+Every read touches the index and decrypts a dummy blob when hidden. Costs a lookup and a decryption per hidden read and is hard to test reliably.
+
+</option>
+
+<option id="latency-floor" outcome="rejected">
+
+Pad responses to a fixed minimum latency. Slows every read and still leaks above the floor.
+
+</option>
+
+**No `includeRetracted` flag.** Owners reach retracted records through transaction-time travel (`asAt` before the retraction) and provenance queries, which already return the retraction statements. A flag can be added later without breaking anything. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Record plus projection]]
 
 #### Lean model
 
@@ -2019,9 +2045,7 @@ Kinds are registered in `lean/oracle/kinds.toml`:
 
 #### Open questions
 
-- **→ m1-records-api** (owner: Volodymyr Pavlyshyn). **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups. Is a constant-shape access path for `read`, such as a lookup that always touches the index, worth the cost, or is the timing class out of scope for v1?
-- **→ m1-records-api** (owner: Volodymyr Pavlyshyn). **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
-- **→ m1-records-api** (owner: Volodymyr Pavlyshyn). **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
+None: the three `m1-records-api` questions were settled on 2026-12-22 (timing, watchdog, retracted records).
 
 ### owner-sync
 
@@ -2542,12 +2566,7 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024.
-
-**m1-records-api** (3)
-- record-queries: **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups.
-- record-queries: **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
-- record-queries: **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions.
 
 **m2-tsp-identity** (6)
 - identity-resolution: did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
