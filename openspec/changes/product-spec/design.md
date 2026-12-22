@@ -440,6 +440,33 @@ Accept any installed hash. A sender could keep writing under a version the owner
 
 - motivated_by:: [[decisions#Agents as delegated VIDs]]
 
+**Ingest is the single enforcement path (adr:0024).** Compiled types, `$actions`, shapes and predicates are enforced only in the ingest pipeline, where `decide` and `route` run; they are not also installed as tiramemsu commit-time constraints. Merged change sets, the only writes that bypass ingest, are re-checked by `m3-sync`. Settled with the owner on 2026-12-22; adr:0024 amends adr:0005.
+
+- motivated_by:: [[decisions#Lean-guided specification]] {weight: primary}
+- motivated_by:: [[decisions#Layered protocols]]
+
+**Custody downgrade needs an owner override.** A version that moves a type from `owner` to `node` custody fails install with `custody-downgrade` unless the owner-signed install names the type in `allowCustodyChange`. Moving from `node` to `owner` needs nothing. This is the mitigation adr:0003 asks for. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Node VID and custody]] {weight: primary}
+
+<option id="owner-override" outcome="chosen">
+
+The guard is on by default, and an intended change stays one explicit word in the signed install.
+
+</option>
+
+<option id="policy-pin" outcome="rejected">
+
+A policy field pinning custody per protocol URI. The guard would be off until the owner writes such a policy.
+
+</option>
+
+<option id="custody-immutable" outcome="rejected">
+
+Custody never changes across versions. A deliberate move would need a new protocol URI and would orphan the old records' history.
+
+</option>
+
 #### Rust shape
 
 - Crate `cz-protocol`:
@@ -496,8 +523,6 @@ Feeds M0 oracle kinds `decide` and `route`. The compiler is checked differential
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
 - **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
 - **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph. Coordinate with the `relationships` capability.
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **One enforcement path** (adr:0005 lowers protocol rules to "tiramemsu commit-time constraints"). The specs enforce them in the ingest pipeline (`decide`, `route`, the shapes step), and owner-sync merges do not re-check them. Either install compiled rules as commit-time constraints as well, or amend adr:0005 to name the ingest pipeline and add a sync requirement that merged statements are re-checked.
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **Custody pinned per protocol URI** (adr:0003 risk). "New versions apply to new messages only" lets a superseding version change a type from `owner` to `node` custody with no check. Should such a change need an explicit owner override, or a policy that pins custody per protocol URI and type path?
 
 ### grant-lifecycle
 
@@ -613,6 +638,52 @@ A separate `credenza:relay-grants`. Two places to search for authority, with no 
 
 </option>
 
+**Grant context `urn:credenza:context:grants:v1`.** The grant credential's context is a URN, built into the pin manifest by hash and never fetched; a new version gets a new URN. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[constraints#JSON-LD context resolution]] {weight: primary}
+
+**Revocations name the revoker.** A revocation records `revokedBy` with the revoking VID beside `(id, tr)`, so the owner sees in its own store which issuer revoked a sub-grant; no separate message is sent. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Grants as VCs]]
+
+**Relay grants arrive as holder-signed evidence.** The sender signs the inline VP as holder of the author's relay grant. Ingest stores it as `kind: relay` evidence under its own rule (proof by the author, subject equal to the holder and the TSP sender), exempt from the delegation write rule, because it authorizes nothing by itself. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Relay grants]] {weight: primary}
+
+<option id="holder-signed" outcome="chosen">
+
+Standard VC holder binding, and nothing is needed from the author beyond issuing the grant once.
+
+</option>
+
+<option id="author-preregisters" outcome="rejected">
+
+The author writes the grant into the owner's store first. Most authors hold no write grant on `credenza:grants`.
+
+</option>
+
+<option id="author-signs-vp" outcome="rejected">
+
+The author signs each VP. The author would have to be online whenever a new relay starts.
+
+</option>
+
+**Unresolvable issuers are refused, not held.** In M1 issuer keys come only from the owner store (owner, `did:peer:2`, owner-imported `did:webvh` logs). An unknown issuer is refused with `issuer-unresolvable`, and since refusals are re-evaluated on redelivery, the grant is admitted once the owner imports the issuer's DID. M2 resolves issuers over HTTPS. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#VID methods and TSP stack]]
+
+<option id="refuse-and-reevaluate" outcome="chosen">
+
+No pending state for later checks to exclude.
+
+</option>
+
+<option id="hold-pending" outcome="rejected">
+
+Store unverified grants until the key arrives. Every later check would have to exclude them.
+
+</option>
+
 #### Rust shape
 
 - Crate `cz-grants` (pure, `forbid(unsafe_code)`): `GrantCredential` (serde, closed fields, `deny_unknown_fields`), `to_model`, `check_write(&State, &GrantCredential, max_depth) -> Result<(), GrantRefusal>`, `revoke(&State, id, tr) -> Vec<(Hash, Time)>`, `Presentation::verify`.
@@ -645,13 +716,12 @@ A separate `credenza:relay-grants`. Two places to search for authority, with no 
 | Relay grants are issued by authors | m1-protocols-grants-policy |
 | Grant requests need owner approval | m1-protocols-grants-policy |
 | Grant use is traceable | m1-protocols-grants-policy |
+| Relay grants are admitted as evidence | m1-protocols-grants-policy |
+| Unresolvable issuers are refused | m1-protocols-grants-policy |
 
 #### Open questions
 
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **Relay grants presented inline** (adr:0019). "Grants are stored under credenza:grants" admits writes only from the owner and delegating grantees, and "First contact presents the chain inline" has the message author sign the VP. A relay grant's sender is not its author: who signs its VP, and is its ingest exempt from the grants write rule?
 
 ### policy-records
 
@@ -753,6 +823,27 @@ In-memory token buckets. Lost on restart and not reproducible in the oracle.
 
 </option>
 
+**Policy documents are JSON-LD.** A policy is a JSON-LD document under the pinned context `urn:credenza:context:policy:v1`, JCS-canonical and owner-signed like protocols and grants, so it is projected and queryable as a graph. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Record plus projection]]
+
+**Relationship and delegation settings default closed.** The empty policy compiles to `mode ownerApproved`, `nodeMayAccept false`, `cooldown` 24 h of node time and `maxDepth 3`; the owner relaxes them explicitly. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Restrict-only policy]] {weight: primary}
+- motivated_by:: [[decisions#Grants as VCs]]
+
+<option id="closed-defaults" outcome="chosen">
+
+A stranger waits for the owner, and chains stop at owner → agent → sub-agent → one more.
+
+</option>
+
+<option id="open-defaults" outcome="rejected">
+
+`auto` acceptance and depth 5. That suits a public inbox, not a personal store.
+
+</option>
+
 #### Rust shape
 
 - Crate `cz-policy` (pure): `PolicyDocument` (serde, closed), `compile(&PolicyDocument, &Catalogue) -> Result<cz_model::Policy, PolicyCompileError>`, `wf(&Policy) -> bool` (refinement of `Policy.wf`), `Catalogue` with `PredicateSpec { name, stage, subject, version }`.
@@ -787,12 +878,11 @@ In-memory token buckets. Lost on restart and not reproducible in the oracle.
 | Post-admission effects never refuse | m1-protocols-grants-policy |
 | Retention overrides only shorten | m1-protocols-grants-policy |
 | Absent policy is the empty policy | m1-protocols-grants-policy |
+| Policy sets relationship and delegation settings | m1-protocols-grants-policy |
 
 #### Open questions
 
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). **Relationship and delegation settings** (adr:0006 "maximum depth set by policy", adr:0009 acceptance "by policy"). relationships reads `Mode`, `nodeMayAccept` and `cooldown` from the compiled policy and grant-lifecycle reads `maxDepth`, but no policy-records requirement defines these fields or their defaults under the empty policy. `cooldown` defaults to 86 400 000 ms (relationships); `nodeMayAccept = false` is the safe default; the default `Mode` and `maxDepth` are not chosen.
 
 ### identity-resolution
 
@@ -929,7 +1019,6 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 
 #### Open questions
 
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). M1 has no network, but grant ingest needs issuer keys: M1 resolves owner, `did:peer:2` and owner-seeded `did:webvh` keys from the local store (record-ingest "Owners seed author DID documents"), and any other issuer waits for M2. Confirm when carving m1-protocols-grants-policy.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
@@ -2145,6 +2234,7 @@ end Credenza.Sync
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Erasure log replication.** owner-storage keeps the owner's signed erasure requests in an erasure log that restore replays ("Erasures survive restore"). m3-sync must replicate that log to the relay so a restore on a new device can replay erasures made after the backup; decide whether this extends "Erasure propagates through sync" or is a new requirement.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Merged statements are re-checked** (adr:0024). Add the requirement that owner-sync re-runs the compiled protocol, grant and policy checks on every merged statement before the merge commits, with its Lean theorem and oracle kind.
 
 ### agent-access
 
@@ -2304,6 +2394,8 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-protocols-grants-policy | grant-lifecycle | Relay grants are issued by authors |
 | m1-protocols-grants-policy | grant-lifecycle | Grant requests need owner approval |
 | m1-protocols-grants-policy | grant-lifecycle | Grant use is traceable |
+| m1-protocols-grants-policy | grant-lifecycle | Relay grants are admitted as evidence |
+| m1-protocols-grants-policy | grant-lifecycle | Unresolvable issuers are refused |
 | m1-protocols-grants-policy | policy-records | Policy is an owner-signed record |
 | m1-protocols-grants-policy | policy-records | Policy versions supersede and are judged at node time |
 | m1-protocols-grants-policy | policy-records | Policy compiles to the model policy |
@@ -2315,6 +2407,7 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-protocols-grants-policy | policy-records | Post-admission effects never refuse |
 | m1-protocols-grants-policy | policy-records | Retention overrides only shorten |
 | m1-protocols-grants-policy | policy-records | Absent policy is the empty policy |
+| m1-protocols-grants-policy | policy-records | Policy sets relationship and delegation settings |
 | m1-records-api | record-queries | Query results are visible to the caller |
 | m1-records-api | record-queries | Every visible match is returned |
 | m1-records-api | record-queries | Owner queries see every present record |
@@ -2441,7 +2534,7 @@ Glossary additions (task 4.2), each `defines::` its ADR:
 - **Spec drift before carving.** Requirements written now may be wrong by M3. → Carving moves them unchanged *or* changes them in the carving change's delta with a reason; `scripts/carve-check` makes a silent rename impossible.
 - **Lean scope grows** from one model to five. → Each model is a separate verified module over the shared `Credenza.Authz` vocabulary; `owner-sync` waits on P14 rather than modelling tiramemsu here.
 - **External drafts** (TSP, did:webvh, ML-DSA cryptosuite, MCP) move. → Prerequisites P10–P14 pin versions before the carving change that needs them; a draft change is a new carving-change delta, not an edit here.
-- **Size.** 179 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
+- **Size.** 182 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
 
 ## Migration Plan
 
@@ -2449,17 +2542,7 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023.
-
-**m1-protocols-grants-policy** (8)
-- grant-lifecycle: Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
-- grant-lifecycle: Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
-- policy-records: The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
-- identity-resolution: M1 has no network, but grant ingest needs issuer keys: M1 resolves owner, `did:peer:2` and owner-seeded `did:webvh` keys from the local store (record-ingest "Owners seed author DID documents"), and any other issuer waits for M2.
-- protocol-definitions: **One enforcement path** (adr:0005 lowers protocol rules to "tiramemsu commit-time constraints"). The specs enforce them in the ingest pipeline (`decide`, `route`, the shapes step), and owner-sync merges do not re-check them. Either install compiled rules as commit-time constraints as well, or amend adr:0005 to name the ingest pipeline and add a sync requirement that merged statements are re-checked.
-- protocol-definitions: **Custody pinned per protocol URI** (adr:0003 risk). "New versions apply to new messages only" lets a superseding version change a type from `owner` to `node` custody with no check. Should such a change need an explicit owner override, or a policy that pins custody per protocol URI and type path?
-- grant-lifecycle: **Relay grants presented inline** (adr:0019). "Grants are stored under credenza:grants" admits writes only from the owner and delegating grantees, and "First contact presents the chain inline" has the message author sign the VP. A relay grant's sender is not its author: who signs its VP, and is its ingest exempt from the grants write rule?
-- policy-records: **Relationship and delegation settings** (adr:0006 "maximum depth set by policy", adr:0009 acceptance "by policy"). relationships reads `Mode`, `nodeMayAccept` and `cooldown` from the compiled policy and grant-lifecycle reads `maxDepth`, but no policy-records requirement defines these fields or their defaults under the empty policy. `cooldown` defaults to 86 400 000 ms (relationships); `nodeMayAccept = false` is the safe default; the default `Mode` and `maxDepth` are not chosen.
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024.
 
 **m1-records-api** (3)
 - record-queries: **Timing.** Response time still depends on the size of the owner file through tiramemsu index lookups.
@@ -2491,13 +2574,14 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 - mailbox: **Pull filter** (adr:0012: `pull(after, filter, limit)`). `pull` and `Op.pull` take no filter, so a consumer narrows entries only through its grant. Add a filter (protocol, path, sender) applied after `mayPull`, extending `pull_no_gap` to filtered pulls, or record that grant scope is the only filter.
 - mailbox: **Leases on revocation.** agent-access ("Revoking the agent's grant cuts it off") requires the agent's leases to be released, but "Leases are exclusive and expire at node time" releases them only at expiry. Add release on revocation, with its theorem, or relax agent-access to expiry.
 
-**m3-sync** (6)
+**m3-sync** (7)
 - owner-storage: Whether erasure of `custody: owner` content must also propagate to the relay's receipts.
 - policy-records: Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
 - owner-sync: **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)?
 - owner-sync: **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
 - owner-sync: **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
 - owner-sync: **Erasure log replication.** Replicate the owner's erasure log to the relay so restores on a new device replay later erasures.
+- owner-sync: **Merged statements are re-checked** (adr:0024).
 
 **m3-named-queries** (1)
 - protocol-definitions: The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language.

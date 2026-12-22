@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Grants are CredenzaGrant credentials
-A grant SHALL be a W3C VC 2.0 of type `CredenzaGrant` with `issuer` (owner VID or a delegatee), `credentialSubject.id` (grantee VID), `kind` (`delegation` or `relay`), optional `parent` (grant id) and a closed `scope` {`protocol`, `protocolPath`, `actions`, `filter`, `validFrom`, `validUntil`, `conditions`, `mayDelegate`, `history`}, with one composite Ed25519+ML-DSA-65 proof. Its id SHALL be the sha2-256 multihash of its JCS form. Milestone: M1.
+A grant SHALL be a W3C VC 2.0 of type `CredenzaGrant`, context `urn:credenza:context:grants:v1` (pinned, never fetched), with `issuer` (owner VID or a delegatee), `credentialSubject.id` (grantee VID), `kind` (`delegation` or `relay`), optional `parent` (grant id) and a closed `scope` {`protocol`, `protocolPath`, `actions`, `filter`, `validFrom`, `validUntil`, `conditions`, `mayDelegate`, `history`}, with one composite proof. Its id SHALL be the sha2-256 multihash of its JCS form. Milestone: M1.
 
 #### Scenario: Well-formed grant
 - **WHEN** the owner issues a grant to `did:peer:2.agentA` for protocol `P` path `["notes"]` with actions `["read","create"]`, `validFrom` 2027-01-01T00:00:00Z and `mayDelegate` 1
@@ -91,7 +91,7 @@ A sender whose grant chain is not yet stored in the owner file SHALL attach a VP
 - **THEN** the message is refused with rule `grant-presentation-invalid` and no grant from the VP is stored
 
 ### Requirement: Revocation is a recorded retraction
-The owner SHALL be able to revoke any grant, and an issuer any grant it issued, by writing a revocation record under `credenza:grants` path `revocation`. The core SHALL retract the grant record and record `(id, tr)` with `tr` the node time of that transaction, and SHALL revoke every descendant grant in the same transaction with the same `tr`. Revocation SHALL be permanent. Milestone: M1.
+The owner SHALL be able to revoke any grant, and an issuer any grant it issued, by writing a revocation record under `credenza:grants` path `revocation`. The core SHALL retract the grant record and record `(id, tr)` with `tr` the node time of that transaction, with a `revokedBy` statement naming the revoking VID, and SHALL revoke every descendant grant in the same transaction with the same `tr`. Revocation SHALL be permanent. Milestone: M1.
 
 #### Scenario: Cascade in one transaction
 - **WHEN** the owner revokes `g1` whose sub-grants are `g2` and `g2`'s child `g3`
@@ -104,6 +104,10 @@ The owner SHALL be able to revoke any grant, and an issuer any grant it issued, 
 #### Scenario: Reissue after revocation
 - **WHEN** a revoked grant's credential is written again
 - **THEN** the write is idempotent with the revoked record, and the grant stays revoked; a new grant needs a new id
+
+#### Scenario: Issuer revokes its sub-grant
+- **WHEN** agent A, holding `g1` with `mayDelegate` 1, revokes the sub-grant `g2` it issued to B
+- **THEN** `g2` is retracted and carries `revokedBy` A, so a provenance query on the owner store names A as the revoker
 
 ### Requirement: Writes under a revoked grant are kept and flagged
 Records admitted under a grant before its revocation SHALL never be retracted because of it; the core SHALL add to each the layer `grantRevokedAt` with the revocation node time, in the revoking transaction, so that queries can show it. Milestone: M1.
@@ -174,3 +178,25 @@ Every record admitted under a grant chain SHALL carry the layer `admittedUnder` 
 #### Scenario: What did my agent do
 - **WHEN** the owner asks for activity under grant `g1`, with a sub-grant `g2` used by agent B
 - **THEN** the answer lists every record admitted under `g1` or `g2`, with author, protocol, path and node time
+
+### Requirement: Relay grants are admitted as evidence
+A relay grant presented inline SHALL be in a VP signed by the TSP sender as holder. Ingest SHALL store it under `credenza:grants` as `kind: relay` evidence when its proof verifies against its issuer (the message author) and its subject equals the VP holder and the sender; this admission is exempt from the delegation write rule, because a relay grant authorizes nothing by itself. Milestone: M1.
+
+#### Scenario: Gateway presents Alice's relay grant
+- **WHEN** gateway G's first message for Alice carries a VP signed by G holding Alice's relay grant to G
+- **THEN** the grant is stored as `kind: relay` evidence and author binding for Alice's message passes
+
+#### Scenario: Holder is not the sender
+- **WHEN** the VP holding a relay grant is signed by a party other than the TSP sender
+- **THEN** the grant is not stored and the message is refused at stage `admission` with rule `relay-holder-mismatch`
+
+### Requirement: Unresolvable issuers are refused
+A grant whose issuer has no verification method in the owner store at node time SHALL be refused at stage `admission` with rule `issuer-unresolvable` and a refusal receipt. Like every refusal it SHALL be re-evaluated on redelivery, so a grant re-presented after the owner imports the issuer's DID document (record-ingest) can be admitted. Milestone: M1.
+
+#### Scenario: Unknown issuer in M1
+- **WHEN** a chain includes a sub-grant issued by `did:webvh:example.org:carol` whose log the owner never imported
+- **THEN** it is refused with rule `issuer-unresolvable` and a receipt is written
+
+#### Scenario: Re-presented after import
+- **WHEN** the owner imports Carol's log and the same chain is presented again
+- **THEN** the sub-grant's proof is checked against Carol's key and the chain is admitted if it verifies

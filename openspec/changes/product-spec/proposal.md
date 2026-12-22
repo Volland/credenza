@@ -56,7 +56,7 @@ None. M0 capabilities (`authorization-model`, `differential-oracle`, `hybrid-sig
 
 ## Impact
 
-**ADRs realized:** adr:0002 to adr:0014 and adr:0019 to adr:0023 (0022 proposed; 0023 accepted 2026-12-22) at the behavioural level. No ADR is amended. The ADR review (`review.md`) found two places where the specs and the ADRs disagree, each held as an open question for its carving change: grants are verified against the key valid at receipt (design I3) where adr:0011 says the key valid when the signature was made, and adr:0011 and adr:0014 allow different DID methods for agents.
+**ADRs realized:** adr:0002 to adr:0014 and adr:0019 to adr:0024 (0022 proposed; 0023 and 0024 accepted 2026-12-22; adr:0024 amends adr:0005) at the behavioural level. Apart from adr:0023 and adr:0024, no ADR is amended. The ADR review (`review.md`) found two places where the specs and the ADRs disagree, each held as an open question for its carving change: grants are verified against the key valid at receipt (design I3) where adr:0011 says the key valid when the signature was made, and adr:0011 and adr:0014 allow different DID methods for agents.
 
 **Docs (tg.md):** every section of `[[decisions]]` and `[[glossary]]`; constraints `[[constraints#TSP wire protocol]]`, `[[constraints#did:webvh]]`, `[[constraints#Right to erasure]]`, `[[constraints#Tiramemsu single writer]]`, `[[constraints#Tiramemsu never forgets]]`, `[[constraints#Peer sync is file-wide]]`, `[[constraints#W3C Verifiable Credentials and Data Integrity]]`, `[[constraints#Mobile platforms]]`. When each capability is carved and implemented, `tg.md/architecture.md` gains its section.
 

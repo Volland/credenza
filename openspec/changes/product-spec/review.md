@@ -22,10 +22,10 @@ Requirement counts per capability (`grep -c '^### Requirement:'`) are all at lea
 | Grants verified at receipt time (design I3) | 0011 | Open question → m2-tsp-identity; named in the proposal |
 | Agent VID may be a `did:webvh` sub-identity | 0011 vs 0014 | Open question → m3-mcp; named in the proposal |
 | Composite owner root keys | 0016 (needs 0023) | Fixed 2026-12-22: adr:0023 accepted; requirement identity-resolution "Owner DIDs use the composite log extension", carved into m1-storage-ingest |
-| Commit-time constraints as the one enforcement path | 0005 | Open question → m1-protocols-grants-policy |
-| Custody pinned per protocol URI | 0003 | Open question → m1-protocols-grants-policy |
-| Policy fields `Mode`, `nodeMayAccept`, `cooldown`, `maxDepth` undefined in policy-records | 0006, 0009 | Open question → m1-protocols-grants-policy |
-| Who signs a relay grant's inline VP | 0019 | Open question → m1-protocols-grants-policy |
+| Commit-time constraints as the one enforcement path | 0005 | Settled 2026-12-22: adr:0024 amends adr:0005 (ingest is the single path); merge re-check is an open question → m3-sync |
+| Custody pinned per protocol URI | 0003 | Fixed 2026-12-22: `custody-downgrade` unless the install lists the type in `allowCustodyChange` |
+| Policy fields `Mode`, `nodeMayAccept`, `cooldown`, `maxDepth` undefined in policy-records | 0006, 0009 | Fixed 2026-12-22: policy-records "Policy sets relationship and delegation settings" (defaults `ownerApproved`, `false`, 24 h, 3) |
+| Who signs a relay grant's inline VP | 0019 | Fixed 2026-12-22: grant-lifecycle "Relay grants are admitted as evidence" (sender signs as holder) |
 | TTL of unfetched owner-custody blobs on the relay | 0007 | Open question → m2-mailbox |
 | `pull` has no filter | 0012 | Open question → m2-mailbox |
 | Leases released on grant revocation | (agent-access vs mailbox) | Open question → m2-mailbox |

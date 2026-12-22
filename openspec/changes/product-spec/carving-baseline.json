@@ -24,9 +24,11 @@
   "Grants are stored under credenza:grants": "681aab2d6f3a805d5d19da99e7d6556c2afadd453b4bf3b210c05587f6d6fe39",
   "Messages reference grants by hash": "773a245728a61ba9b04a79b3d12a88881e7e4e7244d777f41457a209df064186",
   "Node delegation is a grant": "e4fed39b2a9fd3d123f321ebacf6aec3cbb60d2e9ba5dd1b64b990480e23e2f7",
+  "Relay grants are admitted as evidence": "6503cd291c53b7b1d713ab95b9042161a5f25538f5b31480940a769d8c34284f",
   "Relay grants are issued by authors": "a3fd7503bb2c5d2a2fb16983f27533c428d9d64d31bd5b40c7086016a7b1ae63",
-  "Revocation is a recorded retraction": "ec3058af75cf5cb4090fd39310000b83e43118fd7c4d45cca21007a7754d1abd",
+  "Revocation is a recorded retraction": "1305a0c91c1c6c1f210ca6cc58a89400204885d32fa96ba702b1663129e161fb",
   "Revocation removes read access immediately": "218da0db1b4139a5af653aecc649861a3f96818c32eba6510ceccd2d1a0d8594",
+  "Unresolvable issuers are refused": "11fb184fd68cc80954af9a61143c9060635df5852fd96dfee427b07fe26d6570",
   "Writes under a revoked grant are kept and flagged": "58d42d696345be912f9402bd5fc8c4cbe024a2d3689a0686ac8ba15ed93cfd32"
  },
  "identity-resolution": {
@@ -100,6 +102,7 @@
   "Policy compiles to the model policy": "75ac514266434a5cd2a7a6f7c9dc13b91d9a108a6b51e68e32417d8b5df7f758",
   "Policy has no allow rules": "d0ed626d77a7bf8af9ffaf7e4378a018dcf352b2d66008b73e492c5205cfdd03",
   "Policy is an owner-signed record": "797c89d76af50fef311d47f8057c30cc9dc0b4d16ded552f11423476bfb62722",
+  "Policy sets relationship and delegation settings": "af7da0bb4fab8d84d54e4df45c0f410ffcd84faf6e4a7dfae75a9634d493ea10",
   "Policy versions supersede and are judged at node time": "d18cd4cf3c8a8962b9e452e76cc1a5fa575c4b6fdafec602b787f7a1897cc165",
   "Post-admission effects never refuse": "be26a1cd5a6d73a9ba2692167477ec8e9d470db28ec8a826965b796145f78063",
   "Rate limits use node-time windows": "be7efe0fedbeb13614d04f577d4fdf26fadd15ed3ffbd17145fdafd118ab79fc",
@@ -108,7 +111,7 @@
  },
  "protocol-definitions": {
   "Compilation to the Lean protocol model": "2b2bdee50fb8996af04a0a98e00bb35560255f6818fcf2e0e9b57ad6f1b55b2c",
-  "Custody is declared per type": "89d38950166333718cd8590cd3ca692a77cec8b810a76aeb6ea3bced95e52885",
+  "Custody is declared per type": "2385018f9a1f91efb5915f5605a6fdfcd927f5c4a873ec499b68d6e7a7eeae8f",
   "Named predicates are bounded queries": "acc429c4b831c75a72fcdcc365eb01dedf5f38cbb77124b8b19f7d940c15e2f0",
   "Named queries are declared with budgets": "8197c5335d3798f76edd60195761196ec0ac29d88d58361f087c19d0c1a73d5d",
   "New versions apply to new messages only": "b6c6b0417ed7c4fcd92ee8769fc3e306dccd337cbf67411b61a0fffa23081931",

@@ -198,6 +198,16 @@ Owner did:webvh logs use a Credenza extension (`did:webvh:1.0+credenza-composite
 
 ADR 0023 was accepted on 2026-12-22, when owner DID creation moved into M1 with `m1-storage-ingest`.
 
+## Single enforcement path
+
+The ingest pipeline is the only place protocol rules are enforced; they are not also installed as tiramemsu commit-time constraints, and owner-sync re-checks merged statements instead.
+
+- cites:: [[adr:0024]] {intent: citesAsSourceDocument}
+- amends:: [[decisions#Layered protocols]]
+- motivated_by:: [[decisions#Lean-guided specification]] {weight: primary, note: "the rules the model proves are the rules that run"}
+
+ADR 0024 was accepted on 2026-12-22, when carving `m1-protocols-grants-policy`.
+
 ## Language bindings
 
 One UniFFI facade generates Swift, Kotlin and Python bindings and napi-rs exposes it to Node; bindings are thin, never pass secret bytes and are the only crates allowed generated unsafe code.

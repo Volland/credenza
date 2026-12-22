@@ -1,0 +1,235 @@
+## 1. Prerequisites
+
+- [ ] 1.1 Confirm `m1-storage-ingest` is archived, or that its crates `cz-store`, `cz-identity` and `cz-ingest` are complete on main (its tasks 2–6 done).
+  - **Spec:** proposal "M1 sequence"; design D25.
+  - **Proof:** n/a.
+  - **Verify:** `ls -d openspec/changes/archive/*-m1-storage-ingest`, or `openspec instructions apply --change m1-storage-ingest --json` → tasks 2.x–6.x complete.
+- [ ] 1.2 PREREQUISITE, owner W3C, outside this repository: pin the W3C SHACL test suite (`w3c/data-shapes`) at a commit, and vendor the cases of the closed subset under `crates/cz-protocol/tests/shacl/` with a `PINS` file.
+  - **Spec:** design "Pins"; [[openspec:protocol-definitions#Shapes use a closed SHACL subset]].
+  - **Proof:** n/a (prerequisite). Evidence: `PINS`.
+  - **Verify:** `grep -oE '[0-9a-f]{40}' crates/cz-protocol/tests/shacl/PINS | wc -l` → 1.
+- [ ] 1.3 Add the built-in contexts `urn:credenza:context:grants:v1`, `urn:credenza:context:policy:v1` and the protocol-document context to `cz-jsonld`'s built-in pin manifest, with their bytes.
+  - **Spec:** design D27; [[openspec:pinned-jsonld#Contexts are pinned by hash]].
+  - **Proof:** n/a. Evidence: pin test.
+  - **Verify:** `cargo test --locked -p cz-jsonld builtin_pins` → ok.
+
+## 2. Protocol definitions (`cz-protocol`)
+
+- [ ] 2.1 Create the crate `cz-protocol`: `ProtocolDoc` (closed), and identity as the hash of JCS(document − proof).
+  - **Spec:** [[openspec:protocol-definitions#Protocol identity is URI plus hash]]; design D1.
+  - **Proof:** n/a (ordinary). Evidence: hash vectors (with and without proof, reordered keys).
+  - **Verify:** `cargo test --locked -p cz-protocol identity` → `test result: ok`.
+- [ ] 2.2 Install as an owner-signed record under `credenza:protocols`, refusing agents and the node.
+  - **Spec:** [[openspec:protocol-definitions#Protocols are owner-signed records]]; design D6.
+  - **Proof:** n/a (ordinary). Evidence: install tests for owner, agent and node VID.
+  - **Verify:** `cargo test --locked -p cz-protocol install_author` → `test result: ok`.
+- [ ] 2.3 Add `validate`: `InvalidProtocol { pointer, reason }` for every limit, plus the fuzz target `fuzz_protocol_doc` registered in `fuzz/parsers.toml`.
+  - **Spec:** [[openspec:protocol-definitions#Protocol documents are validated at install]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: one invalid fixture per reason, and the fuzz target.
+  - **Verify:** `cargo test --locked -p cz-protocol validate` → `test result: ok`.
+- [ ] 2.4 Compile `structure` and `$actions` to the M0 `Protocol` actions.
+  - **Spec:** [[openspec:protocol-definitions#Structure and actions follow DWN semantics]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: fixture protocols (chat, credential wallet, social graph) run through the M0 `decide` corpus.
+  - **Verify:** `cargo test --locked -p cz-protocol actions` → `test result: ok`.
+- [ ] 2.5 Compile custody (default `owner`) and refuse `custody-downgrade` without `allowCustodyChange`.
+  - **Spec:** [[openspec:protocol-definitions#Custody is declared per type]]; design D3, D8.
+  - **Proof:** n/a (ordinary). Evidence: compile tests, a relay routing test (M0 kind `route`) and a downgrade test.
+  - **Verify:** `cargo test --locked -p cz-protocol custody` → `test result: ok`.
+- [ ] 2.6 Compile retention (`forever`, `ttl`, `until-ack`) with its bounds.
+  - **Spec:** [[openspec:protocol-definitions#Retention is declared per type]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: boundary tests `PT1M`, `PT59S`, `P100Y`.
+  - **Verify:** `cargo test --locked -p cz-protocol retention` → `test result: ok`.
+- [ ] 2.7 Compile `inbox: open` without bypassing the relationship check.
+  - **Spec:** [[openspec:protocol-definitions#Open inboxes still need a relationship]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: `decide` cases with and without a relationship.
+  - **Verify:** `cargo test --locked -p cz-protocol open_inbox` → `test result: ok`.
+- [ ] 2.8 Compile `response: {path, ttl}`, write `timedOut` at the deadline and refuse late replies.
+  - **Spec:** [[openspec:protocol-definitions#Request and response pairs]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: timeout tests with an injected node clock.
+  - **Verify:** `cargo test --locked -p cz-protocol request_response` → `test result: ok`.
+- [ ] 2.9 Add the SHACL subset evaluator over `cz-jsonld` datasets, with a step budget, and wire it into ingest's shapes step.
+  - **Spec:** [[openspec:protocol-definitions#Shapes use a closed SHACL subset]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: the pinned SHACL suite restricted to the subset, unsupported-feature tests and a budget test.
+  - **Verify:** `cargo test --locked -p cz-protocol shapes` → `test result: ok`.
+- [ ] 2.10 Add named predicates: typed, non-recursive and bounded.
+  - **Spec:** [[openspec:protocol-definitions#Named predicates are bounded queries]]; design D2.
+  - **Proof:** n/a (ordinary). Evidence: evaluation tests and a recursion-rejection test.
+  - **Verify:** `cargo test --locked -p cz-protocol predicates` → `test result: ok`.
+- [ ] 2.11 Add `supersedes` and `protocol-retired`; old records keep `admittedUnder` the old hash.
+  - **Spec:** [[openspec:protocol-definitions#New versions apply to new messages only]]; design D4.
+  - **Proof:** n/a (ordinary). Evidence: a supersede fixture with 40 records.
+  - **Verify:** `cargo test --locked -p cz-protocol versions` → `test result: ok`.
+- [ ] 2.12 Install the built-in system protocols, with release-fixed hashes, on store creation.
+  - **Spec:** [[openspec:protocol-definitions#System protocols are built in]]; design D5, D25.
+  - **Proof:** n/a (ordinary). Evidence: new-store and override tests.
+  - **Verify:** `cargo test --locked -p cz-protocol system` → `test result: ok`.
+
+## 3. Differential compilation (Lean first: the model exists in M0)
+
+- [ ] 3.1 Add a proptest generator of protocol documents. Compile each in Rust and emit it as `decide` cases for `cz-oracle`; Rust and Lean must agree on the decision and the witness. Check that the compiler's output is identical native and on wasm32.
+  - **Spec:** [[openspec:protocol-definitions#Compilation to the Lean protocol model]]; [[openspec:differential-oracle#Generated coverage]].
+  - **Proof:** refines the proven M0 `decide`; no new theorem.
+  - **Verify:** `cargo test --locked -p cz-oracle --test protocol_compile` → every generated case agrees; `cargo test --locked -p cz-protocol --target wasm32-unknown-unknown determinism` → ok.
+
+## 4. Grant lifecycle (`cz-grants`)
+
+- [ ] 4.1 Create the crate `cz-grants`: `GrantCredential` (closed fields, context `urn:credenza:context:grants:v1`, one composite proof, id as the multihash of its JCS form).
+  - **Spec:** [[openspec:grant-lifecycle#Grants are CredenzaGrant credentials]]; design D9, D14.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: well-formed and unknown-field fixtures.
+  - **Verify:** `cargo test --locked -p cz-grants credential` → ok.
+- [ ] 4.2 Add the built-in `credenza:grants` write rule: only the owner and delegating grantees may write.
+  - **Spec:** [[openspec:grant-lifecycle#Grants are stored under credenza:grants]]; design D13.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: write tests per author kind.
+  - **Verify:** `cargo test --locked -p cz-grants store_rule` → ok.
+- [ ] 4.3 Add `to_model`, mapping each credential to exactly one M0 `Grant`, with `proofOk` taken from the issuer key.
+  - **Spec:** [[openspec:grant-lifecycle#Grant ingest yields the model grant]]; design D9.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: every grant of the M0 `decide` corpus regenerated as a credential and round-tripped (JCS-equal).
+  - **Verify:** `cargo test --locked -p cz-grants to_model` → ok.
+- [ ] 4.4 Add `check_write`, with the policy's `maxDepth` and the named refusal rules.
+  - **Spec:** [[openspec:grant-lifecycle#Attenuation is checked when a grant is written]]; design D10.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: proptest: `check_write` accepts ⇒ `ChainValid` accepts, and mutators are refused with their rule.
+  - **Verify:** `cargo test --locked -p cz-grants attenuation` → ok.
+- [ ] 4.5 Resolve a message's grant reference by hash.
+  - **Spec:** [[openspec:grant-lifecycle#Messages reference grants by hash]]; design D9.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: reference tests (known, unknown, revoked).
+  - **Verify:** `cargo test --locked -p cz-grants reference` → ok.
+- [ ] 4.6 Add `Presentation::verify`: an inline VP chain on first contact, cached as records.
+  - **Spec:** [[openspec:grant-lifecycle#First contact presents the chain inline]]; design D11.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: first-contact and second-contact tests.
+  - **Verify:** `cargo test --locked -p cz-grants first_contact` → ok.
+- [ ] 4.7 Add `revoke`: the whole subtree in one transaction, `(id, tr)` and `revokedBy`.
+  - **Spec:** [[openspec:grant-lifecycle#Revocation is a recorded retraction]]; design D12, D15.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: a depth-3 subtree fixture; oracle `decide` and `visible` cases at `tr - 1`, `tr`, `tr + 1`.
+  - **Verify:** `cargo test --locked -p cz-grants revocation` → ok.
+- [ ] 4.8 Flag writes made under a grant that was later revoked, and never retract them.
+  - **Spec:** [[openspec:grant-lifecycle#Writes under a revoked grant are kept and flagged]]; design D12.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: an integration test over a tiramemsu file.
+  - **Verify:** `cargo test --locked -p cz-grants flagged` → ok.
+- [ ] 4.9 Make read access end at `tr` (through `visible`).
+  - **Spec:** [[openspec:grant-lifecycle#Revocation removes read access immediately]]; design D12.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: oracle `visible` cases around `tr`.
+  - **Verify:** `cargo test --locked -p cz-grants read_loss` → ok.
+- [ ] 4.10 Make the node delegation an ordinary grant (`read` + `process`).
+  - **Spec:** [[openspec:grant-lifecycle#Node delegation is a grant]]; design D13.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: delegation tests.
+  - **Verify:** `cargo test --locked -p cz-grants node_delegation` → ok.
+- [ ] 4.11 Validate relay grants: no parent, `mayDelegate` 0, actions exactly `["process"]`, and never a witness.
+  - **Spec:** [[openspec:grant-lifecycle#Relay grants are issued by authors]]; design D13.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: relayed-author and extra-action fixtures.
+  - **Verify:** `cargo test --locked -p cz-grants relay_shape` → ok.
+- [ ] 4.12 Admit relay grants from a holder-signed VP (holder = TSP sender) as `kind: relay` evidence, with `relay-holder-mismatch` otherwise.
+  - **Spec:** [[openspec:grant-lifecycle#Relay grants are admitted as evidence]]; design D16.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: gateway and holder-mismatch fixtures.
+  - **Verify:** `cargo test --locked -p cz-grants relay_evidence` → ok.
+- [ ] 4.13 Refuse with `issuer-unresolvable` when the issuer has no local key, and re-evaluate on redelivery.
+  - **Spec:** [[openspec:grant-lifecycle#Unresolvable issuers are refused]]; design D17.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: unknown-issuer and re-presented-after-import tests.
+  - **Verify:** `cargo test --locked -p cz-grants issuer_unresolvable` → ok.
+- [ ] 4.14 Add grant requests as records under `credenza:grants` path `request`, approved only by the owner through the local API.
+  - **Spec:** [[openspec:grant-lifecycle#Grant requests need owner approval]]; design D13.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: request, approve and self-issue-refused tests.
+  - **Verify:** `cargo test --locked -p cz-grants requests` → ok.
+- [ ] 4.15 Answer "who let this in" and "what did this grant admit" as `admittedUnder` queries.
+  - **Spec:** [[openspec:grant-lifecycle#Grant use is traceable]]; design D9.
+  - **Proof:** n/a (ordinary; the chain rules are proven in M0). Evidence: traceability integration test.
+  - **Verify:** `cargo test --locked -p cz-grants traceable` → ok.
+
+## 5. Policy records (`cz-policy`, `cz-core`)
+
+- [ ] 5.1 Create the crate `cz-policy`: `PolicyDocument` (JSON-LD, context `urn:credenza:context:policy:v1`, closed), owner-only through `credenza:policy`.
+  - **Spec:** [[openspec:policy-records#Policy is an owner-signed record]]; design D23.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: owner-install and agent-refused tests.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core owner_only` → ok.
+- [ ] 5.2 Use the policy version current at `m.at` for each decision.
+  - **Spec:** [[openspec:policy-records#Policy versions supersede and are judged at node time]]; design D20.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: version-boundary tests at `t-1`, `t`, `t+1`.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core versions` → ok.
+- [ ] 5.3 Add `compile(&PolicyDocument, &Catalogue)` to M0 `Policy`, with every named compile error.
+  - **Spec:** [[openspec:policy-records#Policy compiles to the model policy]]; design D18.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: a corpus `cz-policy/tests/corpus/*.json` with expected `Policy` JSON.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core compile` → ok.
+- [ ] 5.4 Add `wf`, refining `Policy.wf`, and refuse non-observable stage-1 rules with `not-envelope-observable`.
+  - **Spec:** [[openspec:policy-records#Envelope rules must be envelope-observable]]; design D18, D26.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: `wf(compile(doc))` property; seeded non-wf documents; Lean agreement through `decide`'s `wf`.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core wf` → ok.
+- [ ] 5.5 Use a deny-only language and refuse `allow` with `allow-not-supported`.
+  - **Spec:** [[openspec:policy-records#Policy has no allow rules]]; design D18.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: the M0 monotonicity theorem plus a property test that adding a rule never turns a refusal into an admission.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core restrict_only` → ok.
+- [ ] 5.6 Add `cz-core::facts::compute_facts`: facts computed before `decide`, passed in `State.facts`.
+  - **Spec:** [[openspec:policy-records#Named predicates are computed by the core]]; design D19.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: predicate catalogue tests.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core facts` → ok.
+- [ ] 5.7 Make stage-2 rules match the verified payload: trusted issuers, VC required, proof strength.
+  - **Spec:** [[openspec:policy-records#Admission rules see the verified payload]]; design D21.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: rule fixtures per condition.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core admission_rules` → ok.
+- [ ] 5.8 Write a receipt for every policy refusal, naming stage and rule.
+  - **Spec:** [[openspec:policy-records#Every refusal is recorded]]; design D21.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: a replay of the M0 corpus with receipts, whose stage and rule equal the oracle `Decision`.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core receipts` → ok.
+- [ ] 5.9 Add `cz-core::post`: retention overrides and content-free notifications that never refuse.
+  - **Spec:** [[openspec:policy-records#Post-admission effects never refuse]]; design D21.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: post-effect tests.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core post` → ok.
+- [ ] 5.10 Refuse lengthening overrides with `retention-lengthened`.
+  - **Spec:** [[openspec:policy-records#Retention overrides only shorten]]; design D21.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: override boundary tests.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core retention_override` → ok.
+- [ ] 5.11 Compile `mode`, `nodeMayAccept`, `cooldown` and `maxDepth`, with the empty-policy defaults `ownerApproved`, `false`, 86 400 000 ms and 3.
+  - **Spec:** [[openspec:policy-records#Policy sets relationship and delegation settings]]; design D24.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: the defaults test and a depth-limit test.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core settings` → ok.
+- [ ] 5.12 Decide under the empty `Policy` when no policy record exists, keeping the relationship requirement.
+  - **Spec:** [[openspec:policy-records#Absent policy is the empty policy]]; design D24.
+  - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: fresh-owner tests.
+  - **Verify:** `cargo test --locked -p cz-policy -p cz-core absent` → ok.
+- [ ] 5.13 Replace `m1-storage-ingest`'s `CompiledInputs` test builders with `cz-protocol`, `cz-grants` and `cz-policy` over the owner store, and rerun the ingest replay test.
+  - **Spec:** design D25.
+  - **Proof:** n/a. Evidence: the `m1-storage-ingest` replay test, unchanged.
+  - **Verify:** `cargo test --locked -p cz-ingest --test replay` → every case agrees.
+- [ ] 5.14 Expose install protocol, issue/revoke grant and write policy through the `credenza` facade, then regenerate the bindings and the API manifest.
+  - **Spec:** [[openspec:language-bindings#Same API in every language]].
+  - **Proof:** n/a.
+  - **Verify:** `scripts/ci.sh --bindings` → `ci: all gates passed`.
+
+## 6. Annotations
+
+- [ ] 6.1 Annotate the code implementing each `protocol-definitions` requirement with `@tg: implements:: [[openspec:protocol-definitions#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:protocol-definitions#<Requirement>#<Scenario>]]` directly above it.
+  - **Spec:** the 13 `protocol-definitions` requirements and their scenarios.
+  - **Proof:** n/a.
+  - **Verify:** `tg trace protocol-definitions --gaps` → 13/13 implemented and verified.
+- [ ] 6.2 Annotate the code implementing each `grant-lifecycle` requirement with `@tg: implements:: [[openspec:grant-lifecycle#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:grant-lifecycle#<Requirement>#<Scenario>]]` directly above it.
+  - **Spec:** the 15 `grant-lifecycle` requirements and their scenarios.
+  - **Proof:** n/a.
+  - **Verify:** `tg trace grant-lifecycle --gaps` → 15/15 implemented and verified.
+- [ ] 6.3 Annotate the code implementing each `policy-records` requirement with `@tg: implements:: [[openspec:policy-records#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:policy-records#<Requirement>#<Scenario>]]` directly above it.
+  - **Spec:** the 12 `policy-records` requirements and their scenarios.
+  - **Proof:** n/a.
+  - **Verify:** `tg trace policy-records --gaps` → 12/12 implemented and verified.
+
+## 7. Docs and typed graph
+
+- [ ] 7.1 Record D1–D28 as `type: Decision` sections, with their options, `motivated_by::` edges and binding constraints, in a new `tg.md/decisions-protocols.md`.
+  - **Spec:** design "Decisions".
+  - **Proof:** n/a.
+  - **Verify:** `tg cypher "MATCH (d:Decision) WHERE d.file CONTAINS 'decisions-protocols' RETURN count(d)"` → 28.
+- [ ] 7.2 Add `protocol-definitions`, `grant-lifecycle` and `policy-records` sections to `tg.md/architecture.md`, and list the three capabilities in its `openspec:` frontmatter.
+  - **Spec:** proposal "Impact".
+  - **Proof:** n/a.
+  - **Verify:** `tg check` → all checks passed.
+- [ ] 7.3 Run `tg check`, `tg ontology check` and `tg trace <capability> --gaps` for the three capabilities, and close every gap.
+  - **Spec:** CLAUDE.md post-task checklist.
+  - **Proof:** n/a.
+  - **Verify:** all three commands report no problems.
+
+## 8. Final gate
+
+- [ ] 8.1 `openspec validate m1-protocols-grants-policy --strict` and `scripts/carve-check m1-protocols-grants-policy` pass.
+  - **Spec:** product-spec task 3.2.
+  - **Proof:** n/a.
+  - **Verify:** both exit 0, with `0 problem(s)`.
+- [ ] 8.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64: fmt, clippy, tests, deny, the wasm32 build of the core crates, lake build, `policy-check --change m1-protocols-grants-policy --strict` and the oracle.
+  - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
+  - **Proof:** n/a.
+  - **Verify:** the local run → `ci: all gates passed`; the GitHub `ci` run on the final commit → `success`.
