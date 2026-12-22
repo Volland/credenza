@@ -31,7 +31,7 @@ This change is spec-only: its tasks review the specs, settle open questions and 
   - **Spec:** proposal P11; `owner-storage`, `mailbox`.
   - **Proof:** n/a (external). Evidence: archived tiramemsu changes.
   - **Verify:** commits pinned in `tiramemsu.lock` before `m1-storage-ingest` (shredding) and `m2-mailbox` (leases) start.
-- [ ] 2.3 PREREQUISITE, owner upstream or Credenza: P12 (`did:webvh` resolver returning the verified log with entry times).
+- [ ] 2.3 PREREQUISITE, owner upstream or Credenza: P12 (`did:webvh` resolver returning the verified log with entry times). Needed from M1: owner-seeded DID documents use the same log verifier (decided 2026-12-22).
   - **Spec:** proposal P12; `identity-resolution`.
   - **Proof:** n/a. Evidence: did:webvh test vectors pass.
   - **Verify:** resolver version or in-repo crate recorded before `m2-tsp-identity` starts.

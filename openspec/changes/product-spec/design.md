@@ -104,6 +104,30 @@ A write-ahead journal of pending blobs. It adds a second log to keep consistent 
 - motivated_by:: [[constraints#Right to erasure]] {weight: primary}
 - motivated_by:: [[constraints#Tiramemsu never forgets]]
 
+**Erasure log of signed requests, replayed on restore.** Every admitted erasure request (an owner-signed message) is also appended to an erasure log beside the store, outside every backup. Restore re-applies the log before the store opens, so an old backup cannot bring back a shredded key. The log holds no content, only the signed requests, so keeping it is consistent with never forgetting provenance. Until `m3-sync` replicates the log to the relay, a restore on a new device has only the log it is given. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[constraints#Right to erasure]] {weight: primary}
+- motivated_by:: [[constraints#Tiramemsu never forgets]]
+- motivated_by:: [[decisions#Receipts and blobs]]
+
+<option id="erasure-log-replay" outcome="chosen">
+
+Erasures become recorded, verifiable facts (each entry is the owner's signed request), and restore re-applies them idempotently.
+
+</option>
+
+<option id="keys-outside-backup" outcome="rejected">
+
+Keep content keys in a separate key file wrapped by the owner keystore. That file needs its own durable copy, which reintroduces the same problem.
+
+</option>
+
+<option id="backup-epoch-keys" outcome="rejected">
+
+Encrypt backups under an epoch key destroyed at each erasure. One erasure would make every older backup useless.
+
+</option>
+
 **Host traits for native and wasm32.** `StoreHost` (open, lock, snapshot) and `BlobStore` (put, get, delete, list). A native filesystem host, and a wasm32 host over the Origin Private File System.
 
 - motivated_by:: [[constraints#WebAssembly host limits]] {weight: primary}
@@ -116,8 +140,8 @@ A write-ahead journal of pending blobs. It adds a second log to keep consistent 
   - `BlobStore` trait; `Retention { Forever, Ttl(Duration), UntilAck }`
   - `erase(record_cid, request_cid)`
   - `sweep_expired(now: NodeTime)`
-  - `backup(&self, sink)`, `restore(source) -> Result<OwnerStore, StoreError>`
-- `StoreError` variants: `OwnerNotFound`, `UnsupportedLayout { found, supported }`, `StoreLocked`, `BlobCorrupt { cid }`, `ContentErased`, `BackupIncomplete { missing }`, `StorageFull`.
+  - `backup(&self, sink)`, `restore(source, erasure_log) -> Result<OwnerStore, StoreError>`; the erasure log is appended on every admitted erasure
+- `StoreError` variants: `OwnerNotFound`, `UnsupportedLayout { found, supported }`, `StoreLocked`, `BlobCorrupt { cid }`, `ContentErased`, `BackupIncomplete { missing }`, `ErasureLogInvalid { entry }`, `StorageFull`.
 - Crate `cz-store-native`: filesystem host with `flock`.
 - Crate `cz-store-opfs`: wasm32 OPFS host.
 - Every crate is `forbid(unsafe_code)`.
@@ -137,6 +161,7 @@ A write-ahead journal of pending blobs. It adds a second log to keep consistent 
 | Owner-requested erasure | Erasure test, plus the refusal-receipt test for non-owners |
 | Structure is never deleted | Direct-SQLite DELETE test, relying on the tiramemsu triggers; as-of read test |
 | Backups are consistent units | Backup under concurrent load; missing-blob restore test |
+| Erasures survive restore | Restore of a pre-erasure backup with the log; tampered-log test |
 | Same storage behaviour on native and wasm32 | The same suite under `wasm-bindgen-test` in headless Chromium |
 
 No M0 oracle kind is fed: storage holds no authorization logic.
@@ -156,13 +181,11 @@ No M0 oracle kind is fed: storage holds no authorization logic.
 | Owner-requested erasure | m1-storage-ingest |
 | Structure is never deleted | m1-storage-ingest |
 | Backups are consistent units | m1-storage-ingest |
+| Erasures survive restore | m1-storage-ingest |
 | Same storage behaviour on native and wasm32 | m1-storage-ingest |
 
 #### Open questions
 
-- **→ m1-storage-ingest** (owner: Volodymyr Pavlyshyn). Restoring a backup taken *before* an erasure brings back the shredded key. Options:
-  - an erasure log that is replicated to the relay and replayed on restore;
-  - keeping content keys outside the backup, wrapped by the owner keystore.
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). `until-ack` expiry depends on acks from the mailbox capability. Storage provides the sweep, and mailbox decides when an item counts as acked.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Unfetched owner-custody blobs on the relay** (adr:0007 deletes the blob "on ack or TTL"). The relay's receipt of an opaque entry has no TTL or protocol hint, since it cannot read the inner message, so only the owner's ack frees the blob. Should the outer envelope carry a retention hint, or the relay apply an operator default for unfetched mail (the mailbox model already has a ttl tick)?
@@ -211,6 +234,33 @@ Cache refusals by hash. A message refused before its sender's relationship was a
 - motivated_by:: [[decisions#VID methods and TSP stack]]
 - motivated_by:: [[decisions#Hybrid post-quantum crypto]]
 
+**Owner-seeded DID documents in M1.** M1 has no network, so the owner imports authors' `did:webvh` logs (or `did:peer:2` identifiers) into the store. Imports go through the same log verifier and storage as M2 resolution, so the identity-resolution requirements for log verification, pre-rotation, stored versions and forks are carved into `m1-storage-ingest`; M2 adds fetching over HTTPS. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#VID methods and TSP stack]] {weight: primary}
+- motivated_by:: [[decisions#Author-signed messages]]
+
+<option id="owner-seeds-dids" outcome="chosen">
+
+Real third parties can write in M1, and nothing verified in M1 is verified differently in M2.
+
+</option>
+
+<option id="peer-only-m1" outcome="rejected">
+
+Accept only the owner and `did:peer:2` authors in M1. Authors on `did:web(vh)` could not write until M2.
+
+</option>
+
+<option id="fixture-resolver" outcome="rejected">
+
+An injected in-memory resolver for tests only. M1 could not ingest from real third parties.
+
+</option>
+
+**Size limits.** The inner message stays at most 16 KiB (it holds only metadata and a CID). Blob `maxSize` defaults to 1 MiB, and a protocol type may declare its own up to a hard ceiling of 64 MiB. The numbers are revisited after M1 profiling. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Receipts and blobs]]
+
 **Unverified credentials only when opted in.** A failed proof always refuses. A credential with no verified proof is refused, unless its type sets `allowUnverified`. In that case it is projected and flagged, and default queries exclude it.
 
 - motivated_by:: [[decisions#Record plus projection]]
@@ -254,7 +304,8 @@ DWN-style pruning. This lets one author retract other authors' records.
   - `cz-crypto` for the composite signature and `accept_inbound`;
   - `cz-jsonld` for `expand` and `canonicalize`;
   - `cz-store`;
-  - `cz-protocol` for compiled protocols and shapes.
+  - `cz-protocol` for compiled protocols and shapes;
+  - `cz-identity` for `WebvhLog::verify` and `key_at` (owner-seeded DID documents).
 
 #### Evidence
 
@@ -274,6 +325,8 @@ DWN-style pruning. This lets one author retract other authors' records.
 | Admission is recorded with the record | `admittedUnder` equals the `decide` witness on the M0 `decide` corpus replayed through ingest |
 | Every refusal writes a receipt | One test per rule id; undecodable payload test |
 | Ingest is atomic | Failpoint and crash-injection harness shared with `owner-storage` |
+| Owners seed author DID documents | Import fixtures (valid, tampered, non-owner); a seeded author's message through ingest |
+| Data matches its declared type | Mismatched `dataFormat` and undeclared-context fixtures |
 
 Feeds the M0 oracle kinds `decide`, `route` and `accept`. A replay test runs their corpora through `ingest` and checks that each outcome (admit/witness or refusal stage/rule) equals the oracle's expected result.
 
@@ -295,11 +348,11 @@ Feeds the M0 oracle kinds `decide`, `route` and `accept`. A replay test runs the
 | Admission is recorded with the record | m1-storage-ingest |
 | Every refusal writes a receipt | m1-storage-ingest |
 | Ingest is atomic | m1-storage-ingest |
+| Owners seed author DID documents | m1-storage-ingest |
+| Data matches its declared type | m1-storage-ingest |
 
 #### Open questions
 
-- **→ m1-storage-ingest** (owner: Volodymyr Pavlyshyn). In M1 (no TSP), how does the author's DID document reach the store before the first message? Proposal: the owner seeds `credenza:did` records. M2's `identity-resolution` automates this.
-- **→ m1-storage-ingest** (owner: Volodymyr Pavlyshyn). The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses. Revisit them after M1 profiling.
 
 ### protocol-definitions
 
@@ -861,10 +914,10 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 |---|---|
 | DID methods follow the role | m2-tsp-identity |
 | Resolution is the only HTTPS exchange | m2-tsp-identity |
-| did:webvh logs are verified in full | m2-tsp-identity |
-| Pre-rotation is enforced | m2-tsp-identity |
-| Resolved documents are stored with valid time | m2-tsp-identity |
-| Logs never shrink or fork | m2-tsp-identity |
+| did:webvh logs are verified in full | m1-storage-ingest |
+| Pre-rotation is enforced | m1-storage-ingest |
+| Resolved documents are stored with valid time | m1-storage-ingest |
+| Logs never shrink or fork | m1-storage-ingest |
 | Messages verify against the key valid at receipt | m2-tsp-identity |
 | Credential proofs verify against the key valid at creation | m2-tsp-identity |
 | Verification methods are hybrid | m2-tsp-identity |
@@ -875,7 +928,7 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 
 #### Open questions
 
-- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2. Confirm when carving m1-protocols-grants-policy.
+- **→ m1-protocols-grants-policy** (owner: Volodymyr Pavlyshyn). M1 has no network, but grant ingest needs issuer keys: M1 resolves owner, `did:peer:2` and owner-seeded `did:webvh` keys from the local store (record-ingest "Owners seed author DID documents"), and any other issuer waits for M2. Confirm when carving m1-protocols-grants-policy.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
@@ -2091,6 +2144,7 @@ end Credenza.Sync
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)? The current spec includes them, so the owner gets one history.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Erasure log replication.** owner-storage keeps the owner's signed erasure requests in an erasure log that restore replays ("Erasures survive restore"). m3-sync must replicate that log to the relay so a restore on a new device can replay erasures made after the backup; decide whether this extends "Erasure propagates through sync" or is a new requirement.
 
 ### agent-access
 
@@ -2201,6 +2255,7 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-storage-ingest | owner-storage | Owner-requested erasure |
 | m1-storage-ingest | owner-storage | Structure is never deleted |
 | m1-storage-ingest | owner-storage | Backups are consistent units |
+| m1-storage-ingest | owner-storage | Erasures survive restore |
 | m1-storage-ingest | owner-storage | Same storage behaviour on native and wasm32 |
 | m1-storage-ingest | record-ingest | Ingest is the only write path |
 | m1-storage-ingest | record-ingest | Messages are strict and bounded |
@@ -2217,6 +2272,11 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-storage-ingest | record-ingest | Every refusal writes a receipt |
 | m1-storage-ingest | record-ingest | Ingest is atomic |
 | m1-storage-ingest | record-ingest | Data matches its declared type |
+| m1-storage-ingest | record-ingest | Owners seed author DID documents |
+| m1-storage-ingest | identity-resolution | did:webvh logs are verified in full |
+| m1-storage-ingest | identity-resolution | Pre-rotation is enforced |
+| m1-storage-ingest | identity-resolution | Resolved documents are stored with valid time |
+| m1-storage-ingest | identity-resolution | Logs never shrink or fork |
 | m1-protocols-grants-policy | protocol-definitions | Protocol identity is URI plus hash |
 | m1-protocols-grants-policy | protocol-definitions | Protocols are owner-signed records |
 | m1-protocols-grants-policy | protocol-definitions | Protocol documents are validated at install |
@@ -2268,10 +2328,6 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-records-api | record-queries | Invalid requests are rejected before evaluation |
 | m2-tsp-identity | identity-resolution | DID methods follow the role |
 | m2-tsp-identity | identity-resolution | Resolution is the only HTTPS exchange |
-| m2-tsp-identity | identity-resolution | did:webvh logs are verified in full |
-| m2-tsp-identity | identity-resolution | Pre-rotation is enforced |
-| m2-tsp-identity | identity-resolution | Resolved documents are stored with valid time |
-| m2-tsp-identity | identity-resolution | Logs never shrink or fork |
 | m2-tsp-identity | identity-resolution | Messages verify against the key valid at receipt |
 | m2-tsp-identity | identity-resolution | Credential proofs verify against the key valid at creation |
 | m2-tsp-identity | identity-resolution | Verification methods are hybrid |
@@ -2384,7 +2440,7 @@ Glossary additions (task 4.2), each `defines::` its ADR:
 - **Spec drift before carving.** Requirements written now may be wrong by M3. → Carving moves them unchanged *or* changes them in the carving change's delta with a reason; `scripts/carve-check` makes a silent rename impossible.
 - **Lean scope grows** from one model to five. → Each model is a separate verified module over the shared `Credenza.Authz` vocabulary; `owner-sync` waits on P14 rather than modelling tiramemsu here.
 - **External drafts** (TSP, did:webvh, ML-DSA cryptosuite, MCP) move. → Prerequisites P10–P14 pin versions before the carving change that needs them; a draft change is a new carving-change delta, not an edit here.
-- **Size.** 176 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
+- **Size.** 178 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
 
 ## Migration Plan
 
@@ -2392,18 +2448,13 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision.
-
-**m1-storage-ingest** (3)
-- owner-storage: Restoring a backup taken *before* an erasure brings back the shredded key.
-- record-ingest: In M1 (no TSP), how does the author's DID document reach the store before the first message?
-- record-ingest: The default `maxSize` of 1 MiB and the 16 KiB message limit are first guesses.
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions.
 
 **m1-protocols-grants-policy** (8)
 - grant-lifecycle: Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
 - grant-lifecycle: Whether an issuer (not the owner) revoking a grant it issued should notify the owner by receipt; specified as allowed, notification not specified.
 - policy-records: The surface syntax of policy documents (JSON-LD with a Credenza context vs plain JSON) is not chosen; the spec fixes only the compiled form and the errors.
-- identity-resolution: M1 has no network, but grant ingest needs issuer keys: M1 resolves only owner and `did:peer:2` keys from the local store, and grants from other issuers wait for M2.
+- identity-resolution: M1 has no network, but grant ingest needs issuer keys: M1 resolves owner, `did:peer:2` and owner-seeded `did:webvh` keys from the local store (record-ingest "Owners seed author DID documents"), and any other issuer waits for M2.
 - protocol-definitions: **One enforcement path** (adr:0005 lowers protocol rules to "tiramemsu commit-time constraints"). The specs enforce them in the ingest pipeline (`decide`, `route`, the shapes step), and owner-sync merges do not re-check them. Either install compiled rules as commit-time constraints as well, or amend adr:0005 to name the ingest pipeline and add a sync requirement that merged statements are re-checked.
 - protocol-definitions: **Custody pinned per protocol URI** (adr:0003 risk). "New versions apply to new messages only" lets a superseding version change a type from `owner` to `node` custody with no check. Should such a change need an explicit owner override, or a policy that pins custody per protocol URI and type path?
 - grant-lifecycle: **Relay grants presented inline** (adr:0019). "Grants are stored under credenza:grants" admits writes only from the owner and delegating grantees, and "First contact presents the chain inline" has the message author sign the VP. A relay grant's sender is not its author: who signs its VP, and is its ingest exempt from the grants write rule?
@@ -2440,12 +2491,13 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 - mailbox: **Pull filter** (adr:0012: `pull(after, filter, limit)`). `pull` and `Op.pull` take no filter, so a consumer narrows entries only through its grant. Add a filter (protocol, path, sender) applied after `mayPull`, extending `pull_no_gap` to filtered pulls, or record that grant scope is the only filter.
 - mailbox: **Leases on revocation.** agent-access ("Revoking the agent's grant cuts it off") requires the agent's leases to be released, but "Leases are exclusive and expire at node time" releases them only at expiry. Add release on revocation, with its theorem, or relax agent-access to expiry.
 
-**m3-sync** (5)
+**m3-sync** (6)
 - owner-storage: Whether erasure of `custody: owner` content must also propagate to the relay's receipts.
 - policy-records: Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
 - owner-sync: **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)?
 - owner-sync: **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
 - owner-sync: **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
+- owner-sync: **Erasure log replication.** Replicate the owner's erasure log to the relay so restores on a new device replay later erasures.
 
 **m3-named-queries** (1)
 - protocol-definitions: The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language.

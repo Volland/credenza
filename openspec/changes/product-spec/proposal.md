@@ -70,7 +70,7 @@ None. M0 capabilities (`authorization-model`, `differential-oracle`, `hybrid-sig
 |---|---|---|---|---|
 | P10 | `tsp_sdk` relationship control messages (request, accept, cancel), nested relationships and routed mode, at a pinned version | OpenWallet Foundation TSP maintainers | M2 | exact version in `Cargo.toml`; spike S2 report |
 | P11 | tiramemsu volatile table with expiring entries (leases) and per-subject key crypto-shredding | tiramemsu maintainers | M1 (shredding), M2 (leases) | archived tiramemsu changes, commit pinned in `tiramemsu.lock` |
-| P12 | A `did:webvh` resolver crate (or in-repo implementation) that returns the full verified log with entry times | upstream / Credenza | M2 | exact version, or an in-repo crate with the did:webvh test vectors passing |
+| P12 | A `did:webvh` resolver crate (or in-repo implementation) that returns the full verified log with entry times | upstream / Credenza | M1 (owner-seeded DID documents), M2 (resolution) | exact version, or an in-repo crate with the did:webvh test vectors passing |
 | P13 | MCP specification revision with elicitation, and a pinned Rust MCP SDK | MCP maintainers | M3 | exact versions pinned; elicitation round trip in the M3 change |
 | P14 | A Lean model of the tiramemsu change set sufficient for `owner-sync` theorems (filter, cursor, merge) | lean-tiramemsu maintainers | M3 | archived change in `../lean-tiramemsu`, commit pinned |
 

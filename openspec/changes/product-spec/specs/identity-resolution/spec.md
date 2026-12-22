@@ -31,7 +31,7 @@ DID resolution SHALL be the only exchange outside TSP: the resolver SHALL issue 
 - **THEN** only the resolver and transport crates may depend on an HTTP client crate (`[[openspec:language-bindings#No transport in bindings]]`)
 
 ### Requirement: did:webvh logs are verified in full
-The resolver SHALL verify a `did:webvh` log from its first entry: the SCID, the hash chain of entry hashes, each entry's proof by an authorized update key, monotonic `versionTime`, and witness proofs when the log requires them. Any failure SHALL reject the whole log with `LogInvalid { entry, reason }`; a partially verified log SHALL never be used. Milestone: M2.
+The resolver SHALL verify a `did:webvh` log from its first entry: the SCID, the hash chain of entry hashes, each entry's proof by an authorized update key, monotonic `versionTime`, and witness proofs when the log requires them. Any failure SHALL reject the whole log with `LogInvalid { entry, reason }`; a partially verified log SHALL never be used. Milestone: M1.
 
 #### Scenario: Broken chain
 - **WHEN** entry 3's `versionId` hash does not match the hash of entry 3 with its predecessor's id
@@ -42,7 +42,7 @@ The resolver SHALL verify a `did:webvh` log from its first entry: the SCID, the 
 - **THEN** every valid log resolves to the expected document and every invalid log fails with `LogInvalid`
 
 ### Requirement: Pre-rotation is enforced
-When a `did:webvh` log commits to `nextKeyHashes`, each later entry SHALL be authorized only by an update key whose multihash appears in the previous entry's `nextKeyHashes`; otherwise the log SHALL fail with `LogInvalid { reason: "pre-rotation" }`. Credenza-created owner DIDs SHALL always commit to next keys. Milestone: M2.
+When a `did:webvh` log commits to `nextKeyHashes`, each later entry SHALL be authorized only by an update key whose multihash appears in the previous entry's `nextKeyHashes`; otherwise the log SHALL fail with `LogInvalid { reason: "pre-rotation" }`. Credenza-created owner DIDs SHALL always commit to next keys. Milestone: M1.
 
 #### Scenario: Stolen current key
 - **WHEN** an attacker with the current update key appends an entry signed by a new key not committed in `nextKeyHashes`
@@ -53,7 +53,7 @@ When a `did:webvh` log commits to `nextKeyHashes`, each later entry SHALL be aut
 - **THEN** its first entry has a non-empty `nextKeyHashes`, and the pre-rotation key is kept in the owner keystore only
 
 ### Requirement: Resolved documents are stored with valid time
-Each verified DID document version SHALL be stored as a record under the built-in protocol `credenza:dids`, with valid time `[versionTime of the entry, versionTime of the next entry)` (open-ended for the last) and transaction time the node time of resolution. Re-resolution SHALL append only new entries. Milestone: M2.
+Each verified DID document version SHALL be stored as a record under the built-in protocol `credenza:dids`, with valid time `[versionTime of the entry, versionTime of the next entry)` (open-ended for the last) and transaction time the node time of resolution. Re-resolution SHALL append only new entries. Milestone: M1.
 
 #### Scenario: Three versions
 - **WHEN** a log has entries at 2027-01-01, 2027-03-01 and 2027-06-01
@@ -64,7 +64,7 @@ Each verified DID document version SHALL be stored as a record under the built-i
 - **THEN** one record is added and the previous last record's valid time is closed at the new entry's `versionTime`
 
 ### Requirement: Logs never shrink or fork
-A re-resolved `did:webvh` log SHALL extend the stored one; a log that is shorter or whose entries differ from stored entries SHALL fail with `LogForked { entry }`. The stored versions SHALL stay in force and the owner SHALL be notified with a receipt. Milestone: M2.
+A re-resolved `did:webvh` log SHALL extend the stored one; a log that is shorter or whose entries differ from stored entries SHALL fail with `LogForked { entry }`. The stored versions SHALL stay in force and the owner SHALL be notified with a receipt. Milestone: M1.
 
 #### Scenario: Rewritten history
 - **WHEN** the host serves a log whose entry 2 differs from the stored entry 2

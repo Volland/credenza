@@ -141,6 +141,17 @@ A backup of an owner SHALL contain a snapshot of the tiramemsu file as of one co
 - **WHEN** a backup runs while 1,000 messages are ingested concurrently and is restored
 - **THEN** restore succeeds and the restored store equals the source as of the backup's transaction t
 
+### Requirement: Erasures survive restore
+Each admitted erasure request SHALL also be appended, as its signed message bytes, to the owner's erasure log, a file beside the store that no backup contains. Restore SHALL take an erasure log and re-apply every request in it whose record is in the snapshot before the restored store opens; a request whose author signature fails SHALL stop the restore with `ErasureLogInvalid { entry }`. Milestone: M1.
+
+#### Scenario: Backup older than an erasure
+- **WHEN** a backup taken at transaction 100 is restored with the erasure log after the record it holds was erased at transaction 120
+- **THEN** reading the record's data fails with `ContentErased` and its `erasedAt` is the original erasure's node time
+
+#### Scenario: Tampered erasure log
+- **WHEN** an entry of the erasure log has a modified byte
+- **THEN** restore fails with `ErasureLogInvalid` naming that entry and the restored store is not opened
+
 ### Requirement: Same storage behaviour on native and wasm32
 The storage layer SHALL reach files and blobs only through the `StoreHost` and `BlobStore` traits, with a native filesystem host and a wasm32 host over the browser's Origin Private File System. The storage test suite SHALL run unchanged against both hosts, and the wasm32 build SHALL have no other file or network access. Milestone: M1.
 

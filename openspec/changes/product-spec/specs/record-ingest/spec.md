@@ -27,7 +27,7 @@ The inner message SHALL be a JSON object with exactly the fields `op`, `author`,
 - **THEN** it is refused with rule `malformed-message` before any signature is verified
 
 ### Requirement: Data is bound by CID
-The data bytes SHALL hash to the message's `dataCid` (CIDv1, sha2-256), and their size SHALL not exceed the protocol type's `maxSize` (default 1 MiB). A mismatch SHALL be refused with rule `data-cid-mismatch` and an oversize payload with rule `data-too-large`, both at stage `admission`. Milestone: M1.
+The data bytes SHALL hash to the message's `dataCid` (CIDv1, sha2-256), and their size SHALL not exceed the protocol type's `maxSize` (default 1 MiB; at most 64 MiB, and install refuses a larger one with `InvalidProtocol`). A mismatch SHALL be refused with rule `data-cid-mismatch` and an oversize payload with rule `data-too-large`, both at stage `admission`. Milestone: M1.
 
 #### Scenario: Data swapped in transit
 - **WHEN** the signed message names CID `bafkA` and the attached data hashes to `bafkB`
@@ -103,6 +103,25 @@ A credential with a failed proof SHALL be refused with rule `credential-proof-fa
 #### Scenario: Unverified allowed by protocol
 - **WHEN** a type sets `allowUnverified: true` and a credential has only an unsupported proof
 - **THEN** it is stored and projected with `verification: unverified`
+
+### Requirement: Owners seed author DID documents
+The owner VID, and only it, SHALL be able to import a `did:webvh` log or a `did:peer:2` identifier into its store. An imported log SHALL be verified, stored and extended exactly as a resolved one (identity-resolution), with transaction time the node time of import. A message whose author has no stored DID document SHALL be refused at stage `admission` with rule `author-unresolvable`. Milestone: M1.
+
+#### Scenario: Seeded author's message verifies
+- **WHEN** the owner imports Alice's two-entry `did:webvh` log and Alice then sends a message signed with her current key
+- **THEN** its author signature is verified against the imported key and the record carries `authorSignature: verified`
+
+#### Scenario: Unknown author
+- **WHEN** a message arrives from an author whose DID document was never imported
+- **THEN** it is refused with rule `author-unresolvable` and a refusal receipt is written
+
+#### Scenario: Tampered log import
+- **WHEN** the owner imports a log whose second entry's proof does not verify
+- **THEN** the import fails with `LogInvalid { entry: 2 }` and nothing is stored
+
+#### Scenario: Import by a non-owner
+- **WHEN** a VID other than the owner submits a DID log for import
+- **THEN** it is refused at stage `admission` with rule `import-not-owner`
 
 ### Requirement: Data matches its declared type
 A message's `dataFormat` SHALL be one of the media types its protocol type declares in `dataFormats`, and JSON-LD data SHALL use only the contexts its type declares in `contexts` (adr:0004, adr:0005). A mismatched `dataFormat` SHALL be refused at stage `admission` with rule `data-format-mismatch` before any proof is verified or anything is projected; a context that is pinned but not declared by the type SHALL be refused with rule `projection-failed` and error `UnknownContext`. Milestone: M1.
