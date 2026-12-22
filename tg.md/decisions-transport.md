@@ -56,7 +56,7 @@ The browser package must ship JavaScript glue for the carrier, kept in step with
 
 <consequence kind="risk">
 
-Browser `EventSource` sends `Last-Event-ID` only on its own reconnects, so the first connect after a reload needs the cursor another way (a query parameter or a streaming `fetch`), which relays must accept.
+Browser `EventSource` sends `Last-Event-ID` only on its own reconnects, so the first connect after a reload needs the cursor another way. Settled with the owner on 2026-12-22: the browser carrier uses a streaming `fetch` that always sends `Last-Event-ID` from the persisted cursor, and relays never take the cursor from the URL (`m2-tsp-identity` design D15).
 
 </consequence>
 

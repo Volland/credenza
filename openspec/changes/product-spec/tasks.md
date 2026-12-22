@@ -60,10 +60,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map"; design `record-queries` Lean model.
   - **Proof:** the carved `Machine-checked` scenarios move with their theorem signatures into the new change's design.
   - **Verify:** as 3.1; `lake exe policy-check --change m1-records-api` lists every carved theorem as pending. As built (2026-12-22): the owner settled the three questions first. Timing is out of scope for v1. A watchdog firing returns `InternalError { incident }`. There is no `includeRetracted` flag. 12 requirements carved (record-queries tier 1, with local subscriptions); the three named-query requirements stay for m3-named-queries. The new design keeps the Lean model with the request types fixed (including `named`) and the 19 tier-1 theorem signatures. `policy-check --change m1-records-api` lists all twelve as pending, and spec-lean-consistency checks the change as critical path.
-- [ ] 3.4 Carve `m2-tsp-identity` (`identity-resolution`, `tsp-messaging`).
+- [x] 3.4 Carve `m2-tsp-identity` (`identity-resolution`, `tsp-messaging`).
   - **Spec:** design "Carving map".
   - **Proof:** n/a.
-  - **Verify:** as 3.1.
+  - **Verify:** as 3.1. As built (2026-12-22): the owner settled the six questions first. Grants verify at their proof's `created` time, bounded by receipt (I3 revised; adr:0011 holds, no amendment). Witnesses are optional and off by default. Route entries use the Credenza-defined `CredenzaTSPRoute`. Browser carriers resume with a streaming `fetch` and a `Last-Event-ID` header (new requirement). Push lives in a third allowlisted crate, `cz-push`. The chunk window is a relay setting (1–60 min). 24 requirements carved (9 identity-resolution, 15 tsp-messaging); 73 remain.
 - [ ] 3.5 Carve `m2-relay-relationships` (`relay-host`, `relationships`, `policy-records` stage 1). Critical path for `relationships`.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3 for `relationships`.

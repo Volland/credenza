@@ -181,7 +181,7 @@ Mapping table (credential → `Grant`):
 | `scope.conditions` (compiled with the policy predicate compiler, default `always`) | `scope.condition` |
 | `scope.filter` (default `any`) | `scope.filter` |
 | `parent` | `parent` |
-| composite proof verified under the issuer key valid at node time of receipt | `proofOk` |
+| composite proof verified under the issuer key valid at the proof's `created` time, no later than receipt (identity-resolution) | `proofOk` |
 
 ### D10. Attenuation is checked twice: at write time and at decision time
 

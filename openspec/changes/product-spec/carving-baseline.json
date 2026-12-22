@@ -32,7 +32,7 @@
   "Writes under a revoked grant are kept and flagged": "58d42d696345be912f9402bd5fc8c4cbe024a2d3689a0686ac8ba15ed93cfd32"
  },
  "identity-resolution": {
-  "Credential proofs verify against the key valid at creation": "45e161d9f389d049855de6674742e75d458e1ee0561e33b71179a2a610c1db02",
+  "Credential proofs verify against the key valid at creation": "2a81c6a8cb3bba615a493e39d0b7572d90dcf11cff8341723efe38a8a6c7ddda",
   "DID methods follow the role": "a2111dac28fc81eee4b8c92735916ee7f955686bb718648d926188abc4e963dd",
   "Logs never shrink or fork": "8c8f35ed09713f55309d812bad33d0e61ba95bd7d4a6c36630021209372f9a37",
   "Messages verify against the key valid at receipt": "7fbbd8628f031f576b466be65c1b0c9e8a4fc68b431b18ef73c757877602ab85",
@@ -43,7 +43,7 @@
   "Resolution is the only HTTPS exchange": "3405b2900ba10ea0d9183ac009330a74ec415bc458b94d6cba9ac1e266c52ec3",
   "Resolution results expire by node time": "a32852c079181f583d0b7af8751f1f076fac78d68a6330b4a511aa29e239ffd1",
   "Resolved documents are stored with valid time": "7f8d0cce7711976d75628585ae278cd7222b6c06e1d5fe79a3507d13769cfda6",
-  "Routes are published in the owner document": "120abf6ecda4eff0908be3f0b079c82202f228952078b08c35f04bf12b204f86",
+  "Routes are published in the owner document": "c35727570811324ae4e1f1dc3ba898d0f6e9405de7a246b494dc989eb8df88da",
   "Verification methods are hybrid": "7d2f1bbd24417d1121b9061fa70b614579073e7158d42c2850f67ca7efdcefd4",
   "did:webvh logs are verified in full": "fb509cc5f6c41ccd38d175817678ccd3cdea5645a0f94f6b5742a88b26d3a047"
  },
@@ -192,8 +192,9 @@
   "The system file holds only routing, quotas and registry": "1b67a8a22e1c9d401564638e6207c8fed648e003584ab9c150d944e4472f7065"
  },
  "tsp-messaging": {
+  "Browser carriers resume from a stored cursor": "ed2f06fbae442eafa11a4233144e92c96a0abe854ecd0ba0fa86d2b93f070779",
   "Envelopes are bounded": "c37cdbdf7942a329738c97f61b6d029a334e8715148bb7d3b658bbb6b6d5f786",
-  "Large data travels in CID-addressed chunks": "35c44f5c96b43db90e77793e96f6861ceea86633d4a5fc6d2f3234e863e7d857",
+  "Large data travels in CID-addressed chunks": "da684e37d8dc71f4c52f9061fcfba72f7f575e4e75a2dbba7f6ff8a513f27dbd",
   "Messages carry a detached composite author signature": "47cf00e23f9b859669a139fab6cd0d5aefbd9c234cb0137abf9d705bf7fe874f",
   "Only two exceptions use other transports": "ad35c5918354772a0caceee2b982fdf2b85f01f2006f8589c5e43262a63898ac",
   "Owner-custody messages travel nested through the relay": "4d529c096c02b07faa681944f186bce30fd25863e79ef5f7169c20d257cdbfd4",
@@ -204,7 +205,7 @@
   "Routes come from the owner's DID document": "bfd33867a2bbfadb2a96a1bfc062c4847b50c884752d766a3b5e206e47717eb6",
   "Sealing follows custody": "c1204338cb62fec7ce86cfd44d8abbd5987ebfddd009acaf9d17d210eca6f87b",
   "Stage-one policy sees only envelope fields": "81f2231d0de12050d937708451bf2e0761fc495b058ede9c83fb779409b0da54",
-  "TSP is the only party-to-party protocol": "f73471e275745fd762aff8fa5f2c4e360019b8458c16d76c8eb5ba0882f86250",
+  "TSP is the only party-to-party protocol": "a9652962d005453eef3bdfe8c7daf5b64999e116510e273e4dc8124b99fec3a5",
   "sealedTo comes from the envelope": "360767723651883efe752946aa06cbe8882a24120a7feec5596d6ac2f2f70260"
  }
 }

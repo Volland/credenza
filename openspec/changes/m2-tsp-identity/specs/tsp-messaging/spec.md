@@ -5,7 +5,7 @@ Every exchange of Credenza data or control between two parties (owner, node, age
 
 #### Scenario: No store API outside TSP
 - **WHEN** the dependency-feature check runs over `credenza-relay`, `credenza-mcp` and every `cz-*` crate
-- **THEN** no crate other than `cz-tsp` (TSP transports) and `cz-resolve` (DID resolution) depends on an HTTP server, HTTP client, gRPC or socket crate
+- **THEN** no crate other than `cz-tsp` (TSP transports), `cz-resolve` (DID resolution) and `cz-push` (push wake tokens, used only by `credenza-relay`) depends on an HTTP server, HTTP client, gRPC or socket crate
 - **AND** the check fails on a seeded fixture that adds `axum` to `cz-store`
 
 #### Scenario: Listening sockets belong to TSP transports
@@ -92,14 +92,14 @@ Message data SHALL be bound to the message only through `dataCid`, a CIDv1 with 
 - **THEN** no `data` field is accepted; a `data` field present with `dataCid: null` is refused with `(admission, "payload-malformed")`
 
 ### Requirement: Large data travels in CID-addressed chunks
-Data larger than the inline limit (default 1 MiB, set per relay up to 4 MiB) SHALL be sent as `credenza/chunk/v1` TSP messages from the same sender, each naming `dataCid`, its index and the chunk count, each at most the inline limit. The receiver SHALL assemble chunks only within 10 minutes of node time from the first chunk, and SHALL run admission only after the assembled bytes hash to `dataCid`. Milestone: M2.
+Data larger than the inline limit (default 1 MiB, set per relay up to 4 MiB) SHALL be sent as `credenza/chunk/v1` TSP messages from the same sender, each naming `dataCid`, its index and the chunk count, each at most the inline limit. The receiver SHALL assemble chunks only within the relay's assembly window (default 10 minutes of node time from the first chunk, set per relay from 1 to 60 minutes), and SHALL run admission only after the assembled bytes hash to `dataCid`. Milestone: M2.
 
 #### Scenario: Chunked upload assembles
 - **WHEN** a 5 MiB document is sent as 5 chunks of 1 MiB and then the message
 - **THEN** the message is admitted once and the blob equals the original 5 MiB
 
 #### Scenario: Incomplete upload expires
-- **WHEN** only 3 of 5 chunks arrive within 10 minutes of the first
+- **WHEN** only 3 of 5 chunks arrive within the 10-minute default window from the first
 - **THEN** the partial chunks are discarded, nothing is projected, and a receipt records `(admission, "data-incomplete")`
 
 #### Scenario: Chunks from another sender are not mixed
@@ -148,7 +148,7 @@ A message for an owner-custody path SHALL be sent in TSP nested mode: an inner m
 - **THEN** it opens the inner layer with the owner's X-Wing key and runs `decide` with `sealedTo = owner`
 
 ### Requirement: Routes come from the owner's DID document
-A sender SHALL find the path to an owner in the `TSPRoute` service entries of the owner's DID document at the node time of sending, resolved by identity-resolution, and send in routed mode through the listed intermediaries in order. A message with a route whose next hop is not the receiving node SHALL be refused with `(envelope, "route-mismatch")`. Milestone: M2.
+A sender SHALL find the path to an owner in the `CredenzaTSPRoute` service entries of the owner's DID document at the node time of sending, resolved by identity-resolution, and send in routed mode through the listed intermediaries in order. A message with a route whose next hop is not the receiving node SHALL be refused with `(envelope, "route-mismatch")`. Milestone: M2.
 
 #### Scenario: Route through the owner's relay
 - **WHEN** the owner's DID document lists route `[did:web:relay.example.org]`
@@ -157,6 +157,17 @@ A sender SHALL find the path to an owner in the `TSPRoute` service entries of th
 #### Scenario: Stale route
 - **WHEN** the owner moved to a new relay and a sender still uses the old one
 - **THEN** the old relay, which no longer hosts the owner, answers as for an unknown owner (relay-host) and the sender re-resolves the DID document
+
+### Requirement: Browser carriers resume from a stored cursor
+In wasm32 the host carrier SHALL receive with a streaming `fetch` that sends the last acknowledged cursor as the `Last-Event-ID` request header, on the first connect after a page load and on every reconnect, reading the cursor from the store's persisted carrier state. A relay SHALL accept the cursor only in that header, never in the URL. Milestone: M2.
+
+#### Scenario: Resume after reload
+- **WHEN** a browser owner acknowledged cursor 41, reloads the page and connects again
+- **THEN** the carrier's first request carries `Last-Event-ID: 41` and the relay delivers from entry 42
+
+#### Scenario: Cursor in the URL is ignored
+- **WHEN** a client sends `?cursor=41` with no `Last-Event-ID` header
+- **THEN** the relay delivers from the start of the unacknowledged entries and logs no cursor
 
 ### Requirement: Envelopes are bounded
 The receiver SHALL refuse, before decryption, an envelope larger than the inline limit plus 64 KiB of framing with `(envelope, "envelope-too-large")`, and an envelope that `tsp_sdk` cannot parse with `(envelope, "envelope-malformed")`. After decryption, a `message` object larger than 64 KiB SHALL be refused with `(admission, "payload-too-large")`. No limit SHALL depend on the content of the payload. Milestone: M2.

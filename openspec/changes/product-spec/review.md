@@ -19,7 +19,7 @@ Requirement counts per capability (`grep -c '^### Requirement:'`) are all at lea
 | ML-DSA-65 envelope signature had no requirement; 0022 missing from the proposal | 0022 | Fixed: "Sealing follows custody" requires it (`signature-suite`); proposal lists 0022 (proposed) |
 | Node VID not tied to the relay's domain | 0011 | Fixed: `NodeVidOffDomain` with a scenario |
 | Old suite ids after a draft change | 0016 | Fixed: earlier pinned suites and codes stay accepted for verification |
-| Grants verified at receipt time (design I3) | 0011 | Open question → m2-tsp-identity; named in the proposal |
+| Grants verified at receipt time (design I3) | 0011 | Fixed 2026-12-22: grants verify at their proof's `created` time like credentials (I3 revised); adr:0011 holds |
 | Agent VID may be a `did:webvh` sub-identity | 0011 vs 0014 | Open question → m3-mcp; named in the proposal |
 | Composite owner root keys | 0016 (needs 0023) | Fixed 2026-12-22: adr:0023 accepted; requirement identity-resolution "Owner DIDs use the composite log extension", carved into m1-storage-ingest |
 | Commit-time constraints as the one enforcement path | 0005 | Settled 2026-12-22: adr:0024 amends adr:0005 (ingest is the single path); merge re-check is an open question → m3-sync |

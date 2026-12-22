@@ -31,7 +31,7 @@ DID resolution SHALL be the only exchange outside TSP: the resolver SHALL issue 
 - **THEN** only the resolver and transport crates may depend on an HTTP client crate (`[[openspec:language-bindings#No transport in bindings]]`)
 
 ### Requirement: Messages verify against the key valid at receipt
-Author signatures on TSP messages, grants and signed bundles SHALL be verified against the verification method valid, per the stored DID versions, at the node time of receipt; the result SHALL be stored as a layer with that node time. A key removed from the document before that node time SHALL fail with `KeyNotValidAtTime`, and stored results SHALL never change when keys rotate later. Milestone: M2.
+Author signatures on TSP messages and signed bundles SHALL be verified against the verification method valid, per the stored DID versions, at the node time of receipt; the result SHALL be stored as a layer with that node time. A key removed from the document before that node time SHALL fail with `KeyNotValidAtTime`, and stored results SHALL never change when keys rotate later. Milestone: M2.
 
 #### Scenario: Earlier signature survives rotation
 - **WHEN** a message signed with key K1 was verified at node time 10 and the author rotates to K2 at valid time 20
@@ -46,11 +46,15 @@ Author signatures on TSP messages, grants and signed bundles SHALL be verified a
 - **THEN** the claim is ignored and verification still uses node time 30
 
 ### Requirement: Credential proofs verify against the key valid at creation
-A third-party credential's issuer proof SHALL be verified against the issuer's key valid, in the issuer's verified DID history, at the proof's `created` time, which SHALL be no later than the node time of receipt; the record SHALL carry the layer `issuerKeyValidAt` and the predicate `issuer-key-rotated` SHALL hold when that key is no longer current at receipt. Milestone: M2.
+A grant's or third-party credential's issuer proof SHALL be verified against the issuer's key valid, in the issuer's verified DID history, at the proof's `created` time, which SHALL be no later than the node time of receipt; the record SHALL carry the layer `issuerKeyValidAt` and the predicate `issuer-key-rotated` SHALL hold when that key is no longer current at receipt. Milestone: M2.
 
 #### Scenario: Diploma signed before rotation
 - **WHEN** a credential's proof `created` is 2025-05-01 and the issuer rotated keys on 2026-01-01
 - **THEN** the proof verifies with the 2025 key, and `issuer-key-rotated` holds for policy to use
+
+#### Scenario: Sub-grant presented after its issuer rotated
+- **WHEN** agent A signs a sub-grant with key K1 at `created` 10, rotates to K2 at 20, and the sub-grant is first presented at node time 30
+- **THEN** its proof verifies against K1, valid at 10 in A's verified history, and the chain is judged as usual
 
 #### Scenario: Future-dated proof
 - **WHEN** the proof's `created` is later than the node time of receipt
@@ -72,11 +76,11 @@ Credenza-created DID documents SHALL list a composite Ed25519+ML-DSA-65 multikey
 - **THEN** its proof verifies as before, and a key created now uses only the current suite id
 
 ### Requirement: Routes are published in the owner document
-The owner's DID document SHALL publish a TSP service entry whose route lists the relay's node VID as the intermediary for nested and routed messages; senders SHALL route to the owner through it, and the relay SHALL accept routed traffic for an owner only while the owner's current document names its node VID. Milestone: M2.
+The owner's DID document SHALL publish a service entry of the Credenza-defined type `CredenzaTSPRoute` whose route lists the relay's node VID as the intermediary for nested and routed messages; senders SHALL route to the owner through it, and the relay SHALL accept routed traffic for an owner only while the owner's current document names its node VID. Milestone: M2.
 
 #### Scenario: Route after onboarding
 - **WHEN** an owner onboards to relay `did:web:relay.example`
-- **THEN** a new DID version adds a TSP service whose route is `["did:web:relay.example"]`
+- **THEN** a new DID version adds a `CredenzaTSPRoute` service whose route is `["did:web:relay.example"]`
 
 #### Scenario: Owner moves away
 - **WHEN** a later DID version drops the relay from the route

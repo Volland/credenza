@@ -923,8 +923,8 @@ Resolve DIDs through TSP peers. Circular: TSP needs keys before it can talk.
 
 </option>
 
-**I3. Two verification clocks: receipt time for messages, proof creation time for third-party credentials.**
-Messages, grants and bundles are verified against the key valid at node time of receipt, so a stolen rotated-out key cannot backdate. Third-party credentials are long-lived and often outlive the issuer key, so their proofs are checked at the proof's `created` time within the issuer's verified history, bounded by receipt time, and flagged with `issuer-key-rotated` for policy.
+**I3. Two verification clocks: receipt time for messages, proof creation time for credentials.**
+Messages and bundles are verified against the key valid at node time of receipt, so a stolen rotated-out key cannot backdate them. Grants and third-party credentials are long-lived and often outlive the issuer key, so their proofs are checked at the proof's `created` time within the issuer's verified history, bounded by receipt time, and flagged with `issuer-key-rotated` for policy. Grants moved to the credential clock on 2026-12-22, settled with the owner: a sub-grant signed before its issuer rotated stays valid, and adr:0011 holds as written. A thief of a rotated-out key can backdate a grant only to before that key's rotation; pre-rotation and revoking that key's grants close the gap.
 
 - motivated_by:: [[decisions#VID methods and TSP stack]]
 - motivated_by:: [[decisions#Author-signed messages]]
@@ -983,6 +983,45 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 
 </option>
 
+**Witnesses are optional and off by default.** An owner may declare did:webvh witnesses and a threshold in its log parameters, and the resolver enforces whatever a log declares; a new owner DID has pre-rotation (required) and no witnesses. No Credenza-aware witness network exists for composite proofs (adr:0023), so requiring one would block M2. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#Composite did:webvh extension]] {weight: primary}
+- motivated_by:: [[constraints#did:webvh]]
+
+<option id="optional-witnesses" outcome="chosen">
+
+Enforce what the log declares; default to none.
+
+</option>
+
+<option id="relay-witness" outcome="rejected">
+
+The relay's node VID witnesses every entry. It makes the relay operator a party to identity updates, against adr:0010.
+
+</option>
+
+<option id="two-of-three" outcome="rejected">
+
+Require three witnesses with threshold two. No witness network exists, so M2 would be blocked.
+
+</option>
+
+**Route entries use a Credenza-defined service type.** The owner's DID document publishes its route as a `CredenzaTSPRoute` service, which `cz-tsp` maps to `tsp_sdk` routes. This keeps the published shape independent of `tsp_sdk` releases; other TSP implementations do not find the route by themselves. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#VID methods and TSP stack]]
+
+<option id="credenza-type" outcome="chosen">
+
+`CredenzaTSPRoute`, mapped inside `cz-tsp`.
+
+</option>
+
+<option id="sdk-type" outcome="rejected">
+
+Whatever service type the pinned `tsp_sdk` resolves. Interoperable by construction, but the published shape would change whenever the SDK does.
+
+</option>
+
 #### Rust shape
 
 - Crate `cz-identity` (pure): `Vid`, `Role`, `DidMethod`, `DidDocument`, `WebvhLog::verify(&[u8]) -> Result<VerifiedLog, IdentityError>`, `key_at(&VerifiedLog, Time) -> Option<VerificationMethod>`, `PeerDid::generate(&Keystore)`.
@@ -1019,9 +1058,7 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 
 #### Open questions
 
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
+None: the `m2-tsp-identity` questions were settled on 2026-12-22.
 
 ### tsp-messaging
 
@@ -1107,9 +1144,51 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
 - motivated_by:: [[decisions-transport#Browser TSP carrier]] {weight: primary}
 - motivated_by:: [[decisions-transport#Relays publish an HTTPS TSP endpoint]]
 
-**Two non-TSP exceptions, each confined to one crate.** HTTPS for DID resolution lives only in `cz-resolve`; APNs/FCM push lives only in `credenza-relay`'s `push` module, and carries a 16-byte random wake token.
+**Two non-TSP exceptions, each confined to one crate.** HTTPS for DID resolution lives only in `cz-resolve`; APNs/FCM push lives only in `cz-push`, used only by `credenza-relay`, and carries a 16-byte random wake token.
 
 - motivated_by:: [[decisions#TSP only]] {weight: primary}
+
+**Browser carriers resume with a streaming `fetch`.** The wasm32 host carrier receives with a streaming `fetch` and always sends `Last-Event-ID` as a request header, from a cursor persisted with the store, so a reload resumes where it stopped. Relays take the cursor only from that header, which keeps cursors (and with them, message counts) out of URLs and access logs. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[constraints#WebAssembly host limits]] {weight: primary}
+
+<option id="streaming-fetch" outcome="chosen">
+
+One mechanism on every host; the cursor never appears in a URL.
+
+</option>
+
+<option id="query-parameter" outcome="rejected">
+
+Keep `EventSource` and pass `?cursor=` on a fresh connect. Cursors would land in proxy and access logs.
+
+</option>
+
+**Push lives in `cz-push`.** The APNs/FCM sender is its own crate, `cz-push`, used only by `credenza-relay` and allowlisted beside `cz-tsp` and `cz-resolve` in the dependency check. Its API takes only an opaque wake token and a device token, so no message content can reach it by type. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#TSP only]] {weight: primary}
+
+<option id="cz-push" outcome="chosen">
+
+A third allowlisted crate with a content-free API.
+
+</option>
+
+<option id="in-cz-tsp" outcome="rejected">
+
+Push as one more transport in `cz-tsp`. It mixes a non-TSP protocol into the TSP crate.
+
+</option>
+
+<option id="in-relay" outcome="rejected">
+
+Let `credenza-relay` depend on HTTP clients. It opens the whole relay binary to non-TSP egress.
+
+</option>
+
+**Chunk assembly window is set per relay.** The window is a relay setting (default 10 minutes, from 1 to 60), like the inline size limit, because partial assemblies are relay resources. Protocols do not declare it. Settled with the owner on 2026-12-22.
+
+- motivated_by:: [[decisions#TSP only]]
 
 #### Rust shape
 
@@ -1152,15 +1231,14 @@ Nonces with a time window. Needs synchronized clocks, which Credenza does not tr
 | sealedTo comes from the envelope | m2-tsp-identity |
 | Owner-custody messages travel nested through the relay | m2-tsp-identity |
 | Routes come from the owner's DID document | m2-tsp-identity |
+| Browser carriers resume from a stored cursor | m2-tsp-identity |
 | Envelopes are bounded | m2-tsp-identity |
 | Replays are idempotent | m2-tsp-identity |
 | Stage-one policy sees only envelope fields | m2-tsp-identity |
 
 #### Open questions
 
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`). Check what `tsp_sdk` intermediaries accept today.
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`. The scenario or the module's placement must change.
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Whether the 10-minute chunk assembly window should be a per-protocol setting.
+None: the `m2-tsp-identity` questions were settled on 2026-12-22.
 
 ### relay-host
 
@@ -2464,6 +2542,7 @@ Authoritative assignment of every requirement to the change that implements it (
 | m2-tsp-identity | tsp-messaging | sealedTo comes from the envelope |
 | m2-tsp-identity | tsp-messaging | Owner-custody messages travel nested through the relay |
 | m2-tsp-identity | tsp-messaging | Routes come from the owner's DID document |
+| m2-tsp-identity | tsp-messaging | Browser carriers resume from a stored cursor |
 | m2-tsp-identity | tsp-messaging | Envelopes are bounded |
 | m2-tsp-identity | tsp-messaging | Replays are idempotent |
 | m2-tsp-identity | tsp-messaging | Stage-one policy sees only envelope fields |
@@ -2566,15 +2645,7 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions.
-
-**m2-tsp-identity** (6)
-- identity-resolution: did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
-- identity-resolution: Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
-- tsp-messaging: How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`).
-- tsp-messaging: The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`.
-- tsp-messaging: Whether the 10-minute chunk assembly window should be a per-protocol setting.
-- identity-resolution: **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions. The six `m2-tsp-identity` questions were settled the same day; grants moved to the credential clock, so adr:0011 needs no amendment.
 
 **m2-relay-relationships** (5)
 - protocol-definitions: Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph.
