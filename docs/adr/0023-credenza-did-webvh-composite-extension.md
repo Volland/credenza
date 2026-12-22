@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-20
 decision-makers: [Volodymyr Pavlyshyn]
 ---
@@ -66,3 +66,5 @@ The extension is Credenza's own until did:webvh admits a post-quantum suite; a l
 ## More Information
 
 Spike S3 results: `openspec/changes/archive/2026-12-20-m0-hybrid-crypto/design.md`, "Spike results". did:webvh v1.0: `https://identity.foundation/didwebvh/v1.0/` (repository `decentralized-identity/didwebvh` @ `b471e09b`, 2026-12-17). Resolution with this extension is implemented where DID resolution lands (M1); the spike records the specification gap.
+
+Reviewed by Volodymyr Pavlyshyn on 2026-12-22 and accepted as written, when carving `m1-storage-ingest` brought owner DID creation into M1 (requirement identity-resolution "Owner DIDs use the composite log extension").

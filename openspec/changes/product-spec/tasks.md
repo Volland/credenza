@@ -48,10 +48,10 @@ This change is spec-only: its tasks review the specs, settle open questions and 
 
 Each carving task creates the milestone change, moves its requirements there unchanged (same names, same scenarios), and deletes them from this change. Names must not change: code and tests will cite them.
 
-- [ ] 3.1 Carve `m1-storage-ingest` (`owner-storage`, `record-ingest`).
+- [x] 3.1 Carve `m1-storage-ingest` (`owner-storage`, `record-ingest`).
   - **Spec:** design "Carving map", rows for `m1-storage-ingest`.
   - **Proof:** n/a. Evidence: requirement names in the new change equal the carving-map rows.
-  - **Verify:** `openspec validate m1-storage-ingest --strict` and `openspec validate product-spec --strict` → valid; `scripts/carve-check m1-storage-ingest` → every listed requirement present exactly once across the two changes.
+  - **Verify:** `openspec validate m1-storage-ingest --strict` and `openspec validate product-spec --strict` → valid; `scripts/carve-check m1-storage-ingest` → every listed requirement present exactly once across the two changes. As built (2026-12-22): the owner settled the three questions first (erasure log replayed on restore, owner-seeded DID documents, 64 MiB `maxSize` ceiling), which added owner-storage "Erasures survive restore" and record-ingest "Owners seed author DID documents" and moved the four did:webvh log requirements of identity-resolution into M1. That brought owner DID creation into M1, so adr:0023 was accepted and identity-resolution "Owner DIDs use the composite log extension" added. 34 requirements carved (13 owner-storage, 16 record-ingest, 5 identity-resolution); 145 remain. `--baseline` now keeps the fingerprints of carved requirements, and spec-lean-consistency resolves invariant carriers in other open changes.
 - [ ] 3.2 Carve `m1-protocols-grants-policy` (`protocol-definitions`, `grant-lifecycle`, `policy-records` stages 2–3).
   - **Spec:** design "Carving map".
   - **Proof:** n/a. Evidence: as 3.1.

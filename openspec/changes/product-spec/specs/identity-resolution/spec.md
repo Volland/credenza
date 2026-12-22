@@ -30,46 +30,6 @@ DID resolution SHALL be the only exchange outside TSP: the resolver SHALL issue 
 - **WHEN** the workspace dependency check runs
 - **THEN** only the resolver and transport crates may depend on an HTTP client crate (`[[openspec:language-bindings#No transport in bindings]]`)
 
-### Requirement: did:webvh logs are verified in full
-The resolver SHALL verify a `did:webvh` log from its first entry: the SCID, the hash chain of entry hashes, each entry's proof by an authorized update key, monotonic `versionTime`, and witness proofs when the log requires them. Any failure SHALL reject the whole log with `LogInvalid { entry, reason }`; a partially verified log SHALL never be used. Milestone: M1.
-
-#### Scenario: Broken chain
-- **WHEN** entry 3's `versionId` hash does not match the hash of entry 3 with its predecessor's id
-- **THEN** resolution fails with `LogInvalid { entry: 3, reason: "hash-chain" }`
-
-#### Scenario: Test vectors
-- **WHEN** the resolver runs the pinned did:webvh specification test vectors
-- **THEN** every valid log resolves to the expected document and every invalid log fails with `LogInvalid`
-
-### Requirement: Pre-rotation is enforced
-When a `did:webvh` log commits to `nextKeyHashes`, each later entry SHALL be authorized only by an update key whose multihash appears in the previous entry's `nextKeyHashes`; otherwise the log SHALL fail with `LogInvalid { reason: "pre-rotation" }`. Credenza-created owner DIDs SHALL always commit to next keys. Milestone: M1.
-
-#### Scenario: Stolen current key
-- **WHEN** an attacker with the current update key appends an entry signed by a new key not committed in `nextKeyHashes`
-- **THEN** the log fails with `LogInvalid { reason: "pre-rotation" }`
-
-#### Scenario: Owner DID creation
-- **WHEN** an owner creates a DID through Credenza
-- **THEN** its first entry has a non-empty `nextKeyHashes`, and the pre-rotation key is kept in the owner keystore only
-
-### Requirement: Resolved documents are stored with valid time
-Each verified DID document version SHALL be stored as a record under the built-in protocol `credenza:dids`, with valid time `[versionTime of the entry, versionTime of the next entry)` (open-ended for the last) and transaction time the node time of resolution. Re-resolution SHALL append only new entries. Milestone: M1.
-
-#### Scenario: Three versions
-- **WHEN** a log has entries at 2027-01-01, 2027-03-01 and 2027-06-01
-- **THEN** three records exist with valid times [Jan 1, Mar 1), [Mar 1, Jun 1) and [Jun 1, ∞)
-
-#### Scenario: Refresh appends
-- **WHEN** the log gains a fourth entry and is resolved again
-- **THEN** one record is added and the previous last record's valid time is closed at the new entry's `versionTime`
-
-### Requirement: Logs never shrink or fork
-A re-resolved `did:webvh` log SHALL extend the stored one; a log that is shorter or whose entries differ from stored entries SHALL fail with `LogForked { entry }`. The stored versions SHALL stay in force and the owner SHALL be notified with a receipt. Milestone: M1.
-
-#### Scenario: Rewritten history
-- **WHEN** the host serves a log whose entry 2 differs from the stored entry 2
-- **THEN** resolution fails with `LogForked { entry: 2 }`, stored versions remain, and a receipt with reason `did-log-forked` is written
-
 ### Requirement: Messages verify against the key valid at receipt
 Author signatures on TSP messages, grants and signed bundles SHALL be verified against the verification method valid, per the stored DID versions, at the node time of receipt; the result SHALL be stored as a layer with that node time. A key removed from the document before that node time SHALL fail with `KeyNotValidAtTime`, and stored results SHALL never change when keys rotate later. Milestone: M2.
 

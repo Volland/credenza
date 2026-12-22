@@ -21,7 +21,7 @@ Requirement counts per capability (`grep -c '^### Requirement:'`) are all at lea
 | Old suite ids after a draft change | 0016 | Fixed: earlier pinned suites and codes stay accepted for verification |
 | Grants verified at receipt time (design I3) | 0011 | Open question → m2-tsp-identity; named in the proposal |
 | Agent VID may be a `did:webvh` sub-identity | 0011 vs 0014 | Open question → m3-mcp; named in the proposal |
-| Composite owner root keys | 0016 (needs 0023, proposed) | Open question → m2-tsp-identity |
+| Composite owner root keys | 0016 (needs 0023) | Fixed 2026-12-22: adr:0023 accepted; requirement identity-resolution "Owner DIDs use the composite log extension", carved into m1-storage-ingest |
 | Commit-time constraints as the one enforcement path | 0005 | Open question → m1-protocols-grants-policy |
 | Custody pinned per protocol URI | 0003 | Open question → m1-protocols-grants-policy |
 | Policy fields `Mode`, `nodeMayAccept`, `cooldown`, `maxDepth` undefined in policy-records | 0006, 0009 | Open question → m1-protocols-grants-policy |

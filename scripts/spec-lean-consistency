@@ -9,7 +9,7 @@ names (the backticked names before "hold"/"holds") must have a `theorem <name>` 
 capability's Lean model; and each Differential scenario must name an oracle kind listed in the
 capability's `#### Oracle` subsection. Each row of the design's `## Cross-cutting invariants`
 table must name at least one carrier (`capability#Requirement` or `[[openspec:capability#Requirement]]`),
-and every carrier must exist in the change's specs or in openspec/specs. This runs before the proofs exist: lake exe policy-check
+and every carrier must exist in the change's specs, another open change's specs (once carved) or openspec/specs. This runs before the proofs exist: lake exe policy-check
 takes over once the theorems are written and indexed.
 
   scripts/spec-lean-consistency CHANGE        openspec/changes/CHANGE
@@ -173,9 +173,13 @@ def check(change_dir: Path, label: str) -> int:
             report("unknown_carrier", f"invariant '{inv}': names no carrying requirement")
         for cap, req in carriers:
             if cap not in known:
-                known[cap] = requirement_names(change_dir / "specs" / cap / "spec.md") | requirement_names(
+                # A carrier may have been carved into another open change (product-spec task group 3).
+                names = requirement_names(change_dir / "specs" / cap / "spec.md") | requirement_names(
                     ROOT / "openspec" / "specs" / cap / "spec.md"
                 )
+                for other in sorted((ROOT / "openspec" / "changes").glob(f"*/specs/{cap}/spec.md")):
+                    names |= requirement_names(other)
+                known[cap] = names
             if req not in known[cap]:
                 report("unknown_carrier", f"invariant '{inv}': `{cap}#{req}` is not a requirement")
 

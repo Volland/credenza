@@ -120,7 +120,12 @@ def check_change(root: Path, change: str, base: dict) -> list:
 
 def run(root: Path, args: list) -> int:
     if args == ["--baseline"]:
-        baseline_file(root).write_text(json.dumps(make_baseline(root), indent=1, sort_keys=True) + "\n")
+        # Refresh what is still in product-spec; keep the fingerprints of requirements already
+        # carved out, which carving changes are still checked against.
+        merged = json.loads(baseline_file(root).read_text()) if baseline_file(root).exists() else {}
+        for cap, reqs in make_baseline(root).items():
+            merged.setdefault(cap, {}).update(reqs)
+        baseline_file(root).write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n")
         print(f"carve-check: wrote {baseline_file(root).relative_to(root)}")
         return 0
     bf = baseline_file(root)

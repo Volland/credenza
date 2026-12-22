@@ -918,6 +918,7 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 | Pre-rotation is enforced | m1-storage-ingest |
 | Resolved documents are stored with valid time | m1-storage-ingest |
 | Logs never shrink or fork | m1-storage-ingest |
+| Owner DIDs use the composite log extension | m1-storage-ingest |
 | Messages verify against the key valid at receipt | m2-tsp-identity |
 | Credential proofs verify against the key valid at creation | m2-tsp-identity |
 | Verification methods are hybrid | m2-tsp-identity |
@@ -932,7 +933,6 @@ Replace with whatever the host serves. A compromised host could rewrite history.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 - **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
-- **→ m2-tsp-identity** (owner: Volodymyr Pavlyshyn). **Composite root keys** (adr:0016: owner `did:webvh` update and pre-rotation keys are composite). did:webvh 1.0 admits only `eddsa-jcs-2022`, so this needs the Credenza log extension of adr:0023 (proposed). Accept adr:0023 and add the requirement (composite `updateKeys` and `nextKeyHashes`, composite entry proofs) before carving.
 
 ### tsp-messaging
 
@@ -2277,6 +2277,7 @@ Authoritative assignment of every requirement to the change that implements it (
 | m1-storage-ingest | identity-resolution | Pre-rotation is enforced |
 | m1-storage-ingest | identity-resolution | Resolved documents are stored with valid time |
 | m1-storage-ingest | identity-resolution | Logs never shrink or fork |
+| m1-storage-ingest | identity-resolution | Owner DIDs use the composite log extension |
 | m1-protocols-grants-policy | protocol-definitions | Protocol identity is URI plus hash |
 | m1-protocols-grants-policy | protocol-definitions | Protocols are owner-signed records |
 | m1-protocols-grants-policy | protocol-definitions | Protocol documents are validated at install |
@@ -2440,7 +2441,7 @@ Glossary additions (task 4.2), each `defines::` its ADR:
 - **Spec drift before carving.** Requirements written now may be wrong by M3. → Carving moves them unchanged *or* changes them in the carving change's delta with a reason; `scripts/carve-check` makes a silent rename impossible.
 - **Lean scope grows** from one model to five. → Each model is a separate verified module over the shared `Credenza.Authz` vocabulary; `owner-sync` waits on P14 rather than modelling tiramemsu here.
 - **External drafts** (TSP, did:webvh, ML-DSA cryptosuite, MCP) move. → Prerequisites P10–P14 pin versions before the carving change that needs them; a draft change is a new carving-change delta, not an edit here.
-- **Size.** 178 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
+- **Size.** 179 requirements is a lot to review at once. → Review per capability (task 1.1); carving changes are reviewed again in full.
 
 ## Migration Plan
 
@@ -2448,7 +2449,7 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions.
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023.
 
 **m1-protocols-grants-policy** (8)
 - grant-lifecycle: Grant credential `@context`: a Credenza context URL pinned by hash in the pin manifest (pinned-jsonld); its final URL is not chosen.
@@ -2465,14 +2466,13 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 - record-queries: **Watchdog.** When the wall-clock watchdog fires, should the caller see `BudgetExceeded { limit: "steps" }`, which hides the timing but is not modelled, or an `InternalError`?
 - record-queries: **Retracted records for the owner.** Should owner queries offer an `includeRetracted` flag beyond `asAt`?
 
-**m2-tsp-identity** (7)
+**m2-tsp-identity** (6)
 - identity-resolution: did:webvh witness requirements (which witnesses, threshold) for owner DIDs are not chosen.
 - identity-resolution: Exact service type name for the TSP route entry in the DID document follows the pinned TSP specification (P10).
 - tsp-messaging: How a browser carrier resumes after a reload: `EventSource` sends `Last-Event-ID` only on its own reconnects, so relays must accept the cursor another way (query parameter or streaming `fetch`).
 - tsp-messaging: The APNs/FCM push module in `credenza-relay` needs an HTTP/2 client, but the "No store API outside TSP" scenario allows HTTP clients only in `cz-tsp` and `cz-resolve`.
 - tsp-messaging: Whether the 10-minute chunk assembly window should be a per-protocol setting.
 - identity-resolution: **Grant verification clock versus adr:0011.** I3 verifies grants against the key valid at receipt, so a thief of a rotated-out key cannot backdate them; adr:0011 says a signature is checked against the key valid when it was made. A sub-grant issued before its issuer rotated and first presented after it then fails. Either amend adr:0011 to record I3, or verify grant proofs at their `created` time bounded by receipt, as credential proofs are.
-- identity-resolution: **Composite root keys** (adr:0016: owner `did:webvh` update and pre-rotation keys are composite). did:webvh 1.0 admits only `eddsa-jcs-2022`, so this needs the Credenza log extension of adr:0023 (proposed). Accept adr:0023 and add the requirement (composite `updateKeys` and `nextKeyHashes`, composite entry proofs) before carving.
 
 **m2-relay-relationships** (5)
 - protocol-definitions: Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph.

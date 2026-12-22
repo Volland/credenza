@@ -196,6 +196,8 @@ Owner did:webvh logs use a Credenza extension (`did:webvh:1.0+credenza-composite
 - motivated_by:: [[decisions#Hybrid post-quantum crypto]] {weight: primary, note: "root keys are composite"}
 - motivated_by:: [[constraints#did:webvh]] {note: "v1.0 permits exactly eddsa-jcs-2022"}
 
+ADR 0023 was accepted on 2026-12-22, when owner DID creation moved into M1 with `m1-storage-ingest`.
+
 ## Language bindings
 
 One UniFFI facade generates Swift, Kotlin and Python bindings and napi-rs exposes it to Node; bindings are thin, never pass secret bytes and are the only crates allowed generated unsafe code.

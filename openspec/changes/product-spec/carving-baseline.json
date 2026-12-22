@@ -34,6 +34,7 @@
   "DID methods follow the role": "a2111dac28fc81eee4b8c92735916ee7f955686bb718648d926188abc4e963dd",
   "Logs never shrink or fork": "8c8f35ed09713f55309d812bad33d0e61ba95bd7d4a6c36630021209372f9a37",
   "Messages verify against the key valid at receipt": "7fbbd8628f031f576b466be65c1b0c9e8a4fc68b431b18ef73c757877602ab85",
+  "Owner DIDs use the composite log extension": "59b959b2b7e919644edc73ba6c0b182bc6d273d9f22cba2c2f8398c211fa151c",
   "Pairwise identifiers come from the handshake": "5ecf53cbfed01897edfceb686960bdd6ea5d09729dadbfaefb34a84cfbaa2cb4",
   "Pre-rotation is enforced": "e53b1896c805a63ecbe4233d0d772ce8cab425cd9cdbc09b3f2247a0ddf575e9",
   "Resolution failures are typed and bounded": "4c3f47c12f54cfcdd932c72087b3e2ed216c2778025a0e2aa0ceea6c5a7419f2",
