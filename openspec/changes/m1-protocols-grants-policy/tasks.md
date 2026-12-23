@@ -184,11 +184,11 @@
   - **Spec:** [[openspec:policy-records#Absent policy is the empty policy]]; design D24.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: fresh-owner tests.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core absent` → ok.
-- [ ] 5.13 Replace `m1-storage-ingest`'s `CompiledInputs` test builders with `cz-protocol`, `cz-grants` and `cz-policy` over the owner store, and rerun the ingest replay test.
+- [x] 5.13 Replace `m1-storage-ingest`'s `CompiledInputs` test builders with `cz-protocol`, `cz-grants` and `cz-policy` over the owner store, and rerun the ingest replay test.
   - **Spec:** design D25.
   - **Proof:** n/a. Evidence: the `m1-storage-ingest` replay test, unchanged.
   - **Verify:** `cargo test --locked -p cz-ingest --test replay` → every case agrees.
-- [ ] 5.14 Expose install protocol, issue/revoke grant and write policy through the `credenza` facade, then regenerate the bindings and the API manifest.
+- [x] 5.14 Expose install protocol, issue/revoke grant and write policy through the `credenza` facade, then regenerate the bindings and the API manifest.
   - **Spec:** [[openspec:language-bindings#Same API in every language]].
   - **Proof:** n/a.
   - **Verify:** `scripts/ci.sh --bindings` → `ci: all gates passed`.
@@ -219,7 +219,7 @@
   - **Spec:** proposal "Impact".
   - **Proof:** n/a.
   - **Verify:** `tg check` → all checks passed.
-- [ ] 7.3 Run `tg check`, `tg ontology check` and `tg trace <capability> --gaps` for the three capabilities, and close every gap.
+- [x] 7.3 Run `tg check`, `tg ontology check` and `tg trace <capability> --gaps` for the three capabilities, and close every gap.
   - **Spec:** CLAUDE.md post-task checklist.
   - **Proof:** n/a.
   - **Verify:** all three commands report no problems.

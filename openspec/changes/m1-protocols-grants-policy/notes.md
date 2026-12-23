@@ -136,3 +136,29 @@ theorem `subscribe_ends_on_revoke`). A subscription mechanism built here would b
 the scenario's test is task 5.4a of `m1-records-api`, which also closes this capability's trace.
 Task 6.2 is ticked with `tg trace grant-lifecycle --gaps` at 15/15 implemented and 14/15 verified;
 the remaining verification is that task.
+
+## N9. Composed production inputs and facade (tasks 5.13–5.14)
+
+- `cz_core::with_inputs(store, base, node, now, |inputs| ..)` builds three layers fresh for each
+  ingest: `ProtocolInputs` over the installed protocols (plus `.relay` on a relay), `GrantInputs`
+  with the release `GRANTS_HASH` and the policy's `maxDepth`, then `PolicyInputs` under the policy
+  in force. It takes a closure because each layer borrows the one beneath. `cz_core::Base` holds
+  what M1 does not compile from the store: relationships, facts, host role, contexts and pins.
+- `GrantInputs` and `PolicyInputs` now forward the hooks of the layer beneath (`shapes`,
+  `write_check`, `grant_hooks`, the fact and record hooks); layering had silently dropped them.
+- The grants and policy system protocols now carry their real type layouts, so `GRANTS_HASH` and
+  `POLICY_HASH` changed (`system.rs` constants; the tests compute hashes from the documents). The
+  built-in grants document stays owner-only (`$actions: []`); the effective `credenza:grants` rules
+  are cz-grants' own (anyone may create, then its write rule runs), because `GrantInputs` replaces
+  that protocol at the release hash.
+- Facade (same in every language): `Store.ingest(signed, inputs?, now)` always decides under the
+  composition; `install_protocol`, `issue_grant` (delegation grants only), `revoke_grant`,
+  `write_policy` (create or update; no delete) and `protocol_hash`. The JSON `Inputs` stays as an
+  optional base beneath the composition, because relationships are not compiled from the store
+  until `m2-relay-relationships`; it now refuses a non-empty `policy` or a `maxDepth` other than 3,
+  so no host believes a JSON policy applies.
+- Not exposed yet: relay grants, grant requests and approvals, a `Notifier` for policy `notify`
+  effects, and the relay custody view (the facade passes no node VID; M2). N4's owner lock-out
+  still applies. A stored policy that no longer compiles maps to `StoreFailed`.
+- System protocols are compiled into the release rather than written at store creation (N6), which
+  D25's wording describes differently; the behaviour is the same for decisions.
