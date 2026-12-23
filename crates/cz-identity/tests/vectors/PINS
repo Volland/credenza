@@ -1,0 +1,7 @@
+# did:webvh test vectors (m1-storage-ingest task 1.2).
+# Specification: decentralized-identity/didwebvh at the commit named by `spec` below (2026-12-17), spec-v1.0.
+# That commit carries no vectors, so they are vendored from the companion repository:
+#   decentralized-identity/didwebvh-test-suite at commit 435139032d93903859fc090cbf2ee2100a2e45ff (2026-11-04)
+# Layout: vectors/<scenario>/script.yaml and vectors/<scenario>/<implementation>/{did.jsonl,resolutionResult.json}.
+spec = "b471e09b"
+suite = "435139032d93903859fc090cbf2ee2100a2e45ff"
