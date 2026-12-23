@@ -116,6 +116,10 @@
   - **Spec:** design D6; [[openspec:record-queries#Subscriptions deliver exactly the visible admissions]].
   - **Proof:** refines `subscribe`.
   - **Verify:** `cargo test --locked -p cz-query subscribe` → ok.
+- [ ] 5.4a Add a test that a grantee's open subscription under `g1` ends with `ended { reason: "grant-revoked" }` when `g1` is revoked through ingest, and that no event committed after `tr` is delivered under it; annotate it `@tg: verifies:: [[openspec:grant-lifecycle#Revocation removes read access immediately#Open subscription]]`.
+  - **Spec:** [[openspec:grant-lifecycle#Revocation removes read access immediately]] (its `Open subscription` scenario, deferred here by `m1-protocols-grants-policy` notes N8, because subscriptions are built in this change).
+  - **Proof:** refines `subscribe_ends_on_revoke` (task 3.11).
+  - **Verify:** `cargo test --locked -p cz-query subscription_ends_on_grant_revocation` → ok; `tg trace grant-lifecycle --gaps` → 15/15 implemented and verified.
 - [ ] 5.5 Run `respond` under `cz-core::watchdog`, which answers `InternalError { incident }` and raises an operator incident.
   - **Spec:** design D4, D11.
   - **Proof:** n/a (outside the model).

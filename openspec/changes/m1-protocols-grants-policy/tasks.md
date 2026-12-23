@@ -199,10 +199,11 @@
   - **Spec:** the 13 `protocol-definitions` requirements and their scenarios.
   - **Proof:** n/a.
   - **Verify:** `tg trace protocol-definitions --gaps` → 13/13 implemented and verified.
-- [ ] 6.2 Annotate the code implementing each `grant-lifecycle` requirement with `@tg: implements:: [[openspec:grant-lifecycle#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:grant-lifecycle#<Requirement>#<Scenario>]]` directly above it.
+- [x] 6.2 Annotate the code implementing each `grant-lifecycle` requirement with `@tg: implements:: [[openspec:grant-lifecycle#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:grant-lifecycle#<Requirement>#<Scenario>]]` directly above it.
   - **Spec:** the 15 `grant-lifecycle` requirements and their scenarios.
   - **Proof:** n/a.
   - **Verify:** `tg trace grant-lifecycle --gaps` → 15/15 implemented and verified.
+  - **As built:** 15/15 implemented, 14/15 verified: the `Open subscription` scenario is verified by `m1-records-api` task 5.4a, where subscriptions are built (notes N8).
 - [x] 6.3 Annotate the code implementing each `policy-records` requirement with `@tg: implements:: [[openspec:policy-records#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:policy-records#<Requirement>#<Scenario>]]` directly above it.
   - **Spec:** the 12 `policy-records` requirements and their scenarios.
   - **Proof:** n/a.

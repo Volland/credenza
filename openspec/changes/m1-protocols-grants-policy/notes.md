@@ -126,3 +126,13 @@ presentation (presented grants join `State.grants`), the first `decide` (policy 
 deferred), the protocol write check, the relay's node-delegation check, issuer proofs, payload
 facts, the second `decide` when rules were deferred (its witness and layers win), the record check,
 shapes, commit. The grant `admit` hook runs on the first decision's witness.
+
+## N8. The "Open subscription" scenario is verified by m1-records-api
+
+grant-lifecycle "Revocation removes read access immediately" has two scenarios. "Read after
+revocation" is verified here (`read_loss_read_after_revocation`, through `visible`). "Open
+subscription" needs subscriptions, which `m1-records-api` builds (`cz-query` `subscribe`, Lean
+theorem `subscribe_ends_on_revoke`). A subscription mechanism built here would be replaced there, so
+the scenario's test is task 5.4a of `m1-records-api`, which also closes this capability's trace.
+Task 6.2 is ticked with `tg trace grant-lifecycle --gaps` at 15/15 implemented and 14/15 verified;
+the remaining verification is that task.
