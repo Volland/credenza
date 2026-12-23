@@ -136,51 +136,51 @@
 
 ## 5. Policy records (`cz-policy`, `cz-core`)
 
-- [ ] 5.1 Create the crate `cz-policy`: `PolicyDocument` (JSON-LD, context `urn:credenza:context:policy:v1`, closed), owner-only through `credenza:policy`.
+- [x] 5.1 Create the crate `cz-policy`: `PolicyDocument` (JSON-LD, context `urn:credenza:context:policy:v1`, closed), owner-only through `credenza:policy`.
   - **Spec:** [[openspec:policy-records#Policy is an owner-signed record]]; design D23.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: owner-install and agent-refused tests.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core owner_only` → ok.
-- [ ] 5.2 Use the policy version current at `m.at` for each decision.
+- [x] 5.2 Use the policy version current at `m.at` for each decision.
   - **Spec:** [[openspec:policy-records#Policy versions supersede and are judged at node time]]; design D20.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: version-boundary tests at `t-1`, `t`, `t+1`.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core versions` → ok.
-- [ ] 5.3 Add `compile(&PolicyDocument, &Catalogue)` to M0 `Policy`, with every named compile error.
+- [x] 5.3 Add `compile(&PolicyDocument, &Catalogue)` to M0 `Policy`, with every named compile error.
   - **Spec:** [[openspec:policy-records#Policy compiles to the model policy]]; design D18.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: a corpus `cz-policy/tests/corpus/*.json` with expected `Policy` JSON.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core compile` → ok.
-- [ ] 5.4 Add `wf`, refining `Policy.wf`, and refuse non-observable stage-1 rules with `not-envelope-observable`.
+- [x] 5.4 Add `wf`, refining `Policy.wf`, and refuse non-observable stage-1 rules with `not-envelope-observable`.
   - **Spec:** [[openspec:policy-records#Envelope rules must be envelope-observable]]; design D18, D26.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: `wf(compile(doc))` property; seeded non-wf documents; Lean agreement through `decide`'s `wf`.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core wf` → ok.
-- [ ] 5.5 Use a deny-only language and refuse `allow` with `allow-not-supported`.
+- [x] 5.5 Use a deny-only language and refuse `allow` with `allow-not-supported`.
   - **Spec:** [[openspec:policy-records#Policy has no allow rules]]; design D18.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: the M0 monotonicity theorem plus a property test that adding a rule never turns a refusal into an admission.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core restrict_only` → ok.
-- [ ] 5.6 Add `cz-core::facts::compute_facts`: facts computed before `decide`, passed in `State.facts`.
+- [x] 5.6 Add `cz-core::facts::compute_facts`: facts computed before `decide`, passed in `State.facts`.
   - **Spec:** [[openspec:policy-records#Named predicates are computed by the core]]; design D19.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: predicate catalogue tests.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core facts` → ok.
-- [ ] 5.7 Make stage-2 rules match the verified payload: trusted issuers, VC required, proof strength.
+- [x] 5.7 Make stage-2 rules match the verified payload: trusted issuers, VC required, proof strength.
   - **Spec:** [[openspec:policy-records#Admission rules see the verified payload]]; design D21.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: rule fixtures per condition.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core admission_rules` → ok.
-- [ ] 5.8 Write a receipt for every policy refusal, naming stage and rule.
+- [x] 5.8 Write a receipt for every policy refusal, naming stage and rule.
   - **Spec:** [[openspec:policy-records#Every refusal is recorded]]; design D21.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: a replay of the M0 corpus with receipts, whose stage and rule equal the oracle `Decision`.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core receipts` → ok.
-- [ ] 5.9 Add `cz-core::post`: retention overrides and content-free notifications that never refuse.
+- [x] 5.9 Add `cz-core::post`: retention overrides and content-free notifications that never refuse.
   - **Spec:** [[openspec:policy-records#Post-admission effects never refuse]]; design D21.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: post-effect tests.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core post` → ok.
-- [ ] 5.10 Refuse lengthening overrides with `retention-lengthened`.
+- [x] 5.10 Refuse lengthening overrides with `retention-lengthened`.
   - **Spec:** [[openspec:policy-records#Retention overrides only shorten]]; design D21.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: override boundary tests.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core retention_override` → ok.
-- [ ] 5.11 Compile `mode`, `nodeMayAccept`, `cooldown` and `maxDepth`, with the empty-policy defaults `ownerApproved`, `false`, 86 400 000 ms and 3.
+- [x] 5.11 Compile `mode`, `nodeMayAccept`, `cooldown` and `maxDepth`, with the empty-policy defaults `ownerApproved`, `false`, 86 400 000 ms and 3.
   - **Spec:** [[openspec:policy-records#Policy sets relationship and delegation settings]]; design D24.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: the defaults test and a depth-limit test.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core settings` → ok.
-- [ ] 5.12 Decide under the empty `Policy` when no policy record exists, keeping the relationship requirement.
+- [x] 5.12 Decide under the empty `Policy` when no policy record exists, keeping the relationship requirement.
   - **Spec:** [[openspec:policy-records#Absent policy is the empty policy]]; design D24.
   - **Proof:** n/a (ordinary; restrict-only and `Policy.wf` are proven in M0). Evidence: fresh-owner tests.
   - **Verify:** `cargo test --locked -p cz-policy -p cz-core absent` → ok.
