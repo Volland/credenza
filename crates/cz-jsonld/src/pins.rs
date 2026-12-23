@@ -40,7 +40,17 @@ pub const BUILTIN_CONTEXTS: &[(&str, &[u8], [u8; 32])] = &[
         include_bytes!("../contexts/grants-v1.jsonld"),
         hex32("74619563316d1f843db96e8a704042a1422b31257319e468ee50142425068176"),
     ),
+    // The protocol-document context (m1-protocols-grants-policy design D27): built in, never
+    // fetched; a new version is a new URN with a new pin.
+    (
+        PROTOCOL_CONTEXT_V1,
+        include_bytes!("../contexts/protocol-v1.jsonld"),
+        hex32("598a2374db284f37f2f501d3beed770f4a63dea1f327ac0f18a1e37f50fad9a6"),
+    ),
 ];
+
+/// The context of protocol documents (`protocol-definitions`).
+pub const PROTOCOL_CONTEXT_V1: &str = "urn:credenza:context:protocol:v1";
 
 const fn nibble(c: u8) -> u8 {
     match c {
@@ -105,5 +115,23 @@ impl ContextStore for BuiltinStore {
             .iter()
             .find(|(u, _, _)| *u == url)
             .map(|(_, bytes, _)| Cow::Borrowed(*bytes))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every built-in context's bytes hash to its pin, and every URL is built in once.
+    #[test]
+    fn builtin_pins() {
+        let mut urls = std::collections::BTreeSet::new();
+        for (url, bytes, pin) in BUILTIN_CONTEXTS {
+            assert_eq!(&sha256(bytes), pin, "{url} does not hash to its pin");
+            assert!(urls.insert(*url), "{url} is built in twice");
+            assert_eq!(PinManifest::builtin().get(url), Some(pin), "{url}");
+            assert_eq!(BuiltinStore.get(url).as_deref(), Some(*bytes), "{url}");
+        }
+        assert!(urls.contains(PROTOCOL_CONTEXT_V1));
     }
 }

@@ -18,6 +18,7 @@ members = [
     "crates/cz-policy",
     "crates/cz-core",
     "crates/cz-grants",
+    "crates/cz-protocol",
 ]
 
 [workspace.package]
@@ -73,6 +74,9 @@ cz-policy = { path = "crates/cz-policy" }
 cz-core = { path = "crates/cz-core" }
 # The grant lifecycle (m1-protocols-grants-policy group 4): credentials, rules, revocation.
 cz-grants = { path = "crates/cz-grants" }
+# Protocol definitions (m1-protocols-grants-policy group 2): documents, validation, the compiler to
+# the M0 `Protocol`, the closed SHACL subset and named predicates.
+cz-protocol = { path = "crates/cz-protocol" }
 # cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
 # triggers (the same rusqlite tiramemsu links, bundled SQLite).
 tempfile = "=3.27.0"

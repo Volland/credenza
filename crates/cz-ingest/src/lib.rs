@@ -39,10 +39,11 @@ pub use grants::{
     Effect, GrantEntry, GrantHooks, HookHalt, HookMessage, StoredGrant, grant_iri, stored_grants,
 };
 pub use inputs::{
-    AdmittedRecord, CompiledInputs, DEFAULT_MAX_SIZE, Envelope, FactError, InputsBuilder,
-    InputsError, MAX_SIZE_CEILING, MapContexts, StaticInputs, TypeRules, Verified,
+    AdmittedRecord, CompiledInputs, DEFAULT_MAX_SIZE, DecidedWrite, Envelope, FactError,
+    InputsBuilder, InputsError, Layer, MAX_SIZE_CEILING, MapContexts, ShapeCheck, StaticInputs,
+    TypeRules, Verified, WriteCheck,
 };
-pub use pipeline::{ingest, record_revocations};
+pub use pipeline::{ingest, record_revocations, record_timeouts};
 pub use project::{CREDENTIAL_TYPES, JSONLD_TYPES, error_variant};
 pub use proofs::{EDDSA_RDFC_2022, MLDSA65_RDFC_2024, ProofCheck};
 pub use rules::{Refusal, RefusalRule, stage_name};

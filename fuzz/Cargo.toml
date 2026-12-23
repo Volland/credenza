@@ -16,6 +16,7 @@ cz-crypto = { path = "../crates/cz-crypto" }
 cz-jsonld = { path = "../crates/cz-jsonld" }
 cz-identity = { path = "../crates/cz-identity" }
 cz-ingest = { path = "../crates/cz-ingest" }
+cz-protocol = { path = "../crates/cz-protocol" }
 serde_json = "=1.0.157"
 
 [[bin]]
@@ -77,6 +78,13 @@ bench = false
 [[bin]]
 name = "fuzz_message_decode"
 path = "fuzz_targets/fuzz_message_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_protocol_doc"
+path = "fuzz_targets/fuzz_protocol_doc.rs"
 test = false
 doc = false
 bench = false

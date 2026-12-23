@@ -55,6 +55,9 @@ pub const VERIFICATION: &str = "urn:cz:p:verification";
 pub const SUPERSEDES: &str = "urn:cz:p:supersedes";
 /// `(delete record, retracts, record)`: an admitted `delete`.
 pub const RETRACTS: &str = "urn:cz:p:retracts";
+/// `(request record, timedOut, ms)`: its reply deadline passed in node time with no admitted reply
+/// (protocol-definitions "Request and response pairs").
+pub const TIMED_OUT: &str = "urn:cz:p:timedOut";
 
 // --- projection (design D13; erasure-safe literals, see `project`) -------------------------------
 

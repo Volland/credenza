@@ -1,0 +1,30 @@
+{
+  "@context": "urn:credenza:context:protocol:v1",
+  "type": "CredenzaProtocol",
+  "uri": "credenza:grants",
+  "structure": {
+    "grant": {
+      "$actions": [],
+      "custody": "node",
+      "dataFormats": ["application/vc"],
+      "contexts": {
+        "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734"
+      }
+    },
+    "revocation": {
+      "$actions": [],
+      "custody": "node",
+      "dataFormats": ["application/json"]
+    },
+    "request": {
+      "$actions": [],
+      "custody": "node",
+      "dataFormats": ["application/json"],
+      "decline": {
+        "$actions": [],
+        "custody": "node",
+        "dataFormats": ["application/json"]
+      }
+    }
+  }
+}

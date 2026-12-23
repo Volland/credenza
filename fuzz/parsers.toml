@@ -52,3 +52,8 @@ target = "webvh_log"
 crate = "cz-ingest"
 function = "decode_message"
 target = "fuzz_message_decode"
+
+[[parser]]
+crate = "cz-protocol"
+function = "parse_protocol_doc"
+target = "fuzz_protocol_doc"

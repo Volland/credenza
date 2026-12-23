@@ -1,0 +1,15 @@
+{
+  "@context": "urn:credenza:context:protocol:v1",
+  "type": "CredenzaProtocol",
+  "uri": "credenza:protocols",
+  "structure": {
+    "protocol": {
+      "$actions": [],
+      "custody": "node",
+      "dataFormats": ["application/ld+json"],
+      "contexts": {
+        "urn:credenza:context:protocol:v1": "598a2374db284f37f2f501d3beed770f4a63dea1f327ac0f18a1e37f50fad9a6"
+      }
+    }
+  }
+}

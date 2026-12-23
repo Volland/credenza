@@ -17,7 +17,8 @@ use crate::decode::{Decoded, MAX_PAYLOAD_BYTES, SIGNING_PREFIX, decode_message};
 use crate::did::{self, Stored};
 use crate::grants::{self, Effect, GrantEntry, GrantHooks, HookHalt, HookMessage};
 use crate::inputs::{
-    AdmittedRecord, CompiledInputs, Envelope, FactError, MAX_SIZE_CEILING, TypeRules, Verified,
+    AdmittedRecord, CompiledInputs, DecidedWrite, Envelope, FactError, Layer, MAX_SIZE_CEILING,
+    TypeRules, Verified,
 };
 use crate::project::{self, CREDENTIAL_TYPES, JSONLD_TYPES, TypeContexts};
 use crate::proofs::{self, ProofCheck, ProofEnv};
@@ -129,6 +130,8 @@ struct Admitted<'a> {
     effect: Effect,
     /// The `credenza:grants` protocol of the grant hooks, for presented grant records.
     grants_protocol: Option<crate::decode::ProtocolRef>,
+    /// Layers from the inputs' write check.
+    layers: Vec<Layer>,
 }
 
 fn run(
@@ -190,10 +193,11 @@ fn run(
         }
     }
     state.facts.clone_from(&facts);
-    let witness = match admission(inputs, hooks, &state, &m, &first_policy)? {
-        Admission::Admit(w) => w,
-        Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
-    };
+    let (witness, layers) =
+        match admission(store, inputs, hooks, &d, &state, &m, &first_policy, now)? {
+            Admission::Admit(w, layers) => (w, layers),
+            Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
+        };
     let effect = match hooks {
         Some(h) => h.admit(
             &hook_message(store, &d, &sender, signed, &state, now),
@@ -245,18 +249,18 @@ fn run(
             .payload_facts(store, &verified)
             .map_err(|e| predicate_refusal(&policy, &e))?,
     );
-    let witness = if deferred {
+    let (witness, layers) = if deferred {
         let mut full = state.clone();
         full.facts.clone_from(&facts);
-        match admission(inputs, hooks, &full, &m, &policy)? {
-            Admission::Admit(w) => w,
+        match admission(store, inputs, hooks, &d, &full, &m, &policy, now)? {
+            Admission::Admit(w, layers) => (w, layers),
             Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
         }
     } else {
-        witness
+        (witness, layers)
     };
     inputs.check_record(store, &verified)?;
-    shapes(&d)?;
+    shapes(inputs, &d, quads.as_deref())?;
     let projection = match (&doc, quads) {
         (Some(doc), Some(q)) => Some((q, project::valid_time(doc, now)?)),
         _ => None,
@@ -277,6 +281,7 @@ fn run(
             presented,
             effect,
             grants_protocol: hooks.map(|h| h.protocol().clone()),
+            layers,
         },
     )?;
     if let IngestOutcome::Admitted { record, .. } = &outcome {
@@ -487,41 +492,72 @@ fn model_message(
 }
 
 enum Admission {
-    Admit(Witness),
+    Admit(Witness, Vec<Layer>),
     ReceiptOnly,
 }
 
+/// Whether the inputs' write check sees this decision: an admission, or a refusal at stage
+/// `admission` after the author checks passed (see [`crate::WriteCheck`]).
+fn write_checked(d: &Decision) -> bool {
+    match d {
+        Decision::Admit { .. } => true,
+        Decision::Refuse { stage, rule } => {
+            *stage == Stage::Admission
+                && [
+                    cz_authz::decide::UNKNOWN_PROTOCOL,
+                    cz_authz::decide::UNKNOWN_PATH,
+                    cz_authz::decide::NO_AUTHORITY,
+                ]
+                .contains(&rule.as_str())
+        }
+    }
+}
+
 /// Step 4, `decide` (or `route` on a relay), the proven M0 model, on the compiled inputs, the
-/// presented grants and the store's records. On a relay, the grant hooks may keep only a receipt
-/// when no node delegation covers the message.
+/// presented grants and the store's records; then the inputs' write check, which may only refuse.
+/// On a relay, the grant hooks may keep only a receipt when no node delegation covers the message.
 // @tg: implements:: [[openspec:record-ingest#Admission is recorded with the record]] {note: "witness from decide"}
+#[allow(clippy::too_many_arguments)]
 fn admission(
+    store: &OwnerStore,
     inputs: &dyn CompiledInputs,
     hooks: Option<&dyn GrantHooks>,
+    d: &Decoded,
     state: &State,
     m: &ModelMessage,
     policy: &Policy,
+    now: NodeTime,
 ) -> Step<Admission> {
-    let refuse = |stage, rule| {
-        Halt::Refuse(Refusal {
+    let decision = match inputs.host() {
+        Host::Core => cz_authz::decide(state, policy, m),
+        Host::Relay => match cz_authz::route(Host::Relay, state, policy, m) {
+            Outcome::Projected { .. } if hooks.is_some_and(|h| !h.relay_may_project(state, m)) => {
+                return Ok(Admission::ReceiptOnly);
+            }
+            Outcome::Projected { w } => Decision::Admit { w },
+            Outcome::ReceiptOnly => return Ok(Admission::ReceiptOnly),
+            Outcome::Refused { stage, rule } => Decision::Refuse { stage, rule },
+        },
+    };
+    let layers = match inputs.write_check() {
+        Some(check) if write_checked(&decision) => check.check(
+            store,
+            &DecidedWrite {
+                decoded: d,
+                message: m,
+                decision: &decision,
+                now,
+            },
+        )?,
+        _ => Vec::new(),
+    };
+    match decision {
+        Decision::Admit { w } => Ok(Admission::Admit(w, layers)),
+        Decision::Refuse { stage, rule } => Err(Halt::Refuse(Refusal {
             stage,
             rule,
             error: None,
-        })
-    };
-    match inputs.host() {
-        Host::Core => match cz_authz::decide(state, policy, m) {
-            Decision::Admit { w } => Ok(Admission::Admit(w)),
-            Decision::Refuse { stage, rule } => Err(refuse(stage, rule)),
-        },
-        Host::Relay => match cz_authz::route(Host::Relay, state, policy, m) {
-            Outcome::Projected { .. } if hooks.is_some_and(|h| !h.relay_may_project(state, m)) => {
-                Ok(Admission::ReceiptOnly)
-            }
-            Outcome::Projected { w } => Ok(Admission::Admit(w)),
-            Outcome::ReceiptOnly => Ok(Admission::ReceiptOnly),
-            Outcome::Refused { stage, rule } => Err(refuse(stage, rule)),
-        },
+        })),
     }
 }
 
@@ -637,9 +673,20 @@ fn issuer_proofs(
     }
 }
 
-/// Step 6, shapes: a no-op until `m1-protocols-grants-policy` adds shapes (design D18).
-fn shapes(_d: &Decoded) -> Result<(), Refusal> {
-    Ok(())
+/// Step 6, shapes: the type's shapes (closed SHACL subset) over the projected quads, when the
+/// inputs declare any (m1-protocols-grants-policy).
+fn shapes(
+    inputs: &dyn CompiledInputs,
+    d: &Decoded,
+    quads: Option<&[oxrdf::Quad]>,
+) -> Result<(), Refusal> {
+    let Some(quads) = quads else {
+        return Ok(());
+    };
+    match inputs.shapes(&d.message.protocol.hash, &d.message.path) {
+        Some(check) => check.check(quads),
+        None => Ok(()),
+    }
 }
 
 /// On a relay, an owner-custody message is kept as a receipt only.
@@ -816,6 +863,9 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
             tx.assert(rec, iri(vocab::ADMITTED_GRANT), Value::str(&**g), all)?;
         }
     }
+    for l in &a.layers {
+        tx.assert(rec, iri(&l.predicate), Value::str(&*l.value), all)?;
+    }
     if let Some(p) = &a.proofs {
         for c in &p.checks {
             let v = serde_json::json!({
@@ -954,6 +1004,48 @@ fn stage_grants(tx: &mut Tx<'_>, rec_iri: &str, a: &Admitted<'_>) -> tiramemsu::
         Effect::None | Effect::Existing(_) => {}
     }
     Ok(())
+}
+
+/// Writes `timedOut` with the deadline's node time on each request record of `due` (record IRI,
+/// deadline) that is a stored record and carries none yet, in one transaction; nothing is
+/// retracted (protocol-definitions "Request and response pairs"). Returns how many were written
+/// (no transaction when none).
+///
+/// # Errors
+///
+/// A store failure.
+pub fn record_timeouts(store: &OwnerStore, due: &[(String, i64)]) -> Result<u64, IngestError> {
+    let todo: Vec<(String, i64)> = {
+        let view = store.db().now();
+        let mut todo = Vec::new();
+        for (rec, deadline) in due {
+            let Some(s) = read::id(&view, &iri(rec))? else {
+                continue;
+            };
+            if read::one(&view, s, vocab::OP)?.is_some()
+                && read::one(&view, s, vocab::TIMED_OUT)?.is_none()
+                && !todo.iter().any(|(r, _)| r == rec)
+            {
+                todo.push((rec.clone(), *deadline));
+            }
+        }
+        todo
+    };
+    if todo.is_empty() {
+        return Ok(0);
+    }
+    store.commit(&[], |tx| {
+        for (rec, deadline) in &todo {
+            tx.assert(
+                iri(rec),
+                iri(vocab::TIMED_OUT),
+                Value::Int(*deadline),
+                Valid::ALWAYS,
+            )?;
+        }
+        Ok(())
+    })?;
+    Ok(u64::try_from(todo.len()).unwrap_or(u64::MAX))
 }
 
 /// Steps 7 and 8, blob and commit: the blob first, then one transaction with the record node, its

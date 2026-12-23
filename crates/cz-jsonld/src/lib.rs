@@ -12,7 +12,9 @@
 
 mod pins;
 
-pub use pins::{BUILTIN_CONTEXTS, BuiltinStore, ContextStore, PinManifest, sha256};
+pub use pins::{
+    BUILTIN_CONTEXTS, BuiltinStore, ContextStore, PROTOCOL_CONTEXT_V1, PinManifest, sha256,
+};
 
 use core::cell::RefCell;
 use json_ld::syntax::Parse as _;

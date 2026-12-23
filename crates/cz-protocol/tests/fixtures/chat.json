@@ -1,0 +1,23 @@
+{
+  "@context": "urn:credenza:context:protocol:v1",
+  "type": "CredenzaProtocol",
+  "uri": "https://example.org/chat",
+  "structure": {
+    "thread": {
+      "$actions": [{"who": "anyone", "can": ["create"]}],
+      "dataFormats": ["application/json"],
+      "participant": {
+        "$actions": [{"who": "author", "of": "thread", "can": ["create"]}],
+        "dataFormats": ["application/json"]
+      },
+      "reply": {
+        "$actions": [
+          {"who": "author", "of": "thread", "can": ["create"]},
+          {"role": "thread/participant", "can": ["create", "read"]}
+        ],
+        "dataFormats": ["application/json"],
+        "retention": {"ttl": "P30D"}
+      }
+    }
+  }
+}
