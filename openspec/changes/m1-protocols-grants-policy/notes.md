@@ -58,3 +58,71 @@ Follow-up: either a compile-time refusal of policies whose admission rules can m
 owner-authored `credenza:policy` write, or an owner exemption added to the Lean model first (a
 model change, with its own theorem). Until then the owner recovers by restoring a backup from
 before the policy.
+
+## N5. cz-grants as built (tasks 1.3 grants part, 4.1–4.15)
+
+- An inline presentation travels as `SignedMessage.presentation` (`with_presentation`); the signed
+  wire form is unchanged.
+- cz-ingest gained a `grants` module with the `GrantHooks` trait: `present` before `decide`,
+  `admit` after it, and `relay_may_project`. cz-grants decides; ingest still does every write.
+  `CompiledInputs::grant_hooks()` defaults to `None`. Grant refusals use rule strings at stage
+  `admission`; no `RefusalRule` variants were added, because the receipts test matches that enum
+  exhaustively.
+- Storage: each grant gets a node `urn:cz:grant:<id>` (grantId, grantRecord, kind, issuer, grantee,
+  parent, proofOk, revokedAt, revokedBy). A presented grant becomes its own `credenza:grants` record
+  (author the issuer, `presentedIn` the message). Revocation retracts the grant record's projected
+  graph, writes `revokedAt`/`revokedBy` for the whole subtree in one transaction (skipping grants
+  already revoked, so revocation stays permanent) and flags records admitted under a revoked id.
+- The `credenza:grants` protocol hash is a parameter (`GrantInputs::with_protocol`); task 5.13
+  passes the release hash cz-protocol fixes.
+- Conditions and filters use the M0 `Cond`/`Filter` JSON encoding; `validFrom` is required; the
+  request TTL field is `requestTtl`, because VC 2.0 protects `ttl`.
+- `check_write(&State, &Grant, max_depth)` allows chains of at most `max_depth + 1` grants, the same
+  fuel as `resolve`; proofs and revocation are left to `decide`.
+- Node delegation is one grant per protocol (a model scope holds one protocol), with history.
+- Not implemented: the "Open subscription" scenario, because subscriptions do not exist yet. Request
+  timeouts refuse late approvals with `request-timed-out`; the `timedOut` statement is written by
+  the protocol side (N6).
+- `read_under` reads through `visible` so the read scenarios can be tested on one store.
+- A relay-grant presentation whose holder is not the sender, whose holder proof fails, or whose
+  grant names another grantee or issuer is `relay-holder-mismatch`; a delegation chain presented by
+  someone other than the author is `grant-presentation-invalid`.
+
+## N6. cz-protocol as built (tasks 1.3 protocol part, 2.1–2.12, 3.1)
+
+- The store glue (`install`, `Installed`, `ProtocolInputs`, timeouts) is native-only; the pure part
+  (documents, identity, validation, compiler, shapes, predicates, versions, system protocols) builds
+  for wasm32 too, and compiling is byte-identical on both (frozen digest test).
+- `InvalidProtocol` pointers are RFC 6901 pointers into the document (`/structure/post`).
+- System protocols are compiled into the release (`crates/cz-protocol/builtin/*.jsonld`, hashes in
+  `system.rs`) and always listed by `Installed::load`, rather than written as records on store
+  creation; each has `custody: node` and no `$actions`, so only the owner writes them. Changing a
+  built-in document changes its hash, which the `system` tests catch.
+- cz-ingest hooks: `CompiledInputs::shapes(protocol, path)` and `write_check()`. The write check runs
+  right after `decide`/`route`, on an admission or on an admission refusal for `unknown-protocol`,
+  `unknown-path` or `no-authority`; it may refuse or replace that refusal but never admits, and
+  returns layers written with the record. `cz_ingest::record_timeouts` writes `timedOut` (it lives in
+  cz-ingest because of the single-write-path test); something must call it periodically.
+- Updates and deletes of `credenza:protocols` records are `invalid-protocol`; new versions go through
+  `supersedes`, and uninstalling is not supported. Retired versions stay in `State.protocols` so
+  records admitted under them remain readable; writes under them are `protocol-retired`.
+- `ProtocolInputs::relay(owner, node, now)` turns node-custody types into owner custody unless an
+  owner-to-node delegation grant covers the protocol and path with `process`.
+- Named predicates run over the quads of current verified credentials; only DID subjects become
+  facts; a predicate out of budget contributes no facts (fails closed).
+- Shapes: node shapes need an `id`; the prefixes `sh:`, `xsd:`, `rdf:`, `rdfs:` and `schema:` are
+  expanded. The shape-violation scenario uses a plain `application/ld+json` document, because
+  unverified credentials are not projected.
+- Limits: retention TTL PT1M–P100Y; response TTL PT1S–P30D; 256 types, depth 8, 256 KiB; 32
+  predicates (union of at most 8 patterns of at most 8 atoms); 64 shapes, 64 properties, nesting 4,
+  `sh:in` at most 256; budgets 2,000,000 shape steps and 1,000,000 predicate steps.
+- 3.1: 3,000 generated protocol documents plus three fixture corpora replayed as `decide` cases; Rust
+  and Lean agree on every one.
+
+## N7. Merging the three crates' ingest hooks
+
+All three crates extended `cz-ingest`'s admission step. The merged order is: envelope facts, grant
+presentation (presented grants join `State.grants`), the first `decide` (policy payload rules
+deferred), the protocol write check, the relay's node-delegation check, issuer proofs, payload
+facts, the second `decide` when rules were deferred (its witness and layers win), the record check,
+shapes, commit. The grant `admit` hook runs on the first decision's witness.
