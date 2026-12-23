@@ -217,7 +217,8 @@
   - **Spec:** product-spec task 3.1.
   - **Proof:** n/a.
   - **Verify:** both exit 0, with `0 problem(s)`.
-- [ ] 9.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64: fmt, clippy, tests, deny, the wasm32 build of the core crates, lake build, `policy-check --change m1-storage-ingest --strict` and the oracle.
+- [x] 9.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64: fmt, clippy, tests, deny, the wasm32 build of the core crates, lake build, `policy-check --change m1-storage-ingest --strict` and the oracle.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a.
   - **Verify:** the local run → `ci: all gates passed`; the GitHub `ci` run on the final commit → `success`.
+  - **As built:** local `scripts/ci.sh` → `ci: all gates passed`; GitHub `ci` run 51316437969 on `c97c0e9` → `success` (macos-15 and ubuntu-24.04). The workflow now installs wasm-pack and uses Homebrew LLVM for wasm32 C on macOS.
