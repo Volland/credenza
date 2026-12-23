@@ -60,3 +60,43 @@ on an explicit allowlist. The twelve negative log scenarios fail with named `Log
 The seven DID-string scenarios ship an empty log; their content is checked through
 `WebvhDid::from_did_url`. The `webvh_log` fuzz target ran for 60 s (1.8 M runs) and again seeded with
 the vectors, with no crash.
+
+## N6. cz-store as built (group 2)
+
+- tiramemsu 360167b does not compile with `default-features = false` (`db.rs` calls `seal_keys()`
+  on the feature-gated engine), so `cz-store` enables tiramemsu's `exec` feature only, without
+  SPARQL or Cypher.
+- CIDv1 (raw codec, sha2-256, base32) is implemented in the crate and checked against known CIDs;
+  the `cid` and `multihash` crates were not added.
+- The single-writer lock is std `File::try_lock` (flock, stable since Rust 1.89), so no new
+  dependency; a second writer gets `StoreLocked` after a 2 s wait.
+- `StoreError` adds `ItemNotFound`, `ItemExists`, `ReadOnly`, `StoreExists`, `Inconsistent`,
+  `Graph`, `Host`, and `InjectedCrash` under the `failpoints` feature. `ErasureLogInvalid { entry }`
+  is 0-based, and a corrupt blob counts as missing in `BackupIncomplete`.
+- `erase(&ErasureRequest { requester, record, signed }, now)` takes the signed request bytes, which
+  the log needs; the request CID is the CID of those bytes. The caller verifies the signature;
+  storage checks that the requester is the owner and otherwise writes an `erase-not-owner` receipt.
+- `restore(host, vid, source, erasure_log, verifier)` verifies every log entry (signature, author is
+  the owner, record matches), unpacks into a staging store, re-applies the log, checks blobs, and
+  only then renames the store into place.
+- Erasure order: log entry made durable, then one transaction shreds the key and writes `erasedAt`,
+  then the blob is deleted. `open(Write)` re-applies log entries the graph does not show yet; at open
+  entries are checked by a SHA-256 hash chain, while restore re-verifies signatures.
+- Transaction 1 holds only the layout statement; transaction 2 declares `sys:sensitive` on
+  `urn:cz:p:contentKey` and records the owner VID. Vocabulary IRIs are `urn:cz:p:*`,
+  `urn:cz:Record` and `urn:cz:Receipt` (`cz_store::vocab`).
+- An orphan is a blob no live (non-erased, non-expired) item references. Identical data shares one
+  blob; each record seals the key under its own subject, and the blob is deleted only when no live
+  item references it.
+- Projected literals are erased only if sealed on the record subject, because `erase` shreds only
+  the record's key; the ingest projection (task 5.12) must account for this.
+- Crashes are simulated in-process with one-shot failpoints at 8 write points; there is no real
+  process kill.
+
+## N7. Open: RUSTSEC-2026-0459 (SQLite before 3.54) through tiramemsu
+
+`cargo deny check advisories` fails: tiramemsu 360167b requires `rusqlite 0.40`, which bundles
+SQLite 3.53.2 (`libsqlite3-sys 0.38.2`). The fix is `rusqlite 0.41`, which needs a tiramemsu change.
+Exposure needs a crafted `-wal` file beside an owner file; only `cz-store` writes owner files, and
+restore installs the main file only after removing any `-wal`/`-shm`. No ignore entry has been added:
+that is the owner's decision.

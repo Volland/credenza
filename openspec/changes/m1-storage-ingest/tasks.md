@@ -15,51 +15,51 @@
 
 ## 2. Owner storage (`cz-store`, `cz-store-native`)
 
-- [ ] 2.1 Create the crates `cz-store` (pure, `forbid(unsafe_code)`) and `cz-store-native`, with the `StoreHost` and `BlobStore` traits, VID-hash naming and `OwnerStore::open` with its modes.
+- [x] 2.1 Create the crates `cz-store` (pure, `forbid(unsafe_code)`) and `cz-store-native`, with the `StoreHost` and `BlobStore` traits, VID-hash naming and `OwnerStore::open` with its modes.
   - **Spec:** [[openspec:owner-storage#One store per owner VID]]; design D1, D6.
   - **Proof:** n/a (ordinary). Evidence: two-owner isolation test; a property test that names are 64 lowercase hex characters; an `OwnerNotFound` test.
   - **Verify:** `cargo test --locked -p cz-store -p cz-store-native isolation` → `test result: ok`.
-- [ ] 2.2 Write the layout version and refuse unknown versions.
+- [x] 2.2 Write the layout version and refuse unknown versions.
   - **Spec:** [[openspec:owner-storage#Store layout is versioned]].
   - **Proof:** n/a. Evidence: fixture stores with layouts 1 and 2.
   - **Verify:** `cargo test --locked -p cz-store layout` → ok, and the layout-2 fixture fails with `UnsupportedLayout`.
-- [ ] 2.3 Add the single-writer lock (`flock` natively) and monotonic transaction numbers under concurrent ingest.
+- [x] 2.3 Add the single-writer lock (`flock` natively) and monotonic transaction numbers under concurrent ingest.
   - **Spec:** [[openspec:owner-storage#Single writer per owner store]]; [[constraints#Tiramemsu single writer]].
   - **Proof:** n/a. Evidence: a two-process lock test and a concurrent-writes test.
   - **Verify:** `cargo test --locked -p cz-store-native lock` → ok.
-- [ ] 2.4 Add content-addressed blobs (CIDv1, sha2-256), verified on read.
+- [x] 2.4 Add content-addressed blobs (CIDv1, sha2-256), verified on read.
   - **Spec:** [[openspec:owner-storage#Blobs are content addressed]].
   - **Proof:** n/a. Evidence: multiformats CID vectors; a bit-flip test that yields `BlobCorrupt`.
   - **Verify:** `cargo test --locked -p cz-store blobs` → ok.
-- [ ] 2.5 Encrypt blobs with ChaCha20-Poly1305 under the record's data-subject key, with the CID as associated data.
+- [x] 2.5 Encrypt blobs with ChaCha20-Poly1305 under the record's data-subject key, with the CID as associated data.
   - **Spec:** [[openspec:owner-storage#Blob content is encrypted under the record key]]; design D2.
   - **Proof:** n/a. Evidence: a plaintext scan of the blob directory and a blob swap test.
   - **Verify:** `cargo test --locked -p cz-store encryption` → ok.
-- [ ] 2.6 Enforce blob-before-graph write order, with failpoints at every write point.
+- [x] 2.6 Enforce blob-before-graph write order, with failpoints at every write point.
   - **Spec:** [[openspec:owner-storage#Blob before graph]]; design D3.
   - **Proof:** n/a. Evidence: a crash-injection harness (1,000 iterations).
   - **Verify:** `cargo test --locked -p cz-store --features failpoints crash` → ok.
-- [ ] 2.7 Collect orphan blobs on open, under the write lock.
+- [x] 2.7 Collect orphan blobs on open, under the write lock.
   - **Spec:** [[openspec:owner-storage#Orphan blobs are collected on open]].
   - **Proof:** n/a. Evidence: an orphan fixture test.
   - **Verify:** `cargo test --locked -p cz-store orphans` → ok.
-- [ ] 2.8 Add the retention sweep (`sweep_expired(now)`): delete the blob, shred the key, write `expiredAt`.
+- [x] 2.8 Add the retention sweep (`sweep_expired(now)`): delete the blob, shred the key, write `expiredAt`.
   - **Spec:** [[openspec:owner-storage#Retention expiry erases content only]]; design D4.
   - **Proof:** n/a. Evidence: sweep tests with an injected node clock.
   - **Verify:** `cargo test --locked -p cz-store retention` → ok.
-- [ ] 2.9 Add owner-requested erasure, with the `erase-not-owner` refusal for any other VID.
+- [x] 2.9 Add owner-requested erasure, with the `erase-not-owner` refusal for any other VID.
   - **Spec:** [[openspec:owner-storage#Owner-requested erasure]]; [[constraints#Right to erasure]].
   - **Proof:** n/a. Evidence: an erasure test (`ContentErased`, provenance kept) and a refusal-receipt test.
   - **Verify:** `cargo test --locked -p cz-store erasure` → ok.
-- [ ] 2.10 Test that structure is never deleted: a direct SQLite `DELETE` fails through the tiramemsu triggers, and as-of reads still see erased records.
+- [x] 2.10 Test that structure is never deleted: a direct SQLite `DELETE` fails through the tiramemsu triggers, and as-of reads still see erased records.
   - **Spec:** [[openspec:owner-storage#Structure is never deleted]]; [[constraints#Tiramemsu never forgets]].
   - **Proof:** n/a. Evidence: the two tests.
   - **Verify:** `cargo test --locked -p cz-store never_forget` → ok.
-- [ ] 2.11 Add backup and restore as consistent units (snapshot at t plus every referenced blob), failing with `BackupIncomplete`.
+- [x] 2.11 Add backup and restore as consistent units (snapshot at t plus every referenced blob), failing with `BackupIncomplete`.
   - **Spec:** [[openspec:owner-storage#Backups are consistent units]].
   - **Proof:** n/a. Evidence: a backup under concurrent load and a missing-blob restore test.
   - **Verify:** `cargo test --locked -p cz-store backup` → ok.
-- [ ] 2.12 Add the erasure log: append each admitted erasure request's signed bytes; restore re-applies the log before opening and fails on a tampered entry with `ErasureLogInvalid`.
+- [x] 2.12 Add the erasure log: append each admitted erasure request's signed bytes; restore re-applies the log before opening and fails on a tampered entry with `ErasureLogInvalid`.
   - **Spec:** [[openspec:owner-storage#Erasures survive restore]]; design D5.
   - **Proof:** n/a. Evidence: a pre-erasure backup restored with the log, and a tampered-log test.
   - **Verify:** `cargo test --locked -p cz-store erasure_log` → ok.
