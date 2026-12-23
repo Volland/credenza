@@ -14,7 +14,7 @@ use cz_model::{Action, CaseBody, CaseResult};
 
 // @tg: verifies:: [[openspec:grant-lifecycle#Revocation removes read access immediately#Read after revocation]]
 #[test]
-fn read_loss_read_after_revocation() {
+fn read_loss_read_after_revocation_lean_oracle() {
     let env = Env::new();
     let (o, a) = (owner(), agent_a());
     let g1 = grant(&o, &a.did, scope(&["notes"], &[Action::Read], 0), None);

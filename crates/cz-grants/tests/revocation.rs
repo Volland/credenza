@@ -40,7 +40,7 @@ fn tree() -> Tree {
 
 // @tg: verifies:: [[openspec:grant-lifecycle#Revocation is a recorded retraction#Cascade in one transaction]]
 #[test]
-fn revocation_cascade_in_one_transaction() {
+fn revocation_cascade_in_one_transaction_lean_oracle() {
     let t = tree();
     let (o, c) = (owner(), agent_c());
     // A note the owner wrote, for the visible cases.

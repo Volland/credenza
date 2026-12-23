@@ -53,7 +53,7 @@ fn round_trip(g: &Grant) -> Grant {
 
 // @tg: verifies:: [[openspec:grant-lifecycle#Grant ingest yields the model grant#Round trip to the model]]
 #[test]
-fn to_model_round_trip_to_the_model() {
+fn to_model_round_trip_to_the_model_lean_oracle() {
     // Every grant of the recorded corpus, round-tripped, JCS-equal to the original.
     let dir = cz_oracle::oracle_dir();
     let files = cz_oracle::corpus::recorded_files(&dir.join("cases"));
@@ -143,7 +143,7 @@ fn to_model_round_trip_to_the_model() {
 
 // @tg: verifies:: [[openspec:grant-lifecycle#Grant ingest yields the model grant#Bad issuer proof]]
 #[test]
-fn to_model_bad_issuer_proof() {
+fn to_model_bad_issuer_proof_lean_oracle() {
     let env = Env::new();
     let o = owner();
     let a = agent_a();

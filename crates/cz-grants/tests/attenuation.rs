@@ -253,7 +253,7 @@ fn inside_all(chain: &[&Grant]) -> Option<u64> {
 
 // @tg: verifies:: [[openspec:grant-lifecycle#Attenuation is checked when a grant is written#Same checks as the model]]
 #[test]
-fn attenuation_same_checks_as_the_model() {
+fn attenuation_same_checks_as_the_model_lean_oracle() {
     let dir = cz_oracle::oracle_dir();
     let files = cz_oracle::corpus::recorded_files(&dir.join("cases"));
     let lines = cz_oracle::corpus::load_lines(&files).unwrap();
