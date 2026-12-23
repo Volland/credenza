@@ -319,6 +319,33 @@ pub(crate) fn method_at(
     Ok(all.into_iter().find(|m| m.id == vm))
 }
 
+/// The verification method `vm` (`did:…#frag`) valid at node time `at`: `did:key` methods from
+/// the identifier, others from the DID versions stored in the owner store (identity-resolution).
+///
+/// # Errors
+///
+/// A store failure.
+pub fn verification_method_at(
+    store: &OwnerStore,
+    vm: &str,
+    at: NodeTime,
+) -> Result<Option<VerificationMethod>, IngestError> {
+    method_at(store, vm, at)
+}
+
+/// Whether the owner store holds any version of `did`.
+///
+/// # Errors
+///
+/// A store failure.
+pub fn did_known(store: &OwnerStore, did: &str) -> Result<bool, IngestError> {
+    let now = store.db().now();
+    let Some(s) = read::id(&now, &iri(did))? else {
+        return Ok(false);
+    };
+    Ok(!read::objects(&now, s, vocab::DID_VERSION)?.is_empty())
+}
+
 /// A stored version of a DID: its record, number, version time and log line.
 struct StoredVersion {
     record: String,

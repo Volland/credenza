@@ -15,6 +15,7 @@ use serde_json::Value as Json;
 
 use crate::decode::{Decoded, MAX_PAYLOAD_BYTES, SIGNING_PREFIX, decode_message};
 use crate::did::{self, Stored};
+use crate::grants::{self, Effect, GrantEntry, GrantHooks, HookHalt, HookMessage};
 use crate::inputs::{
     AdmittedRecord, CompiledInputs, Envelope, FactError, MAX_SIZE_CEILING, TypeRules, Verified,
 };
@@ -24,6 +25,7 @@ use crate::read::{self, iri};
 use crate::rules::{Refusal, RefusalRule, stage_name};
 use crate::state::{model_record, model_state};
 use crate::{IngestError, IngestOutcome, LOCAL_SENDER, PREDICATE_ERROR, SignedMessage, vocab};
+use cz_model::State;
 
 /// Why the pipeline stopped: a refusal (written as a receipt) or a failure (nothing written).
 enum Halt {
@@ -46,6 +48,15 @@ impl From<RefusalRule> for Halt {
 impl From<IngestError> for Halt {
     fn from(e: IngestError) -> Self {
         Halt::Error(e)
+    }
+}
+
+impl From<HookHalt> for Halt {
+    fn from(h: HookHalt) -> Self {
+        match h {
+            HookHalt::Refuse(r) => Halt::Refuse(r),
+            HookHalt::Error(e) => Halt::Error(e),
+        }
     }
 }
 
@@ -112,6 +123,12 @@ struct Admitted<'a> {
     rules: TypeRules,
     proofs: Option<ProofSet>,
     projection: Option<(Vec<oxrdf::Quad>, Valid)>,
+    /// Grants presented with the message, to store as records, with their projections.
+    presented: Vec<(GrantEntry, Vec<oxrdf::Quad>)>,
+    /// What the grant hooks add to the record.
+    effect: Effect,
+    /// The `credenza:grants` protocol of the grant hooks, for presented grant records.
+    grants_protocol: Option<crate::decode::ProtocolRef>,
 }
 
 fn run(
@@ -161,9 +178,35 @@ fn run(
     } else {
         policy.clone()
     };
-    let witness = match admission(store, inputs, &m, &facts, &first_policy)? {
+    let hooks = inputs.grant_hooks();
+    let mut state = model_state(store, inputs, &m)?;
+    let presented = match hooks {
+        Some(h) => h.present(&hook_message(store, &d, &sender, signed, &state, now))?,
+        None => Vec::new(),
+    };
+    for e in &presented {
+        if !state.grants.iter().any(|g| g.id == e.grant.id) {
+            state.grants.push(e.grant.clone());
+        }
+    }
+    state.facts.clone_from(&facts);
+    let witness = match admission(inputs, hooks, &state, &m, &first_policy)? {
         Admission::Admit(w) => w,
         Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
+    };
+    let effect = match hooks {
+        Some(h) => h.admit(
+            &hook_message(store, &d, &sender, signed, &state, now),
+            &witness,
+        )?,
+        None => Effect::None,
+    };
+    if let Effect::Existing(record) = effect {
+        return Ok(IngestOutcome::Existing { record });
+    }
+    let presented = match hooks {
+        Some(h) => presented_records(store, inputs, h, presented)?,
+        None => Vec::new(),
     };
     let target = target(store, &d)?;
     let rules = inputs
@@ -203,7 +246,9 @@ fn run(
             .map_err(|e| predicate_refusal(&policy, &e))?,
     );
     let witness = if deferred {
-        match admission(store, inputs, &m, &facts, &policy)? {
+        let mut full = state.clone();
+        full.facts.clone_from(&facts);
+        match admission(inputs, hooks, &full, &m, &policy)? {
             Admission::Admit(w) => w,
             Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
         }
@@ -229,6 +274,9 @@ fn run(
             rules,
             proofs,
             projection,
+            presented,
+            effect,
+            grants_protocol: hooks.map(|h| h.protocol().clone()),
         },
     )?;
     if let IngestOutcome::Admitted { record, .. } = &outcome {
@@ -283,6 +331,60 @@ fn predicate_refusal(policy: &Policy, e: &FactError) -> Refusal {
         error: Some(PREDICATE_ERROR.to_string()),
     }
 }
+
+/// What the grant hooks see of the message.
+fn hook_message<'a>(
+    store: &'a OwnerStore,
+    d: &'a Decoded,
+    sender: &'a str,
+    signed: &'a SignedMessage,
+    state: &'a State,
+    now: NodeTime,
+) -> HookMessage<'a> {
+    HookMessage {
+        store,
+        message: &d.message,
+        data: d.data.as_deref(),
+        record: d.signed_cid,
+        sender,
+        presentation: signed.presentation.as_deref(),
+        state,
+        now,
+    }
+}
+
+/// The presented grants to write: those marked for storage and not stored yet, each with the
+/// projection of its credential under the `credenza:grants` `grant` type's contexts.
+fn presented_records(
+    store: &OwnerStore,
+    inputs: &dyn CompiledInputs,
+    hooks: &dyn GrantHooks,
+    presented: Vec<GrantEntry>,
+) -> Step<Vec<(GrantEntry, Vec<oxrdf::Quad>)>> {
+    let mut out: Vec<(GrantEntry, Vec<oxrdf::Quad>)> = Vec::new();
+    let path = [GRANT_PATH.to_string()];
+    let rules = inputs
+        .type_rules(&hooks.protocol().hash, &path)
+        .cloned()
+        .unwrap_or_default();
+    for e in presented {
+        if !e.store || grants::is_stored(store, &e.id)? || out.iter().any(|(x, _)| x.id == e.id) {
+            continue;
+        }
+        let doc: Json = serde_json::from_slice(&e.credential)
+            .map_err(|_| Refusal::with_error(RefusalRule::ProjectionFailed, "InvalidDocument"))?;
+        let contexts = TypeContexts {
+            inner: inputs.contexts(),
+            allowed: &rules.contexts,
+        };
+        let quads = project::expand(&doc, &contexts, inputs.pins())?;
+        out.push((e, quads));
+    }
+    Ok(out)
+}
+
+/// The path of grant records under `credenza:grants`.
+const GRANT_PATH: &str = "grant";
 
 /// Step 1, decode: the strict signed form, bounded before parsing.
 fn decode(payload: &[u8]) -> Result<Decoded, Refusal> {
@@ -389,18 +491,17 @@ enum Admission {
     ReceiptOnly,
 }
 
-/// Step 4, `decide` (or `route` on a relay), the proven M0 model, on the compiled inputs and the
-/// store's records.
+/// Step 4, `decide` (or `route` on a relay), the proven M0 model, on the compiled inputs, the
+/// presented grants and the store's records. On a relay, the grant hooks may keep only a receipt
+/// when no node delegation covers the message.
 // @tg: implements:: [[openspec:record-ingest#Admission is recorded with the record]] {note: "witness from decide"}
 fn admission(
-    store: &OwnerStore,
     inputs: &dyn CompiledInputs,
+    hooks: Option<&dyn GrantHooks>,
+    state: &State,
     m: &ModelMessage,
-    facts: &[(String, cz_model::Vid)],
     policy: &Policy,
 ) -> Step<Admission> {
-    let mut state = model_state(store, inputs, m)?;
-    state.facts = facts.to_vec();
     let refuse = |stage, rule| {
         Halt::Refuse(Refusal {
             stage,
@@ -409,11 +510,14 @@ fn admission(
         })
     };
     match inputs.host() {
-        Host::Core => match cz_authz::decide(&state, policy, m) {
+        Host::Core => match cz_authz::decide(state, policy, m) {
             Decision::Admit { w } => Ok(Admission::Admit(w)),
             Decision::Refuse { stage, rule } => Err(refuse(stage, rule)),
         },
-        Host::Relay => match cz_authz::route(Host::Relay, &state, policy, m) {
+        Host::Relay => match cz_authz::route(Host::Relay, state, policy, m) {
+            Outcome::Projected { .. } if hooks.is_some_and(|h| !h.relay_may_project(state, m)) => {
+                Ok(Admission::ReceiptOnly)
+            }
             Outcome::Projected { w } => Ok(Admission::Admit(w)),
             Outcome::ReceiptOnly => Ok(Admission::ReceiptOnly),
             Outcome::Refused { stage, rule } => Err(refuse(stage, rule)),
@@ -814,6 +918,44 @@ pub fn record_revocations(
     Ok(n)
 }
 
+/// The grant statements of an admitted message: each presented grant as a `credenza:grants`
+/// record (credential as data, its projection) with its grant node; the grant the message itself
+/// carries; or the revocation of a subtree, flagging what was admitted under it.
+fn stage_grants(tx: &mut Tx<'_>, rec_iri: &str, a: &Admitted<'_>) -> tiramemsu::Result<()> {
+    let all = Valid::ALWAYS;
+    for (e, quads) in &a.presented {
+        let g_iri = cz_store::vocab::record_iri(&Cid::of(&e.credential));
+        let g = iri(&g_iri);
+        tx.assert(&g, iri(vocab::OP), Value::str("create"), all)?;
+        if let Some(p) = &a.grants_protocol {
+            tx.assert(&g, iri(vocab::PROTOCOL_URI), Value::str(&*p.uri), all)?;
+            tx.assert(&g, iri(vocab::PROTOCOL_HASH), Value::str(&*p.hash), all)?;
+        }
+        tx.assert(&g, iri(vocab::PATH), Value::str(r#"["grant"]"#), all)?;
+        tx.assert(&g, iri(vocab::AUTHOR), Value::str(&*e.grant.issuer), all)?;
+        tx.assert(&g, iri(cz_store::vocab::SENDER), Value::str(a.sender), all)?;
+        tx.assert(
+            &g,
+            iri(vocab::MEDIA_TYPE),
+            Value::str("application/ld+json"),
+            all,
+        )?;
+        let n = i64::try_from(e.credential.len()).unwrap_or(i64::MAX);
+        tx.assert(&g, iri(vocab::DATA_SIZE), Value::Int(n), all)?;
+        tx.assert(&g, iri(vocab::PRESENTED_IN), iri(rec_iri), all)?;
+        project::stage(tx, &g_iri, quads, Valid::from(a.now.0))?;
+        grants::stage_grant(tx, e, &g_iri)?;
+    }
+    match &a.effect {
+        Effect::Grant(e) => grants::stage_grant(tx, e, rec_iri)?,
+        Effect::Revoke { ids, by } => {
+            grants::stage_revoke(tx, ids, by, a.now)?;
+        }
+        Effect::None | Effect::Existing(_) => {}
+    }
+    Ok(())
+}
+
 /// Steps 7 and 8, blob and commit: the blob first, then one transaction with the record node, its
 /// layers, the cascade of an `update` or `delete` (the target's graph only, never child records),
 /// the projection and the revocation flags.
@@ -824,15 +966,24 @@ fn commit(store: &OwnerStore, inputs: &dyn CompiledInputs, a: Admitted<'_>) -> S
     let cid = a.decoded.signed_cid;
     let rec_iri = cz_store::vocab::record_iri(&cid);
     let rec = iri(&rec_iri);
-    let item = ItemWrite {
+    let mut items = vec![ItemWrite {
         kind: ItemKind::Record,
         iri: rec_iri.clone(),
         data: a.decoded.data.as_deref(),
         retention: a.rules.retention,
         received_at: a.now,
-    };
+    }];
+    for (e, _) in &a.presented {
+        items.push(ItemWrite {
+            kind: ItemKind::Record,
+            iri: cz_store::vocab::record_iri(&Cid::of(&e.credential)),
+            data: Some(&e.credential),
+            retention: Retention::Forever,
+            received_at: a.now,
+        });
+    }
     let mut crash = Crash::default();
-    let result = store.commit(&[item], |tx| {
+    let result = store.commit(&items, |tx| {
         stage_record(tx, &rec, &a)?;
         crash.at("ingest:after-record-node")?;
         stage_layers(tx, &rec, &a)?;
@@ -851,6 +1002,7 @@ fn commit(store: &OwnerStore, inputs: &dyn CompiledInputs, a: Admitted<'_>) -> S
             project::stage(tx, &rec_iri, quads, *valid)?;
         }
         crash.at("ingest:after-projection")?;
+        stage_grants(tx, &rec_iri, &a)?;
         stage_revocations(tx, inputs, a.now)?;
         Ok(())
     });

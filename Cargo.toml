@@ -17,6 +17,7 @@ members = [
     "crates/cz-ingest",
     "crates/cz-policy",
     "crates/cz-core",
+    "crates/cz-grants",
 ]
 
 [workspace.package]
@@ -70,6 +71,8 @@ cz-ingest = { path = "crates/cz-ingest" }
 # facts, post effects and policy-in-force over the owner store.
 cz-policy = { path = "crates/cz-policy" }
 cz-core = { path = "crates/cz-core" }
+# The grant lifecycle (m1-protocols-grants-policy group 4): credentials, rules, revocation.
+cz-grants = { path = "crates/cz-grants" }
 # cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
 # triggers (the same rusqlite tiramemsu links, bundled SQLite).
 tempfile = "=3.27.0"

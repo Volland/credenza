@@ -82,6 +82,31 @@ pub const VERSION_TIME: &str = "urn:cz:p:versionTime";
 /// `(record, importedBy, vid)`: the owner who imported it.
 pub const IMPORTED_BY: &str = "urn:cz:p:importedBy";
 
+// --- grants (grant-lifecycle; the node of a grant is `urn:cz:grant:<id>`) -------------------------
+
+/// `(grant, grantId, id)`: the grant id (sha2-256 multihash of the credential's JCS form).
+pub const GRANT_ID: &str = "urn:cz:p:grantId";
+/// `(grant, grantRecord, record)`: the `credenza:grants` record whose data is the credential.
+pub const GRANT_RECORD: &str = "urn:cz:p:grantRecord";
+/// `(grant, grantKind, "delegation" | "relay")`.
+pub const GRANT_KIND: &str = "urn:cz:p:grantKind";
+/// `(grant, grantIssuer, vid)`.
+pub const GRANT_ISSUER: &str = "urn:cz:p:grantIssuer";
+/// `(grant, grantee, vid)`.
+pub const GRANTEE: &str = "urn:cz:p:grantee";
+/// `(grant, grantParent, id)`.
+pub const GRANT_PARENT: &str = "urn:cz:p:grantParent";
+/// `(grant, grantProofOk, bool)`: the issuer's composite proof verified at ingest (`proofOk`).
+pub const GRANT_PROOF_OK: &str = "urn:cz:p:grantProofOk";
+/// `(grant, revokedAt, ms)`: the node time of the revoking transaction (permanent).
+pub const REVOKED_AT: &str = "urn:cz:p:revokedAt";
+/// `(grant, revokedBy, vid)`: who revoked it (design D15).
+pub const REVOKED_BY: &str = "urn:cz:p:revokedBy";
+/// `(record, carriesGrant, grant)`: the record's data is that grant's credential.
+pub const CARRIES_GRANT: &str = "urn:cz:p:carriesGrant";
+/// `(grant record, presentedIn, record)`: a grant stored from the presentation of that message.
+pub const PRESENTED_IN: &str = "urn:cz:p:presentedIn";
+
 // --- receipts --------------------------------------------------------------------------------------
 
 /// `(receipt, outcome, "receiptOnly")`: a relay kept only a receipt of an owner-custody message.

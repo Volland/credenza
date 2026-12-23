@@ -199,3 +199,83 @@ pub fn graph(view: &View<'_>, cid: &Cid) -> Result<Vec<GraphStatement>, IngestEr
     out.sort_by_key(|t| t.eid);
     Ok(out)
 }
+
+/// A record admitted under a grant chain (grant-lifecycle "Grant use is traceable").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdmittedRecord {
+    pub record: Cid,
+    pub author: String,
+    /// The protocol hash it was admitted under.
+    pub protocol: String,
+    pub path: Vec<String>,
+    /// Node time of receipt.
+    pub received_at: i64,
+    /// The chain of its `grantChain` witness, as `admittedGrant` layers (sorted).
+    pub grants: Vec<String>,
+    /// When a grant of its chain was revoked, if one was.
+    pub grant_revoked_at: Option<i64>,
+}
+
+/// The records admitted under any of the grants `ids` (their `admittedGrant` layers), each once,
+/// ordered by node time and then by record id.
+///
+/// # Errors
+///
+/// A store failure.
+pub fn admitted_under(
+    store: &OwnerStore,
+    ids: &[String],
+) -> Result<Vec<AdmittedRecord>, IngestError> {
+    let view = store.db().now();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut out = Vec::new();
+    for id in ids {
+        for s in read::subjects(&view, vocab::ADMITTED_GRANT, &Value::str(&**id))? {
+            let Value::Iri(rec) = view.decode(s)? else {
+                continue;
+            };
+            if !seen.insert(rec.clone()) {
+                continue;
+            }
+            let Some(cid) = vocab::record_id(&rec).and_then(|c| Cid::parse(c).ok()) else {
+                continue;
+            };
+            let one = |p: &str| -> Result<Option<String>, IngestError> {
+                Ok(read::string(read::one(&view, s, p)?))
+            };
+            let path: Vec<String> = one(vocab::PATH)?
+                .and_then(|p| serde_json::from_str(&p).ok())
+                .unwrap_or_default();
+            let mut grants = strings(&view, s, vocab::ADMITTED_GRANT)?;
+            grants.sort();
+            out.push(AdmittedRecord {
+                record: cid,
+                author: one(vocab::AUTHOR)?.unwrap_or_default(),
+                protocol: one(vocab::ADMITTED_PROTOCOL)?.unwrap_or_default(),
+                path,
+                received_at: read::int(read::one(&view, s, cz_store::vocab::RECEIVED_AT)?)
+                    .unwrap_or(0),
+                grants,
+                grant_revoked_at: read::int(read::one(&view, s, vocab::GRANT_REVOKED_AT)?),
+            });
+        }
+    }
+    out.sort_by(|a, b| {
+        (a.received_at, a.record.to_string()).cmp(&(b.received_at, b.record.to_string()))
+    });
+    Ok(out)
+}
+
+/// The M0 record of stored record `record` (protocol, path, author, recipient, parent, node time
+/// added), as `decide` and `visible` see it; `None` when it is not a record ingest wrote.
+///
+/// # Errors
+///
+/// A store failure, or a record node ingest cannot read back.
+pub fn model_record(
+    store: &OwnerStore,
+    record: &Cid,
+) -> Result<Option<cz_model::Record>, IngestError> {
+    let view = store.db().now();
+    crate::state::model_record(&view, &cz_store::vocab::record_iri(record))
+}

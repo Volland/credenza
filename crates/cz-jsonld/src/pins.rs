@@ -34,6 +34,12 @@ pub const BUILTIN_CONTEXTS: &[(&str, &[u8], [u8; 32])] = &[
         include_bytes!("../contexts/policy-v1.jsonld"),
         hex32("33fc8d45b796c234581b38589da46b3e5d98b5e1a76bd9974533304f4064a2a7"),
     ),
+    // The grant credential context (m1-protocols-grants-policy D14, D27): a URN, never fetched.
+    (
+        "urn:credenza:context:grants:v1",
+        include_bytes!("../contexts/grants-v1.jsonld"),
+        hex32("74619563316d1f843db96e8a704042a1422b31257319e468ee50142425068176"),
+    ),
 ];
 
 const fn nibble(c: u8) -> u8 {

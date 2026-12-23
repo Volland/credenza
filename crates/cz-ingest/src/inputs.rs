@@ -170,6 +170,11 @@ pub trait CompiledInputs {
     /// Post-admission effects, run after the admission committed (policy-records "Post-admission
     /// effects never refuse"): they cannot change the outcome. Default: none.
     fn post_admission(&self, _store: &OwnerStore, _admitted: &AdmittedRecord<'_>) {}
+
+    /// Grant handling (presentations, the `credenza:grants` rules), when the provider has it.
+    fn grant_hooks(&self) -> Option<&dyn crate::grants::GrantHooks> {
+        None
+    }
 }
 
 /// What envelope predicates see: the sender, the author, the envelope's size and node time.
