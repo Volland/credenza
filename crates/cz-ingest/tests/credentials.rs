@@ -197,6 +197,34 @@ fn issuer_proofs_of_a_presentation_include_its_credentials() {
     assert_eq!(stored(&env, &cid).proof_strength.as_deref(), Some("hybrid"));
 }
 
+/// Each proof result records whether its verification method belongs to the issuer: a key of
+/// another DID proves the bytes but not the issuer claim (notes N9).
+#[test]
+fn issuer_proofs_record_issuer_binding() {
+    let env = Env::new();
+    let own = hybrid_vc(None);
+    let cid = admitted(&env.ingest(vc_msg(&env.owner, &["doc"], &own), &open_inputs()));
+    let p = proof_results(&env, &cid);
+    assert_eq!(p.len(), 2);
+    assert!(
+        p.iter()
+            .all(|x| x["check"] == "verified" && x["issuerBound"] == true)
+    );
+
+    let vc = credential("did:example:someone-else", None);
+    let forged = with_proofs(&vc, vec![eddsa_proof(&vc, 40)]);
+    let cid = admitted(&env.ingest(vc_msg(&env.owner, &["doc"], &forged), &open_inputs()));
+    let p = proof_results(&env, &cid);
+    assert_eq!(p.len(), 1);
+    assert_eq!(p[0]["check"], "verified");
+    assert_eq!(p[0]["issuerBound"], false);
+
+    // The W3C vector's issuer is an https URL, not the did:key that signed it.
+    let w3c: serde_json::Value = serde_json::from_slice(W3C_SIGNED).unwrap();
+    let cid = admitted(&env.ingest(vc_msg(&env.owner, &["doc"], &w3c), &open_inputs()));
+    assert_eq!(proof_results(&env, &cid)[0]["issuerBound"], false);
+}
+
 // --- 5.11 unverified ---------------------------------------------------------------------------
 
 // @tg: verifies:: [[openspec:record-ingest#Only verified credentials are projected#Tampered credential]]

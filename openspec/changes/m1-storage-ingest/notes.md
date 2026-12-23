@@ -128,3 +128,54 @@ Chromium against OPFS (35 there, with two browser-only tests). Deviations:
 - Local toolchain: Homebrew LLVM 20 here is broken (missing `libz3`), so building SQLite for wasm32
   needs `CC_wasm32_unknown_unknown=/usr/bin/clang` and the `llvm-tools` `llvm-ar`;
   `scripts/ci.sh` falls back to these when the defaults fail.
+
+## N9. cz-ingest as built (groups 5–6)
+
+- `SignedMessage { payload, sender: Option<String>, sealed_to }` (`local`, `from_envelope`); `None`
+  means the sender is the author. An undecodable local payload's receipt names sender
+  `urn:cz:sender:local`.
+- `IngestOutcome` adds `ReceiptOnly { receipt }` (`route` on a relay); `Refused` also carries the
+  expansion error for `projection-failed`.
+- `import_did(store, &OwnerSignature, &DidSource::{Webvh{log, witness}, Peer}, now) ->
+  ImportOutcome`: the owner signs `import_request(source)`; the owner's own first import takes its
+  key from the imported document (bootstrap); a fork writes a `did-log-forked` receipt and returns
+  `LogForked`; a refresh closes the previous last version. `did:peer:2` parsing is in-crate.
+- `RefusalRule` has 19 ids: the decide rules plus `malformed-message`, `data-cid-mismatch`,
+  `data-too-large`, `author-unresolvable`, `unknown-target`, `data-format-mismatch`,
+  `projection-failed`, `credential-proof-failed`, `credential-unverified`, `proof-too-weak`,
+  `invalid-validity`, `import-not-owner`, `did-log-forked`. One test per id.
+- Step order: decode, `Existing` check, bind data, author signature (`author-unresolvable` only
+  when no version of the DID is stored; otherwise the result goes to `decide`), decide/route,
+  target check, format and size, JSON-LD expansion with the type's contexts only, issuer proofs,
+  shapes (no-op in M1), valid time, commit. Expansion precedes proofs, so an undeclared context is
+  `projection-failed`; RDFC still runs only after `decide` (D7).
+- Decide state: owner from the store; protocols, grants and policy from `CompiledInputs`; records
+  are the parent chain plus the same protocol's records addressed to the author.
+- Issuer proofs: `eddsa-rdfc-2022` per W3C (checked against the W3C vector, byte for byte) and
+  `mldsa65-rdfc-2024`, a Credenza-chosen name (RDFC with SHA-384, ML-DSA-65, empty context); other
+  suites are `unsupported`. Methods resolve from `did:key` or stored DID versions at node time.
+- Issuer binding (decision taken while merging): each `proofResult` layer records `issuerBound`,
+  true when the verification method's DID equals the credential's `issuer` (or the presentation's
+  `holder`). Data Integrity verification proves who signed the bytes; whether that signer may speak
+  for the issuer is validation, which VC Data Model 2.0 keeps separate. Recording it lets the records
+  API and policy refuse unbound credentials without re-verifying. The W3C vector (issuer is an https
+  URL, signer a did:key) verifies with `issuerBound: false`. Test
+  `issuer_proofs_record_issuer_binding`.
+- Erasure-safe projection: blank nodes become `<record>#bN`; each literal becomes a handle
+  `<record>#lN` whose value sits on the `sys:sensitive` predicate `urn:cz:p:literalValue` of the
+  record subject, so it reads as `Erased` after `erase`. IRIs in the data (subject DIDs, types)
+  survive erasure; literals carry the personal content. Inline contexts are not filtered by the
+  type's `contexts`, only context URLs.
+- Valid time from `validFrom`/`validUntil` (RFC 3339); neither gives `[receivedAt, ∞)`;
+  `until <= from` is `invalid-validity`.
+- `record_revocations(store, inputs, now)` flags `grantRevokedAt` once per record. The `GrantChain`
+  witness lists ids leaf-first (`[g2, g1]`), as the Lean model resolves them.
+- Crash points `ingest:after-record-node`, `-layers`, `-cascade`, `-projection` (feature
+  `failpoints`); 1,000 random crashes with reopen leave no partial message.
+- `MAX_VID_BYTES` is 8 KiB, because a composite `did:peer:2` is about 2.7 KB.
+- 5.16: `cargo public-api` is not installed, so `write_path_no_record_constructor_outside_ingest`
+  scans every crate's source except cz-store and cz-ingest for record writes.
+- Dev profile: `opt-level = 2` for ml-dsa, sha3, keccak, curve25519-dalek, ed25519-dalek, sha2 and
+  bs58, because unoptimized signing made each ingest suite take over two minutes.
+- 6.1: the M0 corpora replay through `ingest` with zero deviations (decide 69, route 5,
+  accept-composite 4, accept-inbound 14).

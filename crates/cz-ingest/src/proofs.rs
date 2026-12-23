@@ -39,6 +39,33 @@ pub struct ProofCheck {
     pub check: Check,
     /// The verification method the proof names.
     pub method: Option<String>,
+    /// Whether the verification method belongs to the document's issuer (a credential) or holder
+    /// (a presentation): the DID before `#` equals the issuer or holder id. A verified proof that
+    /// is not issuer-bound proves the bytes, not the issuer claim; consumers decide (notes N9).
+    pub issuer_bound: bool,
+}
+
+/// The id a proof's verification method must belong to: the credential's `issuer`, else the
+/// presentation's `holder`, as a string or an object's `id`.
+fn expected_controller(doc: &Value) -> Option<&str> {
+    fn id(v: &Value) -> Option<&str> {
+        match v {
+            Value::String(s) => Some(s.as_str()),
+            Value::Object(m) => m.get("id").and_then(Value::as_str),
+            _ => None,
+        }
+    }
+    doc.get("issuer")
+        .and_then(id)
+        .or_else(|| doc.get("holder").and_then(id))
+}
+
+/// Whether `method` (a DID URL) belongs to the issuer or holder of `doc`.
+fn bound_to(doc: &Value, method: Option<&str>) -> bool {
+    match (expected_controller(doc), method) {
+        (Some(c), Some(m)) => m.split('#').next() == Some(c),
+        _ => false,
+    }
 }
 
 impl ProofCheck {
@@ -200,6 +227,7 @@ pub(crate) fn verify_proofs(
                     cls: PqClass::Classical,
                     check: Check::Failed,
                     method: None,
+                    issuer_bound: false,
                 });
                 continue;
             };
@@ -220,12 +248,14 @@ pub(crate) fn verify_proofs(
             } else {
                 verify_one(env, d, proof, &suite, method.as_deref())?
             };
+            let issuer_bound = bound_to(d, method.as_deref());
             out.push(ProofCheck {
                 index,
                 suite,
                 cls,
                 check,
                 method,
+                issuer_bound,
             });
         }
     }

@@ -45,7 +45,7 @@ pub const ADMITTED_PROTOCOL: &str = "urn:cz:p:admittedProtocol";
 pub const ADMITTED_GRANT: &str = "urn:cz:p:admittedGrant";
 /// `(record, grantRevokedAt, ms)`: a grant of the record's witness was revoked at this node time.
 pub const GRANT_REVOKED_AT: &str = "urn:cz:p:grantRevokedAt";
-/// `(record, proofResult, JCS({"index","suite","cls","check","method"}))`: one per issuer proof.
+/// `(record, proofResult, JCS({"index","suite","cls","check","method","issuerBound"}))`: one per issuer proof.
 pub const PROOF_RESULT: &str = "urn:cz:p:proofResult";
 /// `(record, proofStrength, "classical" | "postQuantum" | "hybrid")`.
 pub const PROOF_STRENGTH: &str = "urn:cz:p:proofStrength";

@@ -609,6 +609,7 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
                 "cls": c.cls,
                 "check": c.check,
                 "method": c.method,
+                "issuerBound": c.issuer_bound,
             });
             tx.assert(
                 rec,

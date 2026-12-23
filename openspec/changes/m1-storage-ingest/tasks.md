@@ -100,67 +100,67 @@
 
 ## 5. Ingest pipeline (`cz-ingest`)
 
-- [ ] 5.1 Create the crate `cz-ingest`: `SignedMessage` decode (strict field set, 16 KiB, path depth 8, duplicate keys refused), plus the fuzz target `fuzz_message_decode`.
+- [x] 5.1 Create the crate `cz-ingest`: `SignedMessage` decode (strict field set, 16 KiB, path depth 8, duplicate keys refused), plus the fuzz target `fuzz_message_decode`.
   - **Spec:** [[openspec:record-ingest#Messages are strict and bounded]]; design D19.
   - **Proof:** n/a. Evidence: golden `malformed/*.json` fixtures and the fuzz target.
   - **Verify:** `cargo test --locked -p cz-ingest decode` → ok; `grep -c fuzz_message_decode fuzz/parsers.toml` → 1.
-- [ ] 5.2 Add `CompiledInputs` and `TypeRules` (design D18), with test builders.
+- [x] 5.2 Add `CompiledInputs` and `TypeRules` (design D18), with test builders.
   - **Spec:** design D18; [[openspec:record-ingest#Data matches its declared type]].
   - **Proof:** n/a. Evidence: builder unit tests.
   - **Verify:** `cargo test --locked -p cz-ingest inputs` → ok.
-- [ ] 5.3 Bind data by CID and enforce size limits (1 MiB default, 64 MiB ceiling).
+- [x] 5.3 Bind data by CID and enforce size limits (1 MiB default, 64 MiB ceiling).
   - **Spec:** [[openspec:record-ingest#Data is bound by CID]]; design D11.
   - **Proof:** n/a. Evidence: mismatch and boundary-size tests.
   - **Verify:** `cargo test --locked -p cz-ingest data_cid` → ok.
-- [ ] 5.4 Check `dataFormat` against `dataFormats` (`data-format-mismatch`) and contexts against the type's `contexts`.
+- [x] 5.4 Check `dataFormat` against `dataFormats` (`data-format-mismatch`) and contexts against the type's `contexts`.
   - **Spec:** [[openspec:record-ingest#Data matches its declared type]].
   - **Proof:** n/a. Evidence: mismatch and undeclared-context fixtures.
   - **Verify:** `cargo test --locked -p cz-ingest data_type` → ok.
-- [ ] 5.5 Add `import_did`: an owner-only import of a did:webvh log or a `did:peer:2`, stored under `credenza:dids` with valid time.
+- [x] 5.5 Add `import_did`: an owner-only import of a did:webvh log or a `did:peer:2`, stored under `credenza:dids` with valid time.
   - **Spec:** [[openspec:record-ingest#Owners seed author DID documents]], [[openspec:identity-resolution#Resolved documents are stored with valid time]]; design D10, D14.
   - **Proof:** n/a. Evidence: valid, tampered and non-owner import fixtures, and a three-version `key_at` test.
   - **Verify:** `cargo test --locked -p cz-ingest import_did` → ok.
-- [ ] 5.6 Verify the author signature over `"credenza/message/v1\0" ‖ JCS(M)` against the key valid at node time, set `authorSigOk` and store the layer.
+- [x] 5.6 Verify the author signature over `"credenza/message/v1\0" ‖ JCS(M)` against the key valid at node time, set `authorSigOk` and store the layer.
   - **Spec:** [[openspec:record-ingest#Author signature is verified once]]; design D9.
   - **Proof:** n/a. Evidence: composite vectors from `m0-hybrid-crypto` and a rotation fixture.
   - **Verify:** `cargo test --locked -p cz-ingest author_sig` → ok.
-- [ ] 5.7 Call `decide`/`route` and record `admittedUnder` from the witness.
+- [x] 5.7 Call `decide`/`route` and record `admittedUnder` from the witness.
   - **Spec:** [[openspec:record-ingest#Admission is recorded with the record]]; [[openspec:authorization-model#Admission carries a sound witness]].
   - **Proof:** inherited from M0 (`decide` soundness theorems). Evidence: the replay test in 7.1.
   - **Verify:** `cargo test --locked -p cz-ingest admission` → ok.
-- [ ] 5.8 Write record nodes and keep the signed message and author signature.
+- [x] 5.8 Write record nodes and keep the signed message and author signature.
   - **Spec:** [[openspec:record-ingest#Record nodes are immutable]]; design D8.
   - **Proof:** n/a. Evidence: a statement snapshot before and after an update, and re-verification from the kept bytes.
   - **Verify:** `cargo test --locked -p cz-ingest record_node` → ok.
-- [ ] 5.9 Make re-ingest idempotent (`Existing`), and re-evaluate refusals on redelivery.
+- [x] 5.9 Make re-ingest idempotent (`Existing`), and re-evaluate refusals on redelivery.
   - **Spec:** [[openspec:record-ingest#Re-ingest is idempotent]].
   - **Proof:** n/a. Evidence: triple-delivery and refusal-then-admit tests.
   - **Verify:** `cargo test --locked -p cz-ingest idempotent` → ok.
-- [ ] 5.10 Verify issuer proofs once (`accept_inbound`), storing `proofResult` layers and the set's `proofStrength`.
+- [x] 5.10 Verify issuer proofs once (`accept_inbound`), storing `proofResult` layers and the set's `proofStrength`.
   - **Spec:** [[openspec:record-ingest#Issuer proofs are verified once at ingest]].
   - **Proof:** n/a. Evidence: W3C VC Data Integrity vectors and `accept` oracle cases through ingest.
   - **Verify:** `cargo test --locked -p cz-ingest issuer_proofs` → ok.
-- [ ] 5.11 Project only verified credentials, unless the type sets `allowUnverified` (then project and flag them).
+- [x] 5.11 Project only verified credentials, unless the type sets `allowUnverified` (then project and flag them).
   - **Spec:** [[openspec:record-ingest#Only verified credentials are projected]]; design D12.
   - **Proof:** n/a. Evidence: tamper and `allowUnverified` fixtures.
   - **Verify:** `cargo test --locked -p cz-ingest unverified` → ok.
-- [ ] 5.12 Project into `urn:cz:record:<cid>`, with valid time from content.
+- [x] 5.12 Project into `urn:cz:record:<cid>`, with valid time from content.
   - **Spec:** [[openspec:record-ingest#Projection into the record's named graph]], [[openspec:record-ingest#Valid time comes from content]]; design D13.
   - **Proof:** n/a. Evidence: quad-set equality against `cz-jsonld`, and `valid_at` view tests.
   - **Verify:** `cargo test --locked -p cz-ingest projection` → ok.
-- [ ] 5.13 Cascade supersede and retract to the record's graph only, never to child records.
+- [x] 5.13 Cascade supersede and retract to the record's graph only, never to child records.
   - **Spec:** [[openspec:record-ingest#Supersede and retract cascade to the graph]].
   - **Proof:** n/a. Evidence: as-of reads around the cascade transaction.
   - **Verify:** `cargo test --locked -p cz-ingest cascade` → ok.
-- [ ] 5.14 Write a refusal receipt for every rule id, including undecodable payloads.
+- [x] 5.14 Write a refusal receipt for every rule id, including undecodable payloads.
   - **Spec:** [[openspec:record-ingest#Every refusal writes a receipt]].
   - **Proof:** n/a. Evidence: one test per rule id.
   - **Verify:** `cargo test --locked -p cz-ingest receipts` → ok, covering every rule id in the `RefusalRule` enum.
-- [ ] 5.15 Make ingest atomic: one tiramemsu transaction per message, checked by the failpoint harness shared with 2.6.
+- [x] 5.15 Make ingest atomic: one tiramemsu transaction per message, checked by the failpoint harness shared with 2.6.
   - **Spec:** [[openspec:record-ingest#Ingest is atomic]].
   - **Proof:** n/a. Evidence: crash injection at every step.
   - **Verify:** `cargo test --locked -p cz-ingest --features failpoints atomic` → ok.
-- [ ] 5.16 Make ingest the only write path: no record constructor outside `cz-ingest`, and owner writes go through ingest.
+- [x] 5.16 Make ingest the only write path: no record constructor outside `cz-ingest`, and owner writes go through ingest.
   - **Spec:** [[openspec:record-ingest#Ingest is the only write path]].
   - **Proof:** n/a. Evidence: the `cargo public-api` check and an owner-write test.
   - **Verify:** `cargo test --locked -p cz-ingest write_path` → ok.
@@ -171,7 +171,7 @@
 
 ## 6. Differential replay
 
-- [ ] 6.1 Add a replay test that runs the M0 `decide`, `route` and `accept` corpora through `ingest`: each outcome (admit with witness, or refusal stage and rule) equals the oracle's expected result. Record any accepted difference in `lean/oracle/deviations.toml`, with a reason and an expiry.
+- [x] 6.1 Add a replay test that runs the M0 `decide`, `route` and `accept` corpora through `ingest`: each outcome (admit with witness, or refusal stage and rule) equals the oracle's expected result. Record any accepted difference in `lean/oracle/deviations.toml`, with a reason and an expiry.
   - **Spec:** [[openspec:record-ingest#Admission is recorded with the record]], [[openspec:differential-oracle#Scenario corpus]], [[openspec:differential-oracle#Deviations expire]]; design "Evidence".
   - **Proof:** refines the proven M0 model; no new theorems.
   - **Verify:** `cargo test --locked -p cz-ingest --test replay` → every case agrees, and `git diff --exit-code lean/oracle/deviations.toml` passes unless a deviation is recorded here.
