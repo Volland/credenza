@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change m1-storage-ingest. Update Purpose after archive.
+How each owner's data is kept: one tiramemsu file and one encrypted blob directory per owner VID, written by one writer at a time, crash-safe, with retention, erasure by key shredding, an erasure log that survives restore, and the same behaviour on native hosts and in the browser.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change m1-storage-ingest. Update Purpose after archive.
+How Credenza resolves and verifies the DIDs of owners, nodes, agents and senders: did:webvh logs verified in full in-repo, pre-rotation, the composite log extension for owner DIDs, and resolved versions kept in the owner's store with valid time so a key is checked as it was at a given moment.
 
 ## Requirements
 

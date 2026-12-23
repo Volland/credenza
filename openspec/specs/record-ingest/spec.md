@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change m1-storage-ingest. Update Purpose after archive.
+How a record enters an owner store: one ingest pipeline with a fixed step order (decode, data binding, author signature, authorization, issuer proofs, shapes, write) that is the only write path, records its admission with the record, and leaves a receipt for every refusal.
 
 ## Requirements
 
