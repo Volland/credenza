@@ -134,8 +134,9 @@ step "clippy"
 cargo clippy --workspace --all-targets --locked -- -D warnings
 
 step "cargo test"
-# cz-oracle needs the Lean runner; it runs in the oracle step after `lake build`.
-cargo test --workspace --locked --exclude cz-oracle
+# cz-oracle and cz-ingest's M0 replay need the Lean runner; they run in the oracle step after
+# `lake build`.
+cargo test --workspace --locked --exclude cz-oracle -- --skip replay_m0_corpora_through_ingest
 
 step "cargo deny"
 cargo deny --locked check
@@ -248,6 +249,8 @@ step "oracle"
 # (100,000 per CI run, 10,000,000 nightly) and the metamorphic suites, Rust against cz-oracle.
 export ORACLE_CASES="${ORACLE_CASES:-100000}"
 cargo test -p cz-oracle --locked
+# m1-storage-ingest task 6.1: the M0 decide, route and accept corpora replayed through `ingest`.
+cargo test -p cz-ingest --locked --test replay
 # self-test: a seeded witness-order bug must be reported, shrunk and recorded
 cargo test -p cz-oracle --locked --features seed-bug --test seed_bug runner_reports_disagreement
 
