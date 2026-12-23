@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution]
 ---
 # Architecture
 
@@ -97,3 +97,50 @@ Its two parsers are fuzzed (`fuzz/fuzz_targets/jsonld_{parse_document,decode_con
 
 Artifacts: a Python wheel (maturin, `py3-none`), a Node addon (`bindings/node`), a Swift package over `Credenza.xcframework` (`scripts/build-xcframework`) and an Android AAR (`bindings/kotlin`, cargo-ndk). The generated sources live in `bindings/*/generated/` and `bindings/node/index.{js,d.ts}`, checked by `scripts/regen-check`. `scripts/ci.sh --bindings` runs the API-manifest, secret-surface, dependency and conformance checks (`ran=570 mismatches=0` in each language) and the smoke tests; `.github/workflows/bindings.yml` runs it on macOS arm64 and Linux x86_64, builds the wheels (macOS arm64, manylinux_2_28 x86_64 and aarch64) and Node prebuilds with `scripts/build-artifacts` and smoke-tests each on a clean runner with `scripts/artifact-smoke` (see [[decisions-bindings#Linux artifacts built for glibc 2.28]]); the nightly workflow runs the Android emulator smoke test. `bindings/README.md` is the user guide.
 
+
+## Owner storage
+
+`crates/cz-store` keeps one tiramemsu file and one encrypted blob directory per owner VID, behind `StoreHost` and `BlobStore` traits; `cz-store-native` and `cz-store-opfs` are the hosts.
+
+- cites:: [[adr:0004]] {intent: citesAsSourceDocument}
+- cites:: [[constraints#Right to erasure]] {intent: citesAsAuthority}
+- cites:: [[constraints#Tiramemsu never forgets]] {intent: citesAsAuthority}
+- cites:: [[decisions-storage#Store naming by VID hash]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Blobs encrypted under the record's content key]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Write order: blob first, orphan collection on open]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Erasure and expiry are key shredding plus blob deletion]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Erasure log of signed requests, replayed on restore]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Host traits for native and wasm32]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Pin tiramemsu for M1 before the contract lands]] {intent: usesMethodIn}
+
+A store is opened by one writer at a time (`flock` natively). Blobs are named by the CIDv1 of their plaintext and sealed with ChaCha20-Poly1305 under a per-record content key held as a `sys:sensitive` literal, so `erase_subject` on the record makes the bytes unreadable everywhere, backups included. The erasure log sits outside backups and is re-applied by restore. Crash safety is tested with failpoints at every write step.
+
+## Record ingest
+
+`crates/cz-ingest` is the only way a record enters an owner store: one pipeline with a fixed step order, ending in one tiramemsu transaction per message or one refusal receipt.
+
+- cites:: [[adr:0024]] {intent: citesAsSourceDocument}
+- cites:: [[decisions#Single enforcement path]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#One pipeline with a fixed step order]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Record id = CID of the signed message]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Author key resolved at node time]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Size limits]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Unverified credentials only when opted in]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Graph name urn:cz:record:<cid>]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Compiled protocol, grant and policy inputs until M1's second change]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Local entry in M1, same signed form as TSP]] {intent: usesMethodIn}
+
+Steps run decode, data binding, format and context checks, author signature, authorization through `cz-authz` (`decide`, `route`, the witness), then the write. Every refusal names its stage and rule and leaves a receipt; re-delivery of an admitted message is `Existing`. The M0 decide, route and accept corpora replay through `ingest` against the Lean oracle.
+
+## Identity resolution
+
+`crates/cz-identity` verifies did:webvh 1.0 logs and the adr:0023 composite extension with no I/O; resolved versions are stored in the owner's store with valid time.
+
+- cites:: [[adr:0023]] {intent: citesAsSourceDocument}
+- cites:: [[decisions#Composite did:webvh extension]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#did:webvh verification in-repo (cz-identity)]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Owner-seeded DID documents in M1]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Resolved versions are records with valid time]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Logs only grow]] {intent: usesMethodIn}
+
+`WebvhLog::verify` checks the SCID, the entry-hash chain, entry and witness proofs, `versionTime` order and pre-rotation; `check_extends` refuses a rewritten or shortened log as `LogForked`; `key_at` gives the assertion key valid at a time. It passes all 106 logs of the vendored `didwebvh-test-suite`, and the `webvh_log` fuzz target covers the parser.
