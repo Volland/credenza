@@ -15,3 +15,4 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-transport]] — proposed decisions on how TSP travels on each host, browser included
 - [[decisions-storage]] — Decisions of `m1-storage-ingest`: owner stores, encrypted blobs, the ingest pipeline and did:webvh verification.
 - [[decisions-protocols]] — Decisions of `m1-protocols-grants-policy`: protocol documents, grant credentials, policy records and how they compile to the M0 model.
+- [[decisions-queries]] — Decisions of `m1-records-api`: grantee views, uniform not-found, key cursors, deterministic budgets, subscriptions and the Lean query model.

@@ -4,7 +4,7 @@
   - **Spec:** design "Pins".
   - **Proof:** n/a.
   - **Verify:** `ls -d openspec/changes/archive/*-m0-authz-model` → one directory.
-- [ ] 1.2 Before the Rust tasks (group 5): confirm `m1-storage-ingest` and `m1-protocols-grants-policy` are archived, or that their crates are complete on main.
+- [x] 1.2 Before the Rust tasks (group 5): confirm `m1-storage-ingest` and `m1-protocols-grants-policy` are archived, or that their crates are complete on main.
   - **Spec:** design D10.
   - **Proof:** n/a.
   - **Verify:** `ls -d openspec/changes/archive/*-m1-storage-ingest openspec/changes/archive/*-m1-protocols-grants-policy` → two directories, or both changes report their crate tasks complete.
@@ -152,7 +152,7 @@
 
 ## 9. Docs and typed graph
 
-- [ ] 9.1 Record D1–D12 as `type: Decision` sections in a new `tg.md/decisions-queries.md`, with options and `motivated_by::` edges, and add a `record-queries` section to `tg.md/architecture.md`.
+- [x] 9.1 Record D1–D12 as `type: Decision` sections in a new `tg.md/decisions-queries.md`, with options and `motivated_by::` edges, and add a `record-queries` section to `tg.md/architecture.md`.
   - **Spec:** design "Decisions".
   - **Proof:** n/a.
   - **Verify:** `tg check` → all checks passed; `tg ontology check` → agree.

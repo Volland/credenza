@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries]
 ---
 # Architecture
 
@@ -185,3 +185,17 @@ Grants, revocations and grant requests are records under `credenza:grants`, writ
 - cites:: [[decisions-protocols#No new oracle kind for Policy.wf]] {intent: usesMethodIn}
 
 The policy in force is the version current at the message's node time; with no policy record the empty policy applies and the relationship requirement stays. Admission rules that need the verified payload run in a second `decide` after issuer proofs; because rules only restrict, the result equals one decision over all facts. Post-admission effects (retention shortening, content-free notifications) never refuse.
+
+## Record queries
+
+`crates/cz-query` answers read, query and subscribe requests through `respond`, which builds the grantee view first and evaluates only over it, so nothing invisible can change an answer.
+
+- cites:: [[decisions-queries#The view is computed first, and evaluation only ever sees it]] {intent: usesMethodIn}
+- cites:: [[decisions-queries#Uniform not-found]] {intent: usesMethodIn}
+- cites:: [[decisions-queries#Order key (addedAt, id) and key cursors]] {intent: usesMethodIn}
+- cites:: [[decisions-queries#Deterministic budgets]] {intent: usesMethodIn}
+- cites:: [[decisions-queries#Subscriptions]] {intent: usesMethodIn}
+- cites:: [[decisions-queries#The Lean model, verified module Credenza.Query]] {intent: usesMethodIn}
+- cites:: [[decisions-queries#Watchdog outside the model in M1 too]] {intent: usesMethodIn}
+
+Visibility is the M0 `visible` function over the grants and revocations of the owner store. Reads of missing, invisible, retracted and out-of-window records give one byte-identical `NotFound`. Pages are ordered by `(addedAt, id)` with key cursors that stay stable as records are added, and budgets count rows, steps and bindings so that `BudgetExceeded` depends only on the view. Subscriptions deliver each visible admission once and end with `grant-revoked` at the first revocation of a chain link. The Lean model `Credenza.Query` proves these properties, and the oracle kinds `query-view`, `query-noninterference` and `query-subscribe` check the Rust side against it.
