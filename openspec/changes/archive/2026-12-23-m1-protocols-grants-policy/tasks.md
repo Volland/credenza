@@ -230,7 +230,7 @@
   - **Spec:** product-spec task 3.2.
   - **Proof:** n/a.
   - **Verify:** both exit 0, with `0 problem(s)`.
-- [ ] 8.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64: fmt, clippy, tests, deny, the wasm32 build of the core crates, lake build, `policy-check --change m1-protocols-grants-policy --strict` and the oracle.
+- [x] 8.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64: fmt, clippy, tests, deny, the wasm32 build of the core crates, lake build, `policy-check --change m1-protocols-grants-policy --strict` and the oracle.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a.
   - **Verify:** the local run → `ci: all gates passed`; the GitHub `ci` run on the final commit → `success`.
