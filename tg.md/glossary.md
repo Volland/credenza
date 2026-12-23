@@ -130,6 +130,8 @@ The layer on a verified record saying whether its issuer proof was `hybrid`, `po
 The view a grantee's reads and named queries run on: only readable records' graphs, clipped in transaction time to the grant's start unless `history: true`.
 
 - defines:: [[adr:0008]]
+- defines:: [[openspec:record-queries#Responses depend only on the grantee view]]
+- cites:: [[decisions-queries#The view is computed first, and evaluation only ever sees it]] {intent: citesAsSourceDocument}
 
 ## Relationship state
 
@@ -157,9 +159,10 @@ A parameterized query declared in a protocol and approved by the owner, run with
 
 ## Query budget
 
-The row, step and memory limits a query runs under; exceeding one is a deterministic `BudgetExceeded` naming the limit.
+The row, step and binding limits a query runs under, all counted by the model; exceeding one is a deterministic `BudgetExceeded` naming the limit.
 
 - defines:: [[adr:0008]]
+- cites:: [[decisions-queries#Deterministic budgets]] {intent: citesAsSourceDocument}
 
 ## Relay partition
 
@@ -198,3 +201,17 @@ The owner's append-only list of signed erasure requests, kept outside backups an
 
 - defines:: [[openspec:owner-storage#Erasures survive restore]]
 - cites:: [[decisions-storage#Erasure log of signed requests, replayed on restore]] {intent: citesAsSourceDocument}
+
+## Key cursor
+
+The order key `(addedAt, id)` of the last row a page returned, sent back to fetch the next page; it names only a row the caller has already seen and stays stable as records are added.
+
+- defines:: [[openspec:record-queries#Pagination is stable under appends]]
+- cites:: [[decisions-queries#Order key (addedAt, id) and key cursors]] {intent: citesAsSourceDocument}
+
+## Uniform not-found
+
+The single `NotFound` answer, byte-identical, that a read gives for a record that is missing, invisible, retracted or outside the grant window, so a read never reveals existence.
+
+- defines:: [[openspec:record-queries#Read hides existence]]
+- cites:: [[decisions-queries#Uniform not-found]] {intent: citesAsSourceDocument}
