@@ -37,7 +37,17 @@ jobs:
       - name: Cargo tools
         uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny@0.21.0,wasm-bindgen@0.2.128
+          tool: cargo-deny@0.21.0,wasm-bindgen@0.2.128,wasm-pack@0.15.2
+
+      # sqlite-wasm-rs (cz-store-opfs) compiles SQLite from C for wasm32: the runner's Apple clang
+      # has no WebAssembly target, so macOS uses Homebrew LLVM's clang and llvm-ar.
+      - name: WebAssembly C toolchain (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          llvm="$(brew --prefix llvm@18 2>/dev/null || true)"
+          if [[ ! -x "$llvm/bin/clang" ]]; then brew install llvm; llvm="$(brew --prefix llvm)"; fi
+          echo "CC_wasm32_unknown_unknown=$llvm/bin/clang" >> "$GITHUB_ENV"
+          echo "AR_wasm32_unknown_unknown=$llvm/bin/llvm-ar" >> "$GITHUB_ENV"
 
       - name: Install elan
         run: |
