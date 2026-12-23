@@ -1,0 +1,44 @@
+poll a 1	{"id":"bafkreicmixc2eyzx2ghfb7tqqw5ky6faycshcuackru757ihlvkyy2i2hy","t":"deliver"} {"id":"bafkreidwagyjrhdgmxot2f3qrcvrjhfwyqv4cfvxnkkybwjic6dajso4c4","t":"deliver"} {"id":"bafkreickupex3vbm6itoxatinsdf4xm7uc5ooj5mk4c53zn7kyrvzyaiby","t":"deliver"}
+poll b 1	{"id":"bafkreidwagyjrhdgmxot2f3qrcvrjhfwyqv4cfvxnkkybwjic6dajso4c4","t":"deliver"} {"id":"bafkreickupex3vbm6itoxatinsdf4xm7uc5ooj5mk4c53zn7kyrvzyaiby","t":"deliver"}
+poll k 1	{"id":"bafkreicmixc2eyzx2ghfb7tqqw5ky6faycshcuackru757ihlvkyy2i2hy","t":"deliver"}
+poll a 2	{"id":"bafkreig7yxeqk7lpjm5p3noaeuhncf3dkl6g5regja2zd332eoqotqzz34","t":"deliver"} {"id":"bafkreidz4xksirfw3pczpmo6p77pna6q7ydrryh3bffbbjjy2z74whmruy","t":"deliver"}
+poll b 2	{"reason":"grant-revoked","t":"ended"}
+poll k 2	{"id":"bafkreidz4xksirfw3pczpmo6p77pna6q7ydrryh3bffbbjjy2z74whmruy","t":"deliver"}
+poll b 3	
+owner all	bafkreifgfgdjdd62mbpctxoljaesi3utk5x37f7jhihtvau6pa63aj6nzu (61260 bytes)
+owner limit 2	bafkreibzyuqzeuingw243fxw5a5z4hj2tk4fruccuoy2hn266idwpgz2ly (6138 bytes)
+owner page 0	bafkreibzyuqzeuingw243fxw5a5z4hj2tk4fruccuoy2hn266idwpgz2ly (6138 bytes)
+owner page 1	bafkreig5tlbgfz6567jlyjaz5ilv45ldyuukodn3ozole2zrbuwkdnlc2e (6147 bytes)
+owner page 2	bafkreigctlt6pgsac5torpy6m2scwin5qzxveuvvtvud6l3bdz4lh7no3e (33692 bytes)
+owner page 3	bafkreicnu7lf5x4u6xgf5niepbfxgex2hc42usu5uvn6hjsxwbc35hb22m (6132 bytes)
+owner page 4	bafkreighd7ymklep35sapvlueoyp6xkccqqzayyu2xxd3fnw6qlwintmcq (6647 bytes)
+owner page 5	bafkreiaa4dc3ex62xxrzwo4os2rj2xbqrnmwec5hgwulckwnpd27m3yhbq (3229 bytes)
+owner asAt 6500	bafkreifag5jlioqbojikjrxoabx5r5ghlbbv3eich57z7ql5ll2wbzrm7e (57980 bytes)
+owner asAt future	{"error":"InvalidQuery","field":"asAt"}
+owner asOf feb 20	bafkreifgfgdjdd62mbpctxoljaesi3utk5x37f7jhihtvau6pa63aj6nzu (61260 bytes)
+owner asOf feb 1	bafkreiev3bwgxy45a5436vejhey22jafsbs7giacqh7wcffnrbucyftjmi (58262 bytes)
+owner attrEq k x	bafkreiaz76gpwyjrn6dtbyxukrpr5u6do5s2owrs5s252jovydzsndah6a (3228 bytes)
+owner pathUnder notes/a	bafkreicjsoyvyc4fjixqxsfiy4jpp2nebanrbi4huh5gnlq7n7epc5yieu (9218 bytes)
+owner not secret	bafkreiedipld3qu5vbpyt3sg7ul3xu6nmxnp7hid7slm3e7nz6uh3s7zoi (58271 bytes)
+owner limit 0	{"error":"InvalidQuery","field":"limit"}
+owner limit 1001	{"error":"InvalidQuery","field":"limit"}
+owner limit 1000	bafkreifgfgdjdd62mbpctxoljaesi3utk5x37f7jhihtvau6pa63aj6nzu (61260 bytes)
+owner unknown field	{"error":"InvalidQuery","field":"sort"}
+owner bad cursor	{"error":"InvalidQuery","field":"cursor"}
+owner bad filter	{"error":"InvalidQuery","field":"filter"}
+owner read n1b	bafkreicb57z67g4i2rtemis22gt22htaz54a7vzvulgtxmxapwjwolzeoq (3262 bytes)
+owner read n3 (deleted)	{"error":"NotFound"}
+owner read n1 (superseded)	{"error":"NotFound"}
+owner read secret	bafkreiglqqqiohansn7abh4itxlffrza6lrrosx6nyzm476n7gi2noocnq (2996 bytes)
+a all	bafkreidws2nwypnl3acaslxacg6hoqfikeit57rjginws3ntw3nfrviqyi (9481 bytes)
+a asAt 6500	bafkreihy3gdh5mf5hufnsk5g3xecy7jisdbhk4vs3t6ikhbws7uu7mkvpq (9448 bytes)
+a read n2	bafkreidnckm5vtnzcjmehekwxx47knj2dfbjaf4tdun65ozn554ugxy2hi (3005 bytes)
+a read missing	{"error":"NotFound"}
+a read secret (invisible)	{"error":"NotFound"}
+a read n3 (retracted)	{"error":"NotFound"}
+a read early (out of window)	{"error":"NotFound"}
+b all (revoked)	{"next":null,"rows":[],"total":0}
+b all before revocation	bafkreig4scabbqkndy4nb7biw33yuf3zlty742vjcjkuspsvkuuufwr5ni (6022 bytes)
+b read n5 (revoked)	{"error":"NotFound"}
+unknown grant	{"error":"NoAuthority"}
+unknown grant read	{"error":"NoAuthority"}

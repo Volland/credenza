@@ -36,6 +36,17 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   returning a `GrantResult` (`grant_id` and the `IngestResult`), `Store.revoke_grant(revoker,
   revoker_key, grant_id, inputs, now_ms)` and `Store.write_policy(owner_key, policy_json, now_ms)`.
   Each builds and signs the record with the opaque key and writes it through ingest.
+- Records: `Store.write_record(author_key, RecordWrite{op, author, protocol_uri, protocol_hash,
+  path, parent, recipient, grant, data, data_format}, inputs, now_ms)` signs a create, update or
+  delete with the opaque key and writes it through ingest. `Store.query(request_json, grant,
+  inputs, now_ms)` and `Store.read(record_id, grant, inputs, now_ms)` answer as the owner (no
+  grant) or as the grantee of `grant`, with a JSON response string: a page, a row, or a refusal
+  such as `{"error":"NotFound"}` or `{"error":"InvalidQuery","field":"limit"}`. Subscriptions are
+  pull-based: `Store.subscribe(filter_json, grant, inputs, now_ms)` returns a `Subscription`
+  handle and `Store.poll(subscription, inputs, now_ms)` returns the JSON events since the last
+  poll (`{"id":…,"t":"deliver"}`, then `{"reason":"grant-revoked","t":"ended"}` once the grant is
+  revoked; `Subscription.is_ended()` says so). No callback crosses the boundary: the host polls
+  when its own scheduler or a store change tells it to.
 - Errors: one `CredenzaError` type (`CredenzaException` in Kotlin) whose `code` is the variant
   name (`MalformedSignature`, `KeyUnwrapFailed`, `StoreLocked`, `InternalError`, …) and whose `detail` is the
   text (Node: the `Error`'s `message`). A panic inside the core surfaces as `InternalError`

@@ -112,6 +112,20 @@ export declare class Store {
   revokeGrant(revoker: string, revokerKey: CompositeKey, grantId: string, inputs: Inputs | undefined | null, nowMs: number): IngestResult
   writePolicy(ownerKey: CompositeKey, policyJson: string, nowMs: number): IngestResult
   importDid(source: DidSource, ownerSignature: OwnerSignature, nowMs: number): ImportResult
+  writeRecord(authorKey: CompositeKey, write: RecordWrite, inputs: Inputs | undefined | null, nowMs: number): IngestResult
+  query(requestJson: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
+  read(recordId: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
+  subscribe(filterJson: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): Subscription
+  poll(subscription: Subscription, inputs: Inputs | undefined | null, nowMs: number): Array<string>
+}
+
+/**
+ * A local subscription of one store: a pull-based handle, polled with `Store.poll`. No callback
+ * crosses the boundary (m1-records-api task 7.1).
+ */
+export declare class Subscription {
+  /** Whether the subscription has ended: no later poll delivers anything. */
+  isEnded(): boolean
 }
 
 /** An X-Wing seal key; its private half never leaves the core. */
@@ -261,6 +275,29 @@ export declare function peerDid(publicMultikey: string): string
 export declare function policyWf(policy: Policy): boolean
 
 export declare function protocolHash(documentJson: string): string
+
+export declare const enum RecordOp {
+  Create = 'create',
+  Update = 'update',
+  Delete = 'delete',
+}
+
+/**
+ * A record write for `Store.writeRecord`: a message by `author` under the protocol at `path`,
+ * carrying `data` as `dataFormat`, acting under `grant` when the author is not the owner.
+ */
+export interface RecordWrite {
+  op: RecordOp
+  author: string
+  protocolUri: string
+  protocolHash: string
+  path: Array<string>
+  parent?: string
+  recipient?: string
+  grant?: string
+  data?: Buffer
+  dataFormat?: string
+}
 
 export declare function route(host: Host, state: State, policy: Policy, message: Message): Outcome
 

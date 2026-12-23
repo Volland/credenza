@@ -11,6 +11,8 @@
 
 extern crate alloc;
 
+pub mod query;
+
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -355,14 +357,44 @@ pub enum CaseBody {
     },
     /// Kind `accept` (hybrid-signatures, m0-hybrid-crypto).
     Accept(AcceptCase),
+    /// Kind `query-view` (record-queries, m1-records-api): one request answered over one state.
+    #[serde(rename = "query-view")]
+    QueryView {
+        state: query::QState,
+        principal: query::Principal,
+        request: query::Wire,
+        at: Time,
+    },
+    /// Kind `query-noninterference`: one request over two states whose views are equal.
+    #[serde(rename = "query-noninterference")]
+    QueryNoninterference {
+        #[serde(rename = "stateA")]
+        state_a: query::QState,
+        #[serde(rename = "stateB")]
+        state_b: query::QState,
+        principal: query::Principal,
+        request: query::Wire,
+        at: Time,
+    },
+    /// Kind `query-subscribe`: a subscription over a trace of admissions and revocations.
+    #[serde(rename = "query-subscribe")]
+    QuerySubscribe {
+        state: query::QState,
+        grant: Grant,
+        t0: Time,
+        filter: query::QFilter,
+        events: Vec<query::Ev>,
+    },
 }
 
 /// One oracle case line (differential-oracle "Shared case format").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Case {
     pub id: String,
+    /// `"error"` when both sides must reject the case; for record-queries corpus cases, the
+    /// expected result itself (a result object).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expect: Option<String>,
+    pub expect: Option<serde_json::Value>,
     #[serde(flatten)]
     pub body: CaseBody,
 }
@@ -370,12 +402,41 @@ pub struct Case {
 /// The result of a case. A `decide` result carries `Policy.wf` of the case's policy too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
+#[allow(clippy::large_enum_variant)]
 pub enum CaseResult {
-    Decision { decision: Decision, wf: bool },
-    Outcome { outcome: Outcome },
-    Visible { visible: bool },
-    Accepted { accepted: bool },
-    Inbound { inbound: InboundResult },
+    Decision {
+        decision: Decision,
+        wf: bool,
+    },
+    Outcome {
+        outcome: Outcome,
+    },
+    Visible {
+        visible: bool,
+    },
+    Accepted {
+        accepted: bool,
+    },
+    Inbound {
+        inbound: InboundResult,
+    },
+    /// `query-view`.
+    Response {
+        response: query::Response,
+    },
+    /// `query-noninterference`: both responses, whether they are equal, and whether the two views
+    /// were equal (the case's construction promises they are).
+    #[serde(rename_all = "camelCase")]
+    Responses {
+        response_a: query::Response,
+        response_b: query::Response,
+        equal: bool,
+        view_equal: bool,
+    },
+    /// `query-subscribe`.
+    Outs {
+        outs: Vec<query::Out>,
+    },
 }
 
 /// Why a case line did not decode.

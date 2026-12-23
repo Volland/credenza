@@ -5,17 +5,130 @@ use crate::buckets::{Seen, buckets_of, kind_of};
 use crate::deviations::Deviation;
 use crate::generate::{Gen, shrink};
 use crate::lean::LeanRunner;
+use cz_core::watchdog::{
+    Clock, IncidentLog, IncidentSink, NoClock, SystemClock, Watchdog, operator_log,
+};
 use cz_crypto::accept;
 use cz_model::{AcceptCase, Case, CaseBody, CaseResult, decode_case};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// Cases per Lean process.
 pub const BATCH: usize = 10_000;
 
-/// The Rust result of a decoded case.
+/// The Rust result of a decoded case. Record queries run under a watchdog that never fires; the
+/// harness ([`Oracle::run_lines`]) runs them under the real one ([`try_rust_result`]).
 pub fn rust_result(c: &Case) -> CaseResult {
+    let log = IncidentLog::new();
+    try_rust_result(c, &NoClock, &log).unwrap_or_else(|e| {
+        // unreachable: a watchdog over `NoClock` never fires
+        CaseResult::Response {
+            response: cz_model::query::Response::Error {
+                e: cz_model::query::Err::InvalidQuery { field: e },
+            },
+        }
+    })
+}
+
+/// `respond` behind the wire decoder (Lean `Oracle.respondWire`): a cursor token that does not
+/// decode answers `InvalidQuery { field: "cursor" }` before any record is read.
+fn respond_wire(
+    state: &cz_model::query::QState,
+    p: &cz_model::query::Principal,
+    w: &cz_model::query::Wire,
+    t: cz_model::Time,
+    clock: &dyn Clock,
+    sink: &dyn IncidentSink,
+) -> Result<cz_model::query::Response, String> {
+    match w.decode() {
+        Err(e) => Ok(cz_model::query::Response::Error { e }),
+        Ok(r) => {
+            let watchdog = Watchdog::new(clock, sink, cz_query::watchdog_limit(&r));
+            cz_query::respond_under(state, p, &r, t, &watchdog)
+                .map_err(|e| format!("watchdog fired: {e}"))
+        }
+    }
+}
+
+/// The transaction time a wire request reads at (`asAtOfWire`).
+fn as_at_of_wire(w: &cz_model::query::Wire, t: cz_model::Time) -> cz_model::Time {
+    match w.decode() {
+        Ok(r) => cz_query::request::as_at_of(&r, t),
+        Err(_) => t,
+    }
+}
+
+/// `viewSet s p t a` as entries (no watchdog: a harness computation).
+pub fn view_entries(
+    state: &cz_model::query::QState,
+    p: &cz_model::query::Principal,
+    t: cz_model::Time,
+    as_at: cz_model::Time,
+) -> Vec<cz_model::query::Entry> {
+    let log = IncidentLog::new();
+    let w = Watchdog::new(&NoClock, &log, Duration::ZERO);
+    w.run("view", |g| {
+        cz_query::GranteeView::build(state, p, t, as_at, g)
+    })
+    .map(|v| v.entries().to_vec())
+    .unwrap_or_default()
+}
+
+/// The Rust result of a decoded case, record queries under a watchdog over `clock` raising into
+/// `sink`; a fired watchdog is an error (design D11: never compared, a harness failure).
+///
+/// # Errors
+///
+/// A fired watchdog.
+pub fn try_rust_result(
+    c: &Case,
+    clock: &dyn Clock,
+    sink: &dyn IncidentSink,
+) -> Result<CaseResult, String> {
+    Ok(match &c.body {
+        CaseBody::QueryView {
+            state,
+            principal,
+            request,
+            at,
+        } => CaseResult::Response {
+            response: respond_wire(state, principal, request, *at, clock, sink)?,
+        },
+        CaseBody::QueryNoninterference {
+            state_a,
+            state_b,
+            principal,
+            request,
+            at,
+        } => {
+            let ra = respond_wire(state_a, principal, request, *at, clock, sink)?;
+            let rb = respond_wire(state_b, principal, request, *at, clock, sink)?;
+            let a = as_at_of_wire(request, *at);
+            CaseResult::Responses {
+                equal: ra == rb,
+                view_equal: view_entries(state_a, principal, *at, a)
+                    == view_entries(state_b, principal, *at, a),
+                response_a: ra,
+                response_b: rb,
+            }
+        }
+        CaseBody::QuerySubscribe {
+            state,
+            grant,
+            t0,
+            filter,
+            events,
+        } => CaseResult::Outs {
+            outs: cz_query::subscribe(&state.authz, grant, *t0, filter, events),
+        },
+        _ => authz_result(c),
+    })
+}
+
+/// The Rust result of an authorization or acceptance case.
+fn authz_result(c: &Case) -> CaseResult {
     match &c.body {
         CaseBody::Decide {
             state,
@@ -47,6 +160,9 @@ pub fn rust_result(c: &Case) -> CaseResult {
         CaseBody::Accept(AcceptCase::Inbound { required, proofs }) => CaseResult::Inbound {
             inbound: accept::inbound_result(accept::accept_inbound(*required, proofs)),
         },
+        CaseBody::QueryView { .. }
+        | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QuerySubscribe { .. } => rust_result(c),
     }
 }
 
@@ -72,7 +188,11 @@ fn rust_answer(line: &str) -> (Option<(Case, CaseResult)>, Answer) {
     match decode_case(line.as_bytes()) {
         Err(e) => (None, Answer::Error(e.0)),
         Ok(c) => {
-            let r = rust_result(&c);
+            let clock = SystemClock::new();
+            let r = match try_rust_result(&c, &clock, operator_log()) {
+                Ok(r) => r,
+                Err(e) => return (None, Answer::Error(e)),
+            };
             match serde_json::to_value(&r) {
                 Ok(v) => (Some((c, r)), Answer::Result(v)),
                 Err(e) => (None, Answer::Error(e.to_string())),
@@ -241,6 +361,8 @@ impl Oracle {
                     .unwrap_or("?")
                     .to_string();
                 let expect_error = parsed.get("expect").and_then(Value::as_str) == Some("error");
+                // a record-queries corpus case carries its expected result: Rust must give it too
+                let expected = parsed.get("expect").filter(|e| e.is_object()).cloned();
                 if lv.get("id").and_then(Value::as_str) != Some(id.as_str())
                     && parsed.get("id").is_some()
                 {
@@ -263,6 +385,19 @@ impl Oracle {
                     (Answer::Error(_), Answer::Error(_)) if expect_error => None,
                     (Answer::Error(_), _) | (_, Answer::Error(_)) => Some(fail(FailureKind::Error)),
                     _ if expect_error => Some(fail(FailureKind::Error)),
+                    _ if expected
+                        .as_ref()
+                        .is_some_and(|e| Answer::Result(e.clone()).jcs() != ra.jcs()) =>
+                    {
+                        Some(Failure {
+                            lean: format!(
+                                "{} (expected {})",
+                                la.jcs(),
+                                expected.as_ref().map(|e| e.to_string()).unwrap_or_default()
+                            ),
+                            ..fail(FailureKind::Disagreement)
+                        })
+                    }
                     _ if ra.jcs() == la.jcs() => None,
                     _ if self.deviations.iter().any(|d| d.case == id) => {
                         report.deviated.push(id.clone());

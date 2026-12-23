@@ -3,7 +3,9 @@
 //!
 //! - `target/conformance/expected.jsonl`: one line per case, in a fixed order. Authorization and
 //!   acceptance cases (the recorded oracle corpus and its regressions) carry the case and the JCS
-//!   of the core's result; JSON-LD cases (every JSON-LD document of the pinned-jsonld cross-target
+//!   of the core's result; only the kinds of `cz_oracle::corpus::BINDING_KINDS`: the
+//!   record-queries cases (`query-*` kinds) are answered over a store, not the model's owner file,
+//!   and the bindings' records tests write, query and subscribe through the facade instead; JSON-LD cases (every JSON-LD document of the pinned-jsonld cross-target
 //!   corpus) carry the input, its options and either the SHA-256 of the canonical N-Quads or the
 //!   facade error code.
 //! - `target/conformance/contexts.json`: the context documents the JSON-LD cases may load, by URL.
@@ -57,6 +59,10 @@ fn oracle_lines(root: &Path) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for line in cz_oracle::corpus::load_lines(&files)? {
         let case: Value = serde_json::from_str(&line).map_err(|e| e.to_string())?;
+        let kind = case["kind"].as_str().unwrap_or_default();
+        if !cz_oracle::corpus::BINDING_KINDS.contains(&kind) {
+            continue;
+        }
         let decoded = cz_model::decode_case(line.as_bytes()).map_err(|e| format!("{e:?}"))?;
         let expected = jcs(&cz_oracle::runner::rust_result(&decoded))?;
         out.push(jcs(&json!({

@@ -325,6 +325,11 @@ impl Inputs {
     pub fn to_json(&self) -> String {
         to_json(&self.doc)
     }
+
+    /// The compiled base, for the records API (`crate::records`).
+    pub(crate) fn compiled(&self) -> &StaticInputs {
+        &self.inner
+    }
 }
 
 fn node_time(now_ms: i64) -> NodeTime {
@@ -361,6 +366,11 @@ impl Store {
         self.inner.vid().to_owned()
     }
 
+    /// The owner store, for the records API (`crate::records`).
+    pub(crate) fn owner_store(&self) -> &OwnerStore {
+        &self.inner
+    }
+
     /// Ingest a signed message (`{"type":"credenza/message/v1","message":M,"authorSig":S,"data"?}`,
     /// local entry: the sender is the author) at node time `now_ms` (epoch ms), under the store's
     /// installed protocols, grants and policy in force over `inputs` (no relationship, core host
@@ -373,11 +383,11 @@ impl Store {
         inputs: Option<&Inputs>,
         now_ms: i64,
     ) -> Result<IngestResult, CredenzaError> {
-        self.write(signed_message.to_vec(), inputs, now_ms)
+        self.ingest_signed(signed_message.to_vec(), inputs, now_ms)
     }
 
     /// Ingests a signed form under the composed inputs over `inputs` (or an empty base).
-    fn write(
+    pub(crate) fn ingest_signed(
         &self,
         signed_message: Vec<u8>,
         inputs: Option<&Inputs>,
@@ -452,7 +462,7 @@ impl Store {
             data: document_json.as_bytes(),
             format: cz_protocol::system::PROTOCOL_MEDIA_TYPE,
         };
-        self.write(w.sign(owner_key, now_ms)?, None, now_ms)
+        self.ingest_signed(w.sign(owner_key, now_ms)?, None, now_ms)
     }
 
     /// Issue a grant: a `CredenzaGrant` credential from `spec.issuer` to `spec.grantee` with the
@@ -500,7 +510,7 @@ impl Store {
         let data =
             serde_json::to_vec(&signed).map_err(|e| CredenzaError::InternalError(e.to_string()))?;
         let w = Write::grants(&spec.issuer, cz_grants::protocol::PATH_GRANT, &data);
-        let result = self.write(w.sign(issuer_key, now_ms)?, inputs, now_ms)?;
+        let result = self.ingest_signed(w.sign(issuer_key, now_ms)?, inputs, now_ms)?;
         Ok(GrantResult { grant_id, result })
     }
 
@@ -518,7 +528,7 @@ impl Store {
     ) -> Result<IngestResult, CredenzaError> {
         let data = cz_grants::RevocationDoc::of(grant_id).to_bytes();
         let w = Write::grants(revoker, cz_grants::protocol::PATH_REVOCATION, &data);
-        self.write(w.sign(revoker_key, now_ms)?, inputs, now_ms)
+        self.ingest_signed(w.sign(revoker_key, now_ms)?, inputs, now_ms)
     }
 
     /// Write the owner's policy (a JSON-LD `PolicyDocument` under
@@ -545,7 +555,7 @@ impl Store {
             data: policy_json.as_bytes(),
             format: cz_policy::POLICY_MEDIA_TYPE,
         };
-        self.write(w.sign(owner_key, now_ms)?, None, now_ms)
+        self.ingest_signed(w.sign(owner_key, now_ms)?, None, now_ms)
     }
 }
 
@@ -609,7 +619,7 @@ impl<'a> Write<'a> {
 }
 
 /// The RFC 3339 instant of node time `now_ms`.
-fn rfc3339(now_ms: i64) -> Result<String, CredenzaError> {
+pub(crate) fn rfc3339(now_ms: i64) -> Result<String, CredenzaError> {
     u64::try_from(now_ms)
         .ok()
         .and_then(cz_grants::credential::rfc3339_of_ms)

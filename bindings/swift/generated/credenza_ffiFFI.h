@@ -630,14 +630,54 @@ RustBuffer uniffi_credenza_ffi_fn_method_store_issue_grant(uint64_t ptr, uint64_
 RustBuffer uniffi_credenza_ffi_fn_method_store_owner_vid(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_POLL
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_POLL
+RustBuffer uniffi_credenza_ffi_fn_method_store_poll(uint64_t ptr, uint64_t subscription, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_QUERY
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_QUERY
+RustBuffer uniffi_credenza_ffi_fn_method_store_query(uint64_t ptr, RustBuffer request_json, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_READ
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_READ
+RustBuffer uniffi_credenza_ffi_fn_method_store_read(uint64_t ptr, RustBuffer record_id, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_REVOKE_GRANT
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_REVOKE_GRANT
 RustBuffer uniffi_credenza_ffi_fn_method_store_revoke_grant(uint64_t ptr, RustBuffer revoker, uint64_t revoker_key, RustBuffer grant_id, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_SUBSCRIBE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_SUBSCRIBE
+uint64_t uniffi_credenza_ffi_fn_method_store_subscribe(uint64_t ptr, RustBuffer filter_json, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_WRITE_POLICY
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_WRITE_POLICY
 RustBuffer uniffi_credenza_ffi_fn_method_store_write_policy(uint64_t ptr, uint64_t owner_key, RustBuffer policy_json, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_WRITE_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_WRITE_RECORD
+RustBuffer uniffi_credenza_ffi_fn_method_store_write_record(uint64_t ptr, uint64_t author_key, RustBuffer write, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_SUBSCRIPTION
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_SUBSCRIPTION
+uint64_t uniffi_credenza_ffi_fn_clone_subscription(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_SUBSCRIPTION
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_SUBSCRIPTION
+void uniffi_credenza_ffi_fn_free_subscription(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_SUBSCRIPTION_IS_ENDED
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_SUBSCRIPTION_IS_ENDED
+int8_t uniffi_credenza_ffi_fn_method_subscription_is_ended(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_XWINGKEY
@@ -1251,15 +1291,51 @@ uint16_t uniffi_credenza_ffi_checksum_method_store_owner_vid(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_POLL
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_POLL
+uint16_t uniffi_credenza_ffi_checksum_method_store_poll(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_QUERY
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_QUERY
+uint16_t uniffi_credenza_ffi_checksum_method_store_query(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_READ
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_READ
+uint16_t uniffi_credenza_ffi_checksum_method_store_read(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_REVOKE_GRANT
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_REVOKE_GRANT
 uint16_t uniffi_credenza_ffi_checksum_method_store_revoke_grant(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_SUBSCRIBE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_SUBSCRIBE
+uint16_t uniffi_credenza_ffi_checksum_method_store_subscribe(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_WRITE_POLICY
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_WRITE_POLICY
 uint16_t uniffi_credenza_ffi_checksum_method_store_write_policy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_WRITE_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_WRITE_RECORD
+uint16_t uniffi_credenza_ffi_checksum_method_store_write_record(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_SUBSCRIPTION_IS_ENDED
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_SUBSCRIPTION_IS_ENDED
+uint16_t uniffi_credenza_ffi_checksum_method_subscription_is_ended(void
     
 );
 #endif

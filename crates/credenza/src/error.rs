@@ -217,3 +217,15 @@ impl From<cz_core::CoreError> for CredenzaError {
         }
     }
 }
+
+impl From<cz_query::store::QueryError> for CredenzaError {
+    fn from(e: cz_query::store::QueryError) -> Self {
+        use cz_query::store::QueryError as E;
+        match e {
+            E::Store(s) => s.into(),
+            E::Ingest(i) => i.into(),
+            // the detail names the operator incident, nothing of the view
+            E::Internal(i) => Self::InternalError(i.to_string()),
+        }
+    }
+}

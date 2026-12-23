@@ -122,3 +122,58 @@ export function protocolGrantCase (dir) {
   r.denied = store.ingest(note('note', null, 5), related, NOW + 9)
   return r
 }
+
+/** A protocol whose types only the owner writes; grants open `note` to readers. */
+export const RECORDS = JSON.stringify({
+  '@context': 'urn:credenza:context:protocol:v1',
+  type: 'CredenzaProtocol',
+  uri: 'https://example.org/records',
+  structure: {
+    note: { $actions: [], dataFormats: ['application/json'] },
+    private: { $actions: [], dataFormats: ['application/json'] }
+  }
+})
+
+/**
+ * The records API (m1-records-api task 7.1): the owner installs `RECORDS`, grants an agent read
+ * access to `note` and the agent subscribes; the owner writes two notes and a private record with
+ * `writeRecord`; the agent queries, reads and polls; the owner revokes the grant and the agent's
+ * subscription ends.
+ */
+export function recordsCase (dir) {
+  const owner = core.CompositeKey.generate()
+  const agent = core.CompositeKey.generate()
+  const ownerDid = core.peerDid(owner.publicMultikey())
+  const agentDid = core.peerDid(agent.publicMultikey())
+  const store = core.Store.open(dir, ownerDid, 'create')
+  for (const did of [ownerDid, agentDid]) {
+    const source = core.DidSource.peer(did)
+    store.importDid(source, { signer: ownerDid, signature: owner.sign(source.importRequest()) }, NOW)
+  }
+  const hash = core.protocolHash(RECORDS)
+  store.installProtocol(owner, RECORDS, NOW + 1)
+  const scope = JSON.stringify({ protocol: hash, protocolPath: ['note'], actions: ['read'], validFrom: '2027-01-01T00:00:00Z' })
+  const grant = store.issueGrant(owner, { issuer: ownerDid, grantee: agentDid, scopeJson: scope }, null, NOW + 2).grantId
+  const sub = store.subscribe('', grant, null, NOW + 3)
+  const write = (path, n) => store.writeRecord(owner, {
+    op: 'create',
+    author: ownerDid,
+    protocolUri: 'https://example.org/records',
+    protocolHash: hash,
+    path: [path],
+    data: Buffer.from(JSON.stringify({ n })),
+    dataFormat: 'application/json'
+  }, null, NOW + 4 + n)
+  const r = { written: [write('note', 1), write('private', 2), write('note', 3)] }
+  r.query = JSON.parse(store.query('{"limit":10}', grant, null, NOW + 10))
+  r.ownerQuery = JSON.parse(store.query('{}', null, null, NOW + 10))
+  r.readPrivate = store.read(r.written[1].recordCid, grant, null, NOW + 10)
+  r.readNote = JSON.parse(store.read(r.written[0].recordCid, grant, null, NOW + 10))
+  r.badLimit = store.query('{"limit":0}', grant, null, NOW + 10)
+  r.events = store.poll(sub, null, NOW + 10)
+  store.revokeGrant(ownerDid, owner, grant, null, NOW + 11)
+  write('note', 9)
+  r.afterRevoke = store.poll(sub, null, NOW + 20)
+  r.ended = sub.isEnded()
+  return r
+}

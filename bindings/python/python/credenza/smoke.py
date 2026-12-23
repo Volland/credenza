@@ -103,6 +103,57 @@ def protocol_grant_case(root):
     return r
 
 
+RECORDS = json.dumps({
+    "@context": "urn:credenza:context:protocol:v1",
+    "type": "CredenzaProtocol",
+    "uri": "https://example.org/records",
+    "structure": {
+        "note": {"$actions": [], "dataFormats": ["application/json"]},
+        "private": {"$actions": [], "dataFormats": ["application/json"]},
+    },
+})
+"""A protocol whose types only the owner writes; grants open `note` to readers."""
+
+
+def records_case(root):
+    """The records API (m1-records-api task 7.1): the owner installs `RECORDS`, grants an agent read
+    access to `note` and the agent subscribes; the owner writes two notes and a private record with
+    `write_record`; the agent queries, reads and polls; the owner revokes the grant and the agent's
+    subscription ends."""
+    owner, agent = c.CompositeKey.generate(), c.CompositeKey.generate()
+    owner_did, agent_did = c.peer_did(owner.public_multikey()), c.peer_did(agent.public_multikey())
+    store = c.Store.open(root, owner_did, c.OpenMode.CREATE)
+    for did in (owner_did, agent_did):
+        source = c.DidSource.peer(did)
+        store.import_did(source, c.OwnerSignature(signer=owner_did, signature=owner.sign(source.import_request())), NOW)
+    phash = c.protocol_hash(RECORDS)
+    store.install_protocol(owner, RECORDS, NOW + 1)
+    scope = json.dumps({"protocol": phash, "protocolPath": ["note"], "actions": ["read"],
+                        "validFrom": "2027-01-01T00:00:00Z"})
+    grant = store.issue_grant(owner, c.GrantSpec(issuer=owner_did, grantee=agent_did, scope_json=scope,
+                                                 parent=None), None, NOW + 2).grant_id
+    sub = store.subscribe("", grant, None, NOW + 3)
+
+    def write(path, n):
+        return store.write_record(owner, c.RecordWrite(
+            op=c.RecordOp.CREATE, author=owner_did, protocol_uri="https://example.org/records",
+            protocol_hash=phash, path=[path], parent=None, recipient=None, grant=None,
+            data=json.dumps({"n": n}).encode(), data_format="application/json"), None, NOW + 4 + n)
+
+    r = {"written": [write("note", 1), write("private", 2), write("note", 3)]}
+    r["query"] = json.loads(store.query('{"limit":10}', grant, None, NOW + 10))
+    r["owner_query"] = json.loads(store.query("{}", None, None, NOW + 10))
+    r["read_private"] = store.read(r["written"][1].record_cid, grant, None, NOW + 10)
+    r["read_note"] = json.loads(store.read(r["written"][0].record_cid, grant, None, NOW + 10))
+    r["bad_limit"] = store.query('{"limit":0}', grant, None, NOW + 10)
+    r["events"] = store.poll(sub, None, NOW + 10)
+    store.revoke_grant(owner_did, owner, grant, None, NOW + 11)
+    write("note", 9)
+    r["after_revoke"] = store.poll(sub, None, NOW + 20)
+    r["ended"] = sub.is_ended()
+    return r
+
+
 def main():
     key = c.CompositeKey.generate()
     sig = key.sign('{"hello":"world"}')
@@ -120,6 +171,9 @@ def main():
         assert r["refused"].rule == "malformed-message", r
         r = protocol_grant_case(os.path.join(root, "protocols"))
         assert r["granted"].outcome == c.IngestOutcome.ADMITTED, r
+        r = records_case(os.path.join(root, "records"))
+        assert r["query"]["total"] == 2, r
+        assert r["after_revoke"] == ['{"reason":"grant-revoked","t":"ended"}'], r
     print("smoke ok")
 
 

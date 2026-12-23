@@ -8,7 +8,7 @@
 
 use credenza::{
     CanonHash, ExpandOptions, GrantResult, GrantSpec, Host, ImportOutcome, ImportResult,
-    IngestOutcome, IngestResult, Limits, OpenMode, OwnerSignature, Strength,
+    IngestOutcome, IngestResult, Limits, OpenMode, OwnerSignature, RecordOp, RecordWrite, Strength,
 };
 use std::sync::Arc;
 
@@ -481,6 +481,40 @@ pub struct GrantResult {
     pub result: IngestResult,
 }
 
+#[uniffi::remote(Enum)]
+pub enum RecordOp {
+    Create,
+    Update,
+    Delete,
+}
+
+#[uniffi::remote(Record)]
+pub struct RecordWrite {
+    pub op: RecordOp,
+    pub author: String,
+    pub protocol_uri: String,
+    pub protocol_hash: String,
+    pub path: Vec<String>,
+    pub parent: Option<String>,
+    pub recipient: Option<String>,
+    pub grant: Option<String>,
+    pub data: Option<Vec<u8>>,
+    pub data_format: Option<String>,
+}
+
+/// A local subscription of one store: a pull-based handle, polled with `Store.poll`. No callback
+/// crosses the boundary (m1-records-api task 7.1).
+#[derive(uniffi::Object)]
+pub struct Subscription(credenza::Subscription);
+
+#[uniffi::export]
+impl Subscription {
+    /// Whether the subscription has ended: no later poll delivers anything.
+    pub fn is_ended(&self) -> Res<bool> {
+        contain(|| Ok(self.0.is_ended()))
+    }
+}
+
 /// The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
 /// overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
 #[derive(uniffi::Object)]
@@ -615,6 +649,87 @@ impl Store {
         now_ms: i64,
     ) -> Res<ImportResult> {
         contain(|| self.0.import_did(&source.0, &owner_signature, now_ms))
+    }
+
+    pub fn write_record(
+        &self,
+        author_key: &CompositeKey,
+        write: RecordWrite,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<IngestResult> {
+        contain(|| {
+            self.0.write_record(
+                &author_key.0,
+                &write,
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    pub fn query(
+        &self,
+        request_json: String,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.query(
+                &request_json,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    pub fn read(
+        &self,
+        record_id: String,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.read(
+                &record_id,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    pub fn subscribe(
+        &self,
+        filter_json: String,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<Arc<Subscription>> {
+        contain(|| {
+            self.0.subscribe(
+                &filter_json,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(|s| Arc::new(Subscription(s)))
+    }
+
+    pub fn poll(
+        &self,
+        subscription: &Subscription,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<Vec<String>> {
+        contain(|| {
+            self.0
+                .poll(&subscription.0, inputs.as_deref().map(|i| &i.0), now_ms)
+        })
     }
 }
 

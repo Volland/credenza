@@ -59,10 +59,24 @@ fn unknown_kind_is_an_error_result() {
 fn kinds_registry_has_buckets() {
     let k = load_kinds(&oracle_dir().join("kinds.toml")).unwrap();
     let names: Vec<&str> = k.kinds.keys().map(String::as_str).collect();
-    assert_eq!(names, ["accept", "decide", "route", "visible"]);
+    assert_eq!(
+        names,
+        [
+            "accept",
+            "decide",
+            "query-noninterference",
+            "query-subscribe",
+            "query-view",
+            "route",
+            "visible"
+        ]
+    );
     assert!(k.kinds.values().all(|e| !e.buckets.is_empty()));
     for authz in ["decide", "route", "visible"] {
         assert_eq!(k.kinds[authz].spec, "authorization-model");
+    }
+    for query in ["query-view", "query-noninterference", "query-subscribe"] {
+        assert_eq!(k.kinds[query].spec, "record-queries");
     }
     let accept = &k.kinds["accept"];
     assert_eq!(accept.spec, "hybrid-signatures");

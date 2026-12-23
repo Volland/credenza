@@ -39,3 +39,31 @@ fn json_roundtrip_accept() {
     let n = round_trip("hybrid-signatures.jsonl");
     assert!(n >= 18, "corpus has {n} cases");
 }
+
+/// The record-queries corpus (m1-records-api task 4.2): every case and its `expect` result
+/// round-trip through the Rust types.
+#[test]
+fn json_roundtrip_query() {
+    let mut n = 0;
+    for kind in ["query-view", "query-noninterference", "query-subscribe"] {
+        n += round_trip(&format!("query/{kind}.jsonl"));
+        let path = format!(
+            "{}/../../lean/oracle/cases/query/{kind}.jsonl",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        for line in std::fs::read_to_string(&path)
+            .expect("corpus file")
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+        {
+            let v: serde_json::Value = serde_json::from_str(line).expect("json");
+            let want = v.get("expect").expect("expect").clone();
+            let r: cz_model::CaseResult = serde_json::from_value(want.clone()).expect("result");
+            assert_eq!(
+                serde_json_canonicalizer::to_string(&want).expect("jcs"),
+                serde_json_canonicalizer::to_string(&r).expect("jcs"),
+            );
+        }
+    }
+    assert!(n >= 50, "corpus has {n} cases");
+}

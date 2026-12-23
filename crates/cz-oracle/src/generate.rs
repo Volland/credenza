@@ -257,7 +257,7 @@ fn link_spec() -> BoxedStrategy<LinkSpec> {
 }
 
 #[derive(Debug, Clone)]
-struct ChainSpec {
+pub(crate) struct ChainSpec {
     root_grantee: String,
     root_scope: Scope,
     root_proof_ok: bool,
@@ -266,7 +266,7 @@ struct ChainSpec {
     cycle: bool,
 }
 
-fn root_scope() -> BoxedStrategy<Scope> {
+pub(crate) fn root_scope() -> BoxedStrategy<Scope> {
     (
         proto(),
         prop::sample::select(prefixes()),
@@ -292,7 +292,7 @@ fn root_scope() -> BoxedStrategy<Scope> {
         .boxed()
 }
 
-fn chain_spec() -> BoxedStrategy<ChainSpec> {
+pub(crate) fn chain_spec() -> BoxedStrategy<ChainSpec> {
     (
         other(),
         root_scope(),
@@ -384,7 +384,7 @@ fn narrow(parent: &Scope, l: &LinkSpec) -> Scope {
     sc
 }
 
-fn build_chain(spec: &ChainSpec, next: &mut usize, out: &mut Vec<Grant>) {
+pub(crate) fn build_chain(spec: &ChainSpec, next: &mut usize, out: &mut Vec<Grant>) {
     let root_id = format!("g{next}");
     *next += 1;
     let mut prev = Grant {
@@ -971,6 +971,30 @@ impl Gen {
     pub fn accept(seed: u64) -> Self {
         Self {
             strategy: accept_body(),
+            seed,
+        }
+    }
+
+    /// `query-view` cases (m1-records-api).
+    pub fn query_view(seed: u64) -> Self {
+        Self {
+            strategy: crate::query_gen::view_body(),
+            seed,
+        }
+    }
+
+    /// `query-noninterference` cases.
+    pub fn query_noninterference(seed: u64) -> Self {
+        Self {
+            strategy: crate::query_gen::noninterference_body(),
+            seed,
+        }
+    }
+
+    /// `query-subscribe` cases.
+    pub fn query_subscribe(seed: u64) -> Self {
+        Self {
+            strategy: crate::query_gen::subscribe_body(),
             seed,
         }
     }

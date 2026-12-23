@@ -5,13 +5,17 @@ use cz_model::{
     Action, CaseBody, Cond, Custody, Filter, Grant, Message, Policy, Rule, Scope, State, Time,
 };
 
-/// The state of an authorization case (`decide`, `route`, `visible`); `accept` cases have none.
+/// The state of an authorization case (`decide`, `route`, `visible`); `accept` and record-query
+/// cases have none.
 pub fn state_of(b: &CaseBody) -> Option<&State> {
     match b {
         CaseBody::Decide { state, .. }
         | CaseBody::Route { state, .. }
         | CaseBody::Visible { state, .. } => Some(state),
-        CaseBody::Accept(_) => None,
+        CaseBody::Accept(_)
+        | CaseBody::QueryView { .. }
+        | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QuerySubscribe { .. } => None,
     }
 }
 
@@ -20,28 +24,43 @@ pub fn state_mut(b: &mut CaseBody) -> Option<&mut State> {
         CaseBody::Decide { state, .. }
         | CaseBody::Route { state, .. }
         | CaseBody::Visible { state, .. } => Some(state),
-        CaseBody::Accept(_) => None,
+        CaseBody::Accept(_)
+        | CaseBody::QueryView { .. }
+        | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QuerySubscribe { .. } => None,
     }
 }
 
 pub fn message_of(b: &CaseBody) -> Option<&Message> {
     match b {
         CaseBody::Decide { message, .. } | CaseBody::Route { message, .. } => Some(message),
-        CaseBody::Visible { .. } | CaseBody::Accept(_) => None,
+        CaseBody::Visible { .. }
+        | CaseBody::Accept(_)
+        | CaseBody::QueryView { .. }
+        | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QuerySubscribe { .. } => None,
     }
 }
 
 pub fn message_mut(b: &mut CaseBody) -> Option<&mut Message> {
     match b {
         CaseBody::Decide { message, .. } | CaseBody::Route { message, .. } => Some(message),
-        CaseBody::Visible { .. } | CaseBody::Accept(_) => None,
+        CaseBody::Visible { .. }
+        | CaseBody::Accept(_)
+        | CaseBody::QueryView { .. }
+        | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QuerySubscribe { .. } => None,
     }
 }
 
 pub fn policy_mut(b: &mut CaseBody) -> Option<&mut Policy> {
     match b {
         CaseBody::Decide { policy, .. } | CaseBody::Route { policy, .. } => Some(policy),
-        CaseBody::Visible { .. } | CaseBody::Accept(_) => None,
+        CaseBody::Visible { .. }
+        | CaseBody::Accept(_)
+        | CaseBody::QueryView { .. }
+        | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QuerySubscribe { .. } => None,
     }
 }
 

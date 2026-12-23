@@ -652,6 +652,70 @@ impl From<credenza::GrantResult> for GrantResult {
     }
 }
 
+#[napi(string_enum = "camelCase")]
+pub enum RecordOp {
+    Create,
+    Update,
+    Delete,
+}
+
+impl From<RecordOp> for credenza::RecordOp {
+    fn from(o: RecordOp) -> Self {
+        match o {
+            RecordOp::Create => Self::Create,
+            RecordOp::Update => Self::Update,
+            RecordOp::Delete => Self::Delete,
+        }
+    }
+}
+
+/// A record write for `Store.writeRecord`: a message by `author` under the protocol at `path`,
+/// carrying `data` as `dataFormat`, acting under `grant` when the author is not the owner.
+#[napi(object)]
+pub struct RecordWrite {
+    pub op: RecordOp,
+    pub author: String,
+    pub protocol_uri: String,
+    pub protocol_hash: String,
+    pub path: Vec<String>,
+    pub parent: Option<String>,
+    pub recipient: Option<String>,
+    pub grant: Option<String>,
+    pub data: Option<Buffer>,
+    pub data_format: Option<String>,
+}
+
+impl From<RecordWrite> for credenza::RecordWrite {
+    fn from(w: RecordWrite) -> Self {
+        Self {
+            op: w.op.into(),
+            author: w.author,
+            protocol_uri: w.protocol_uri,
+            protocol_hash: w.protocol_hash,
+            path: w.path,
+            parent: w.parent,
+            recipient: w.recipient,
+            grant: w.grant,
+            data: w.data.map(|d| d.to_vec()),
+            data_format: w.data_format,
+        }
+    }
+}
+
+/// A local subscription of one store: a pull-based handle, polled with `Store.poll`. No callback
+/// crosses the boundary (m1-records-api task 7.1).
+#[napi]
+pub struct Subscription(credenza::Subscription);
+
+#[napi]
+impl Subscription {
+    /// Whether the subscription has ended: no later poll delivers anything.
+    #[napi(catch_unwind)]
+    pub fn is_ended(&self, env: &Env) -> napi::Result<bool> {
+        contain(env, || Ok(self.0.is_ended()))
+    }
+}
+
 /// The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
 /// overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
 #[napi]
@@ -811,6 +875,86 @@ impl Store {
             signature: owner_signature.signature,
         };
         contain(env, || self.0.import_did(&source.0, &sig, now_ms)).map(ImportResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn write_record(
+        &self,
+        env: &Env,
+        author_key: &CompositeKey,
+        write: RecordWrite,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<IngestResult> {
+        let write = credenza::RecordWrite::from(write);
+        contain(env, || {
+            self.0
+                .write_record(&author_key.0, &write, inputs.map(|i| &i.0), now_ms)
+        })
+        .map(IngestResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn query(
+        &self,
+        env: &Env,
+        request_json: String,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0.query(
+                &request_json,
+                grant.as_deref(),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    #[napi(catch_unwind)]
+    pub fn read(
+        &self,
+        env: &Env,
+        record_id: String,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0
+                .read(&record_id, grant.as_deref(), inputs.map(|i| &i.0), now_ms)
+        })
+    }
+
+    #[napi(catch_unwind)]
+    pub fn subscribe(
+        &self,
+        env: &Env,
+        filter_json: String,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<Subscription> {
+        contain(env, || {
+            self.0
+                .subscribe(&filter_json, grant.as_deref(), inputs.map(|i| &i.0), now_ms)
+        })
+        .map(Subscription)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn poll(
+        &self,
+        env: &Env,
+        subscription: &Subscription,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<Vec<String>> {
+        contain(env, || {
+            self.0.poll(&subscription.0, inputs.map(|i| &i.0), now_ms)
+        })
     }
 }
 
