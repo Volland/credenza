@@ -34,10 +34,10 @@ pub use did::{
     DidSource, IMPORT_TYPE, ImportOutcome, OwnerSignature, import_did, import_request, peer_did,
 };
 pub use inputs::{
-    CompiledInputs, DEFAULT_MAX_SIZE, InputsBuilder, InputsError, MAX_SIZE_CEILING, MapContexts,
-    StaticInputs, TypeRules,
+    CompiledInputs, DEFAULT_MAX_SIZE, DecidedWrite, InputsBuilder, InputsError, Layer,
+    MAX_SIZE_CEILING, MapContexts, ShapeCheck, StaticInputs, TypeRules, WriteCheck,
 };
-pub use pipeline::{ingest, record_revocations};
+pub use pipeline::{ingest, record_revocations, record_timeouts};
 pub use project::{CREDENTIAL_TYPES, JSONLD_TYPES, error_variant};
 pub use proofs::{EDDSA_RDFC_2022, MLDSA65_RDFC_2024, ProofCheck};
 pub use rules::{Refusal, RefusalRule, stage_name};

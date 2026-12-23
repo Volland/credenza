@@ -804,11 +804,40 @@ dependencies = [
  "cz-crypto",
  "cz-jsonld",
  "cz-model",
+ "cz-protocol",
  "proptest",
  "serde",
  "serde_json",
  "serde_json_canonicalizer",
  "toml",
+]
+
+[[package]]
+name = "cz-protocol"
+version = "0.1.0"
+dependencies = [
+ "bs58",
+ "chacha20",
+ "cz-authz",
+ "cz-crypto",
+ "cz-identity",
+ "cz-ingest",
+ "cz-jsonld",
+ "cz-model",
+ "cz-store",
+ "cz-store-native",
+ "ed25519-dalek",
+ "ml-dsa",
+ "oxrdf",
+ "oxttl",
+ "proptest",
+ "rand_core 0.10.1",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "wasm-bindgen-test",
 ]
 
 [[package]]

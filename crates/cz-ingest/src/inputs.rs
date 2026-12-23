@@ -7,10 +7,13 @@ use std::collections::BTreeMap;
 
 use cz_jsonld::{BUILTIN_CONTEXTS, ContextStore, PinManifest, sha256};
 use cz_model::{
-    ActionRule, Custody, Grant, Hash, Host, Policy, Protocol, Rule, State, Strength, Time,
-    TypeRule, Vid,
+    ActionRule, Custody, Decision, Grant, Hash, Host, Message as ModelMessage, Policy, Protocol,
+    Rule, State, Strength, Time, TypeRule, Vid,
 };
-use cz_store::Retention;
+use cz_store::{NodeTime, OwnerStore, Retention};
+
+use crate::decode::Decoded;
+use crate::rules::Refusal;
 
 /// The default `maxSize` of a type's data: 1 MiB (design D11).
 pub const DEFAULT_MAX_SIZE: u64 = 1 << 20;
@@ -118,6 +121,51 @@ pub trait CompiledInputs {
     fn contexts(&self) -> &dyn ContextStore;
     /// The SHA-256 pins the context bytes must match.
     fn pins(&self) -> &PinManifest;
+    /// The shapes of type `path` of protocol `protocol`, checked over the projected graph at the
+    /// shapes step; `None` means no shapes (m1-protocols-grants-policy).
+    fn shapes(&self, _protocol: &str, _path: &[String]) -> Option<&dyn ShapeCheck> {
+        None
+    }
+    /// The protocol-level check of decided messages; `None` means none (m1-protocols-grants-policy).
+    fn write_check(&self) -> Option<&dyn WriteCheck> {
+        None
+    }
+}
+
+/// A type's shapes (m1-protocols-grants-policy, protocol-definitions "Shapes use a closed SHACL
+/// subset"), run at the shapes step over the quads the data projects to.
+pub trait ShapeCheck {
+    /// `Err` is the refusal: rule `shape-violation` with the shape id as its error, or
+    /// `shape-budget`.
+    fn check(&self, quads: &[oxrdf::Quad]) -> Result<(), Refusal>;
+}
+
+/// What a [`WriteCheck`] sees: the decoded message, its model form, what `decide` (or `route`)
+/// decided, and node time.
+pub struct DecidedWrite<'a> {
+    pub decoded: &'a Decoded,
+    pub message: &'a ModelMessage,
+    pub decision: &'a Decision,
+    pub now: NodeTime,
+}
+
+/// A statement `(record, predicate, value)` written with the admitted record's layers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Layer {
+    pub predicate: String,
+    pub value: String,
+}
+
+/// The protocol-level check of a decided message (m1-protocols-grants-policy): protocol installs,
+/// retired versions and reply deadlines. It runs right after `decide`, on an admission or on a
+/// refusal at stage `admission` for `unknown-protocol`, `unknown-path` or `no-authority`. It may
+/// refuse an admission, or replace such a refusal by a more specific one; it never admits. On an
+/// admission it returns the layers to write with the record.
+pub trait WriteCheck {
+    /// # Errors
+    ///
+    /// The refusal, written as a receipt like any other.
+    fn check(&self, store: &OwnerStore, write: &DecidedWrite<'_>) -> Result<Vec<Layer>, Refusal>;
 }
 
 /// Why compiled inputs were refused.

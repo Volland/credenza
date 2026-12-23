@@ -1,0 +1,30 @@
+{
+  "@context": "urn:credenza:context:protocol:v1",
+  "type": "CredenzaProtocol",
+  "uri": "https://example.org/wallet",
+  "structure": {
+    "credential": {
+      "$actions": [{"who": "anyone", "can": ["create"]}],
+      "inbox": "open",
+      "custody": "node",
+      "dataFormats": ["application/vc"],
+      "contexts": {
+        "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734"
+      },
+      "retention": "until-ack",
+      "presentation": {
+        "$actions": [{"who": "recipient", "of": "credential", "can": ["read"]}],
+        "dataFormats": ["application/vp"]
+      }
+    },
+    "request": {
+      "$actions": [{"who": "anyone", "can": ["create"]}],
+      "dataFormats": ["application/json"],
+      "response": {"path": "request/answer", "ttl": "PT1H"},
+      "answer": {
+        "$actions": [{"who": "recipient", "of": "request", "can": ["create"]}],
+        "dataFormats": ["application/json"]
+      }
+    }
+  }
+}

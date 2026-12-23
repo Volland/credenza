@@ -1,0 +1,4193 @@
+[
+ {
+  "name": "unknown-type-keyword",
+  "pointer": "/structure/post/$admin",
+  "reason": "$admin",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "$admin": true
+    }
+   }
+  }
+ },
+ {
+  "name": "unknown-top-keyword",
+  "pointer": "/admin",
+  "reason": "admin",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   },
+   "admin": true
+  }
+ },
+ {
+  "name": "too-many-types",
+  "pointer": null,
+  "reason": "more than 256 types",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "t0": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t1": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t2": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t3": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t4": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t5": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t6": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t7": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t8": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t9": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t10": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t11": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t12": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t13": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t14": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t15": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t16": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t17": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t18": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t19": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t20": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t21": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t22": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t23": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t24": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t25": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t26": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t27": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t28": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t29": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t30": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t31": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t32": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t33": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t34": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t35": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t36": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t37": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t38": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t39": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t40": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t41": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t42": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t43": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t44": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t45": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t46": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t47": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t48": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t49": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t50": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t51": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t52": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t53": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t54": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t55": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t56": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t57": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t58": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t59": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t60": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t61": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t62": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t63": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t64": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t65": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t66": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t67": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t68": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t69": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t70": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t71": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t72": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t73": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t74": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t75": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t76": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t77": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t78": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t79": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t80": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t81": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t82": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t83": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t84": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t85": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t86": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t87": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t88": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t89": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t90": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t91": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t92": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t93": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t94": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t95": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t96": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t97": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t98": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t99": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t100": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t101": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t102": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t103": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t104": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t105": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t106": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t107": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t108": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t109": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t110": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t111": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t112": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t113": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t114": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t115": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t116": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t117": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t118": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t119": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t120": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t121": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t122": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t123": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t124": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t125": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t126": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t127": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t128": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t129": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t130": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t131": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t132": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t133": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t134": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t135": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t136": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t137": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t138": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t139": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t140": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t141": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t142": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t143": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t144": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t145": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t146": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t147": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t148": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t149": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t150": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t151": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t152": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t153": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t154": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t155": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t156": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t157": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t158": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t159": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t160": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t161": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t162": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t163": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t164": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t165": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t166": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t167": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t168": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t169": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t170": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t171": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t172": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t173": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t174": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t175": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t176": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t177": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t178": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t179": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t180": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t181": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t182": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t183": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t184": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t185": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t186": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t187": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t188": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t189": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t190": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t191": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t192": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t193": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t194": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t195": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t196": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t197": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t198": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t199": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t200": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t201": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t202": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t203": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t204": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t205": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t206": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t207": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t208": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t209": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t210": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t211": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t212": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t213": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t214": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t215": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t216": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t217": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t218": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t219": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t220": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t221": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t222": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t223": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t224": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t225": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t226": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t227": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t228": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t229": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t230": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t231": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t232": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t233": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t234": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t235": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t236": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t237": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t238": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t239": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t240": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t241": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t242": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t243": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t244": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t245": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t246": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t247": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t248": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t249": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t250": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t251": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t252": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t253": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t254": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t255": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "t256": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "too-deep",
+  "pointer": null,
+  "reason": "deeper than 8",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "l": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "l0": {
+      "$actions": [
+       {
+        "who": "anyone",
+        "can": [
+         "create"
+        ]
+       }
+      ],
+      "dataFormats": [
+       "application/json"
+      ],
+      "l1": {
+       "$actions": [
+        {
+         "who": "anyone",
+         "can": [
+          "create"
+         ]
+        }
+       ],
+       "dataFormats": [
+        "application/json"
+       ],
+       "l2": {
+        "$actions": [
+         {
+          "who": "anyone",
+          "can": [
+           "create"
+          ]
+         }
+        ],
+        "dataFormats": [
+         "application/json"
+        ],
+        "l3": {
+         "$actions": [
+          {
+           "who": "anyone",
+           "can": [
+            "create"
+           ]
+          }
+         ],
+         "dataFormats": [
+          "application/json"
+         ],
+         "l4": {
+          "$actions": [
+           {
+            "who": "anyone",
+            "can": [
+             "create"
+            ]
+           }
+          ],
+          "dataFormats": [
+           "application/json"
+          ],
+          "l5": {
+           "$actions": [
+            {
+             "who": "anyone",
+             "can": [
+              "create"
+             ]
+            }
+           ],
+           "dataFormats": [
+            "application/json"
+           ],
+           "l6": {
+            "$actions": [
+             {
+              "who": "anyone",
+              "can": [
+               "create"
+              ]
+             }
+            ],
+            "dataFormats": [
+             "application/json"
+            ],
+            "l7": {
+             "$actions": [
+              {
+               "who": "anyone",
+               "can": [
+                "create"
+               ]
+              }
+             ],
+             "dataFormats": [
+              "application/json"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "non-ancestor-of",
+  "pointer": "/structure/thread/reply/$actions/0",
+  "reason": "ancestor",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "profile": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    },
+    "thread": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "reply": {
+      "$actions": [
+       {
+        "who": "author",
+        "of": "profile",
+        "can": [
+         "create"
+        ]
+       }
+      ],
+      "dataFormats": [
+       "application/json"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "no-data-formats",
+  "pointer": "/structure/post",
+  "reason": "dataFormats",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "unpinned-type-context",
+  "pointer": "/structure/post/contexts/https:~1~1example.org~1ctx",
+  "reason": "not pinned",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "contexts": {
+      "https://example.org/ctx": "0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "context-hash-mismatch",
+  "pointer": "/structure/post/contexts/https:~1~1www.w3.org~1ns~1credentials~1v2",
+  "reason": "pin",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "contexts": {
+      "https://www.w3.org/ns/credentials/v2": "1111111111111111111111111111111111111111111111111111111111111111"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "unpinned-document-context",
+  "pointer": "/@context/1",
+  "reason": "pinned",
+  "document": {
+   "@context": [
+    "urn:credenza:context:protocol:v1",
+    "https://example.org/other"
+   ],
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "wrong-first-context",
+  "pointer": "/@context",
+  "reason": "urn:credenza:context:protocol:v1",
+  "document": {
+   "@context": "https://www.w3.org/ns/credentials/v2",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "ttl-too-short",
+  "pointer": "/structure/post/retention",
+  "reason": "PT59S",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "retention": {
+      "ttl": "PT59S"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "ttl-too-long",
+  "pointer": "/structure/post/retention",
+  "reason": "P101Y",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "retention": {
+      "ttl": "P101Y"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "until-ack-owner-only",
+  "pointer": "/structure/post/retention",
+  "reason": "until-ack",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "read"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "retention": "until-ack"
+    }
+   }
+  }
+ },
+ {
+  "name": "response-not-child",
+  "pointer": "/structure/req/response/path",
+  "reason": "child",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "req": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "response": {
+      "path": "other",
+      "ttl": "PT1H"
+     }
+    },
+    "other": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "response-ttl-too-long",
+  "pointer": "/structure/req/response/ttl",
+  "reason": "P31D",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "req": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "response": {
+      "path": "req/ans",
+      "ttl": "P31D"
+     },
+     "ans": {
+      "$actions": [
+       {
+        "who": "anyone",
+        "can": [
+         "create"
+        ]
+       }
+      ],
+      "dataFormats": [
+       "application/json"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "max-size-over-ceiling",
+  "pointer": "/structure/post/maxSize",
+  "reason": "ceiling",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ],
+     "maxSize": 67108865
+    }
+   }
+  }
+ },
+ {
+  "name": "role-not-declared",
+  "pointer": "/structure/post/$actions/0/role",
+  "reason": "post/member",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "role": "post/member",
+       "can": [
+        "read"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "uri-not-absolute",
+  "pointer": "/uri",
+  "reason": "absolute",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "chat",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "empty-structure",
+  "pointer": "/structure",
+  "reason": "no type",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {}
+  }
+ },
+ {
+  "name": "recursive-predicate",
+  "pointer": null,
+  "reason": "recursion",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   },
+   "predicates": {
+    "p": {
+     "subject": "?a",
+     "union": [
+      {
+       "where": [
+        {
+         "predicate": "p",
+         "arg": "?a"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "negated-predicate",
+  "pointer": null,
+  "reason": "negation",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   },
+   "predicates": {
+    "p": {
+     "subject": "?a",
+     "union": [
+      {
+       "where": [
+        {
+         "not": {
+          "s": "?a",
+          "p": "https://schema.org/x",
+          "o": "?b"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "too-many-patterns",
+  "pointer": "/predicates/p/union",
+  "reason": "8",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "create"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   },
+   "predicates": {
+    "p": {
+     "subject": "?a",
+     "union": [
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p0",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p1",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p2",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p3",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p4",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p5",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p6",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p7",
+         "o": "?b"
+        }
+       ]
+      },
+      {
+       "where": [
+        {
+         "s": "?a",
+         "p": "https://schema.org/p8",
+         "o": "?b"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "bad-action",
+  "pointer": "/structure/post/$actions/0/can/0",
+  "reason": "fly",
+  "document": {
+   "@context": "urn:credenza:context:protocol:v1",
+   "type": "CredenzaProtocol",
+   "uri": "https://example.org/x",
+   "structure": {
+    "post": {
+     "$actions": [
+      {
+       "who": "anyone",
+       "can": [
+        "fly"
+       ]
+      }
+     ],
+     "dataFormats": [
+      "application/json"
+     ]
+    }
+   }
+  }
+ }
+]

@@ -1,0 +1,31 @@
+{
+  "@context": "urn:credenza:context:protocol:v1",
+  "type": "CredenzaProtocol",
+  "uri": "https://example.org/social",
+  "structure": {
+    "profile": {
+      "$actions": [{"who": "anyone", "can": ["read"]}],
+      "dataFormats": ["application/json"]
+    },
+    "follow": {
+      "$actions": [{"who": "anyone", "can": ["create"]}],
+      "inbox": "open",
+      "dataFormats": ["application/json"]
+    },
+    "post": {
+      "$actions": [{"who": "anyone", "can": ["read", "query"]}],
+      "dataFormats": ["application/json"],
+      "comment": {
+        "$actions": [
+          {"who": "anyone", "can": ["create"]},
+          {"who": "author", "of": "post", "can": ["delete"]}
+        ],
+        "dataFormats": ["application/json"]
+      },
+      "like": {
+        "$actions": [{"who": "recipient", "of": "post", "can": ["create", "delete"]}],
+        "dataFormats": ["application/json"]
+      }
+    }
+  }
+}

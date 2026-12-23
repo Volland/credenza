@@ -1,0 +1,49 @@
+[package]
+name = "cz-protocol"
+description = "Protocol definitions: owner-signed JSON-LD documents, validation, the compiler to the M0 Protocol, the closed SHACL subset and named predicates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+# The pure part (documents, identity, validation, compiler, shapes, predicates) builds everywhere,
+# wasm32 included, where the determinism test runs.
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+cz-crypto.workspace = true
+cz-jsonld.workspace = true
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true, features = ["std"] }
+sha2.workspace = true
+bs58.workspace = true
+oxrdf.workspace = true
+thiserror = { workspace = true, features = ["std"] }
+
+# The store glue (install through ingest, installed protocols, compiled inputs, timeouts) needs
+# the owner store, whose SQLite is built for wasm32 only by the OPFS host (m1-storage-ingest N8).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cz-store.workspace = true
+cz-ingest.workspace = true
+
+[dev-dependencies]
+wasm-bindgen-test.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+cz-store-native.workspace = true
+cz-identity.workspace = true
+tempfile.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
+ed25519-dalek.workspace = true
+ml-dsa.workspace = true
+proptest.workspace = true
+oxttl = { version = "=0.1.8", default-features = false }
