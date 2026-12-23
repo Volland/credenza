@@ -98,8 +98,9 @@ the vectors, with no crash.
 `cargo deny check advisories` fails: tiramemsu 360167b requires `rusqlite 0.40`, which bundles
 SQLite 3.53.2 (`libsqlite3-sys 0.38.2`). The fix is `rusqlite 0.41`, which needs a tiramemsu change.
 Exposure needs a crafted `-wal` file beside an owner file; only `cz-store` writes owner files, and
-restore installs the main file only after removing any `-wal`/`-shm`. No ignore entry has been added:
-that is the owner's decision.
+restore installs the main file only after removing any `-wal`/`-shm`. The owner approved an ignore entry
+(2026-12-23): `deny.toml` ignores RUSTSEC-2026-0459 with that reason, expiring 2027-03-31
+(`scripts/pin-check` fails past it). Raise the tiramemsu pin when it moves to rusqlite 0.41.
 
 ## N8. cz-store-opfs as built (group 3)
 

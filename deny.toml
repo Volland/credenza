@@ -17,6 +17,11 @@ ignore = [
     # expires: 2027-06-30
     { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, via xsd-types under json-ld 0.21 (clock removed by third_party/xsd-types); no vulnerability" },
     # expires: 2027-06-30
+    # SQLite < 3.54 bundled by libsqlite3-sys 0.38 via rusqlite 0.40, which tiramemsu 360167b
+    # requires (m1-storage-ingest notes N7). Fixed in rusqlite 0.41; raise the tiramemsu pin when
+    # it moves. Owner-approved 2026-12-23.
+    { id = "RUSTSEC-2026-0459", reason = "SQLite <3.54 via tiramemsu's rusqlite 0.40; needs a crafted -wal beside an owner file, which only cz-store writes and restore removes" },
+    # expires: 2027-03-31
 ]
 
 [licenses]
