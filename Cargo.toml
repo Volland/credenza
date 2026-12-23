@@ -10,6 +10,8 @@ members = [
     "crates/credenza",
     "crates/credenza-ffi",
     "crates/credenza-node",
+    "crates/cz-store",
+    "crates/cz-store-native",
 ]
 
 [workspace.package]
@@ -39,6 +41,13 @@ generated-unsafe = ["credenza-ffi", "credenza-node"]
 # that contains the archived 2026-12-11-add-crypto-shredding (dc6914b914c5d00cc3ba921093bdafd96e55e24b).
 tiramemsu = { git = "https://github.com/Volland/tiramemsu", rev = "360167bdefeef4e3ec09ac24ab767bf859dca5dd", default-features = false }
 cz-model = { path = "crates/cz-model" }
+# Owner storage (m1-storage-ingest group 2): pure logic over host traits, and the filesystem host.
+cz-store = { path = "crates/cz-store" }
+cz-store-native = { path = "crates/cz-store-native" }
+# cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
+# triggers (the same rusqlite tiramemsu links, bundled SQLite).
+tempfile = "=3.27.0"
+rusqlite = { version = "=0.40.2", default-features = false }
 proptest = "=1.11.0"
 serde = { version = "=1.0.230", default-features = false, features = ["derive", "alloc"] }
 serde_json = { version = "=1.0.157", default-features = false, features = ["alloc"] }
