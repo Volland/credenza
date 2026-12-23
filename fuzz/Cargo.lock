@@ -277,6 +277,7 @@ name = "credenza-fuzz"
 version = "0.0.0"
 dependencies = [
  "cz-crypto",
+ "cz-identity",
  "cz-jsonld",
  "cz-model",
  "libfuzzer-sys",
@@ -369,6 +370,19 @@ dependencies = [
  "x-wing",
  "x25519-dalek",
  "zeroize",
+]
+
+[[package]]
+name = "cz-identity"
+version = "0.1.0"
+dependencies = [
+ "bs58",
+ "cz-crypto",
+ "ed25519-dalek",
+ "rand_core 0.10.1",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

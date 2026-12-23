@@ -1,0 +1,85 @@
+//! Multiformats used by did:webvh: base58btc SHA-256 multihashes, Ed25519 and composite
+//! Multikeys, and `did:key` verification-method references.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+use cz_crypto::composite::{CODES, CompositePublicKey, decode_composite_key};
+use sha2::{Digest as _, Sha256};
+
+/// Multicodec header of `ed25519-pub` (0xed as an unsigned varint).
+const ED25519_PUB_HEADER: [u8; 2] = [0xed, 0x01];
+/// Multihash header of a 32-byte SHA2-256 digest.
+const SHA256_MULTIHASH_HEADER: [u8; 2] = [0x12, 0x20];
+
+/// `base58btc(multihash(data, sha2-256))`, without a multibase prefix (`Qm…`).
+pub fn sha256_multihash(data: &[u8]) -> String {
+    let mut mh = Vec::with_capacity(34);
+    mh.extend_from_slice(&SHA256_MULTIHASH_HEADER);
+    mh.extend_from_slice(&Sha256::digest(data));
+    bs58::encode(mh).into_string()
+}
+
+/// Whether `s` is a base58btc SHA2-256 multihash, the only hash did:webvh 1.0 permits.
+pub fn is_sha256_multihash(s: &str) -> bool {
+    match bs58::decode(s).into_vec() {
+        Ok(raw) => {
+            raw.len() == 34
+                && raw.starts_with(&SHA256_MULTIHASH_HEADER)
+                && bs58::encode(&raw).into_string() == s
+        }
+        Err(_) => false,
+    }
+}
+
+/// The pre-rotation hash of a Multikey: `base58btc(multihash(multikey))` over its UTF-8 bytes.
+pub fn key_hash(multikey: &str) -> String {
+    sha256_multihash(multikey.as_bytes())
+}
+
+/// An Ed25519 Multikey (`z6Mk…`), strictly: multibase `z`, header `0xed01`, 32 bytes, a curve
+/// point, and canonical base58.
+pub fn ed25519_from_multikey(s: &str) -> Option<ed25519_dalek::VerifyingKey> {
+    let body = s.strip_prefix('z')?;
+    let raw = bs58::decode(body).into_vec().ok()?;
+    if bs58::encode(&raw).into_string() != body {
+        return None;
+    }
+    let key = raw.strip_prefix(&ED25519_PUB_HEADER)?;
+    let key: [u8; 32] = key.try_into().ok()?;
+    ed25519_dalek::VerifyingKey::from_bytes(&key).ok()
+}
+
+/// The Multikey of an Ed25519 public key.
+pub fn ed25519_multikey(key: &ed25519_dalek::VerifyingKey) -> String {
+    let mut raw = Vec::with_capacity(34);
+    raw.extend_from_slice(&ED25519_PUB_HEADER);
+    raw.extend_from_slice(key.as_bytes());
+    let mut s = String::from("z");
+    s.push_str(&bs58::encode(raw).into_string());
+    s
+}
+
+/// A composite ML-DSA-65 + Ed25519 Multikey (adr:0023), decoded strictly by `cz-crypto`.
+pub fn composite_from_multikey(s: &str) -> Option<CompositePublicKey> {
+    decode_composite_key(s, &CODES).ok()
+}
+
+/// The Multikey of a composite public key.
+pub fn composite_multikey(key: &CompositePublicKey) -> String {
+    key.encode(&CODES)
+}
+
+/// The Multikey of a `did:key:<mk>#<mk>` verification method. Body and fragment must be
+/// byte-for-byte equal (spec "Witness DIDs and Reputation"): the body defines the key, and a
+/// diverging fragment would let a proof claim one key while signing with another.
+pub fn did_key_vm(vm: &str) -> Option<&str> {
+    let rest = vm.strip_prefix("did:key:")?;
+    let (body, fragment) = rest.split_once('#')?;
+    (!body.is_empty() && body == fragment).then_some(body)
+}
+
+/// The Multikey of a bare `did:key:<mk>` DID (a witness id).
+pub fn did_key_id(id: &str) -> Option<&str> {
+    let body = id.strip_prefix("did:key:")?;
+    (!body.is_empty() && !body.contains(['#', '/', '?'])).then_some(body)
+}

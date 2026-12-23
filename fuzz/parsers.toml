@@ -42,3 +42,8 @@ target = "jsonld_parse_document"
 crate = "cz-jsonld"
 function = "decode_context"
 target = "jsonld_decode_context"
+
+[[parser]]
+crate = "cz-identity"
+function = "verify"
+target = "webvh_log"

@@ -7,6 +7,7 @@ members = [
     "crates/cz-crypto",
     "crates/cz-jsonld",
     "crates/cz-oracle",
+    "crates/cz-identity",
     "crates/credenza",
     "crates/credenza-ffi",
     "crates/credenza-node",
@@ -55,6 +56,7 @@ napi = { version = "=3.17.0", default-features = false, features = ["napi6"] }
 napi-derive = { version = "=3.8.0", default-features = false, features = ["type-def"] }
 napi-build = "=2.7.0"
 cz-oracle = { path = "crates/cz-oracle" }
+cz-identity = { path = "crates/cz-identity" }
 # credenza facade (m0-bindings D1): OS randomness for key generation (getrandom 0.4 is the OS
 # generator on iOS, Android, macOS, Linux and Windows) and AES-256-GCM-SIV for sealing a private
 # key under its per-key data-encryption key.

@@ -624,6 +624,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "cz-identity"
+version = "0.1.0"
+dependencies = [
+ "bs58",
+ "chacha20",
+ "cz-crypto",
+ "ed25519-dalek",
+ "rand_core 0.10.1",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "cz-jsonld"
 version = "0.1.0"
 dependencies = [
