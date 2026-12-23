@@ -178,3 +178,23 @@ The opaque, content-free push payload (APNs or FCM) that tells a device to pull 
 The relay's own store of routing table, quotas and owner registry; it holds no owner content.
 
 - defines:: [[adr:0002]]
+
+## Owner store
+
+One owner VID's tiramemsu file plus its encrypted blob directory, both named by the hex SHA-256 of the VID; opened by one writer at a time.
+
+- defines:: [[openspec:owner-storage#One store per owner VID]]
+- cites:: [[decisions-storage#Store naming by VID hash]] {intent: citesAsSourceDocument}
+
+## Data-subject key
+
+The per-subject key tiramemsu seals sensitive literals under; destroying it erases every sealed value of that subject while all rows stay.
+
+- cites:: [[decisions-storage#Erasure and expiry are key shredding plus blob deletion]] {intent: citesAsSourceDocument}
+
+## Erasure log
+
+The owner's append-only list of signed erasure requests, kept outside backups and re-applied by restore, so a restored backup never brings erased content back.
+
+- defines:: [[openspec:owner-storage#Erasures survive restore]]
+- cites:: [[decisions-storage#Erasure log of signed requests, replayed on restore]] {intent: citesAsSourceDocument}

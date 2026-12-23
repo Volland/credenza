@@ -193,7 +193,7 @@
 
 ## 8. Docs and typed graph
 
-- [ ] 8.1 Record D1–D19 as `type: Decision` sections, with their options, `motivated_by::` edges and the constraints that bind them, in a new `tg.md/decisions-storage.md`.
+- [x] 8.1 Record D1–D19 as `type: Decision` sections, with their options, `motivated_by::` edges and the constraints that bind them, in a new `tg.md/decisions-storage.md`.
   - **Spec:** design "Decisions".
   - **Proof:** n/a.
   - **Verify:** `tg cypher "MATCH (d:Decision) WHERE d.file CONTAINS 'decisions-storage' RETURN count(d)"` → 19.
@@ -201,7 +201,7 @@
   - **Spec:** proposal "Impact".
   - **Proof:** n/a.
   - **Verify:** `tg check` → all checks passed.
-- [ ] 8.3 Add glossary terms: Erasure log, Owner store, Data-subject key.
+- [x] 8.3 Add glossary terms: Erasure log, Owner store, Data-subject key.
   - **Spec:** design D2, D5.
   - **Proof:** n/a.
   - **Verify:** `grep -c '^## Erasure log' tg.md/glossary.md` → 1.

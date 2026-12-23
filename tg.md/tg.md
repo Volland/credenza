@@ -13,3 +13,4 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-jsonld]] — design decisions of the M0 pinned JSON-LD change
 - [[decisions-bindings]] — decisions made while building the M0 language bindings
 - [[decisions-transport]] — proposed decisions on how TSP travels on each host, browser included
+- [[decisions-storage]] — Decisions of `m1-storage-ingest`: owner stores, encrypted blobs, the ingest pipeline and did:webvh verification.
