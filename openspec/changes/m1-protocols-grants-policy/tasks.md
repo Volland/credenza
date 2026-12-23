@@ -210,7 +210,7 @@
 
 ## 7. Docs and typed graph
 
-- [ ] 7.1 Record D1–D28 as `type: Decision` sections, with their options, `motivated_by::` edges and binding constraints, in a new `tg.md/decisions-protocols.md`.
+- [x] 7.1 Record D1–D28 as `type: Decision` sections, with their options, `motivated_by::` edges and binding constraints, in a new `tg.md/decisions-protocols.md`.
   - **Spec:** design "Decisions".
   - **Proof:** n/a.
   - **Verify:** `tg cypher "MATCH (d:Decision) WHERE d.file CONTAINS 'decisions-protocols' RETURN count(d)"` → 28.

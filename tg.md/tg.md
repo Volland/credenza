@@ -14,3 +14,4 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-bindings]] — decisions made while building the M0 language bindings
 - [[decisions-transport]] — proposed decisions on how TSP travels on each host, browser included
 - [[decisions-storage]] — Decisions of `m1-storage-ingest`: owner stores, encrypted blobs, the ingest pipeline and did:webvh verification.
+- [[decisions-protocols]] — Decisions of `m1-protocols-grants-policy`: protocol documents, grant credentials, policy records and how they compile to the M0 model.
