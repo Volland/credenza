@@ -1,0 +1,20 @@
+[package]
+name = "cz-store-native"
+description = "Filesystem host for cz-store: owner files, blob directories, flock single-writer lock."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+cz-store.workspace = true
+tiramemsu = { workspace = true, features = ["exec"] }
+getrandom.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -56,4 +56,7 @@ unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # Pinned git sources, by name, as later changes add them (e.g. tiramemsu at a pinned rev).
-allow-git = []
+allow-git = [
+    # tiramemsu, pinned by exact rev in the workspace Cargo.toml (m1-storage-ingest task 1.1, D16).
+    "https://github.com/Volland/tiramemsu",
+]
