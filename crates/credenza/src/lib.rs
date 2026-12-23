@@ -7,7 +7,9 @@
 //!   persisted only as a blob sealed under a per-key data-encryption key, which crosses to the host
 //!   only into its [`KeyEncryptionKey`].
 //! - Owner storage (m1-storage-ingest): a [`Store`] on the native filesystem, written only through
-//!   [`Store::ingest`] and [`Store::import_did`], under compiled [`Inputs`] given as JSON.
+//!   ingest ([`Store::ingest`], and the protocol, grant and policy writes of
+//!   m1-protocols-grants-policy) and [`Store::import_did`], under the inputs compiled from the
+//!   store over an optional [`Inputs`] base given as JSON.
 //! - No transport: party-to-party communication arrives later as TSP operations (adr:0020).
 #![forbid(unsafe_code)]
 
@@ -33,6 +35,6 @@ pub use model::{Decision, Grant, Message, Outcome, Policy, Record, State};
 pub use panic::__panic_for_test;
 pub use panic::contain;
 pub use store::{
-    DidSource, ImportOutcome, ImportResult, IngestOutcome, IngestResult, Inputs, OpenMode,
-    OwnerSignature, Store, data_cid, peer_did, signed_message,
+    DidSource, GrantResult, GrantSpec, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
+    Inputs, OpenMode, OwnerSignature, Store, data_cid, peer_did, protocol_hash, signed_message,
 };

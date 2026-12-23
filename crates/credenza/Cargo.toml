@@ -27,6 +27,12 @@ cz-store.workspace = true
 cz-store-native.workspace = true
 cz-ingest.workspace = true
 cz-identity.workspace = true
+# Protocols, grants and policy (m1-protocols-grants-policy tasks 5.13-5.14): the composed inputs
+# of every ingest, and the records the facade writes.
+cz-core.workspace = true
+cz-protocol.workspace = true
+cz-grants.workspace = true
+cz-policy.workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["std"] }
 base64ct.workspace = true

@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 
 use cz_authz::chain::find_grant;
 use cz_ingest::{
-    CompiledInputs, Effect, GrantEntry, GrantHooks, HookHalt, HookMessage, IngestError,
-    ProtocolRef, TypeRules,
+    AdmittedRecord, CompiledInputs, Effect, Envelope, FactError, GrantEntry, GrantHooks, HookHalt,
+    HookMessage, IngestError, ProtocolRef, Refusal, ShapeCheck, TypeRules, Verified, WriteCheck,
 };
 use cz_jsonld::{ContextStore, PinManifest};
 use cz_model::{
@@ -227,6 +227,37 @@ impl CompiledInputs for GrantInputs<'_> {
     }
     fn grant_hooks(&self) -> Option<&dyn GrantHooks> {
         Some(self)
+    }
+    // The base's other hooks pass through, so grant inputs can be layered over protocol inputs
+    // (their shapes and write check) and under policy inputs (m1-protocols-grants-policy 5.13).
+    fn envelope_facts(
+        &self,
+        store: &OwnerStore,
+        envelope: &Envelope<'_>,
+    ) -> Result<Vec<(String, Vid)>, FactError> {
+        self.base.envelope_facts(store, envelope)
+    }
+    fn payload_predicates(&self) -> &[String] {
+        self.base.payload_predicates()
+    }
+    fn payload_facts(
+        &self,
+        store: &OwnerStore,
+        verified: &Verified<'_>,
+    ) -> Result<Vec<(String, Vid)>, FactError> {
+        self.base.payload_facts(store, verified)
+    }
+    fn check_record(&self, store: &OwnerStore, verified: &Verified<'_>) -> Result<(), Refusal> {
+        self.base.check_record(store, verified)
+    }
+    fn post_admission(&self, store: &OwnerStore, admitted: &AdmittedRecord<'_>) {
+        self.base.post_admission(store, admitted);
+    }
+    fn shapes(&self, protocol: &str, path: &[String]) -> Option<&dyn ShapeCheck> {
+        self.base.shapes(protocol, path)
+    }
+    fn write_check(&self) -> Option<&dyn WriteCheck> {
+        self.base.write_check()
     }
 }
 

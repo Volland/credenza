@@ -6,24 +6,41 @@
     "grant": {
       "$actions": [],
       "custody": "node",
-      "dataFormats": ["application/vc"],
+      "dataFormats": ["application/ld+json"],
       "contexts": {
-        "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734"
-      }
+        "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734",
+        "urn:credenza:context:grants:v1": "74619563316d1f843db96e8a704042a1422b31257319e468ee50142425068176"
+      },
+      "maxSize": 262144
     },
     "revocation": {
       "$actions": [],
       "custody": "node",
-      "dataFormats": ["application/json"]
+      "dataFormats": ["application/ld+json"],
+      "contexts": {
+        "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734",
+        "urn:credenza:context:grants:v1": "74619563316d1f843db96e8a704042a1422b31257319e468ee50142425068176"
+      },
+      "maxSize": 262144
     },
     "request": {
       "$actions": [],
       "custody": "node",
-      "dataFormats": ["application/json"],
+      "dataFormats": ["application/ld+json"],
+      "contexts": {
+        "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734",
+        "urn:credenza:context:grants:v1": "74619563316d1f843db96e8a704042a1422b31257319e468ee50142425068176"
+      },
+      "maxSize": 262144,
       "decline": {
         "$actions": [],
         "custody": "node",
-        "dataFormats": ["application/json"]
+        "dataFormats": ["application/ld+json"],
+        "contexts": {
+          "https://www.w3.org/ns/credentials/v2": "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734",
+          "urn:credenza:context:grants:v1": "74619563316d1f843db96e8a704042a1422b31257319e468ee50142425068176"
+        },
+        "maxSize": 262144
       }
     }
   }

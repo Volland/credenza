@@ -62,12 +62,12 @@ fn owner_message_is_admitted_then_existing() {
     let m = message(&did);
     let signed = signed_message(&m, &key.sign_message(&m).unwrap(), None).unwrap();
     let inputs = Inputs::from_json(NOTES).unwrap();
-    let first = store.ingest(&signed, &inputs, NOW).unwrap();
+    let first = store.ingest(&signed, Some(&inputs), NOW).unwrap();
     assert_eq!(first.outcome, IngestOutcome::Admitted, "{first:?}");
     assert_eq!(first.witness_json.as_deref(), Some(r#"{"t":"owner"}"#));
     let cid = first.record_cid.clone().unwrap();
     assert!(cid.starts_with('b'), "{cid}");
-    let again = store.ingest(&signed, &inputs, NOW + 1).unwrap();
+    let again = store.ingest(&signed, Some(&inputs), NOW + 1).unwrap();
     assert_eq!(again.outcome, IngestOutcome::Existing);
     assert_eq!(again.record_cid, Some(cid));
 }
@@ -77,7 +77,11 @@ fn malformed_payload_is_refused_with_a_receipt() {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open(&root(&dir), "did:example:owner", OpenMode::Create).unwrap();
     let out = store
-        .ingest(b"not a message", &Inputs::from_json("{}").unwrap(), NOW)
+        .ingest(
+            b"not a message",
+            Some(&Inputs::from_json("{}").unwrap()),
+            NOW,
+        )
         .unwrap();
     assert_eq!(out.outcome, IngestOutcome::Refused);
     assert_eq!(out.stage.as_deref(), Some("admission"));
@@ -124,7 +128,7 @@ fn store_errors_are_typed() {
     assert_eq!(e.code(), "DidInvalid", "{e}");
     // A refusal writes a receipt, which a read-only store refuses.
     let e = reader
-        .ingest(b"x", &Inputs::from_json("{}").unwrap(), NOW)
+        .ingest(b"x", Some(&Inputs::from_json("{}").unwrap()), NOW)
         .unwrap_err();
     assert_eq!(e.code(), "ReadOnly", "{e}");
     let e = peer_did("not a multikey").unwrap_err();
@@ -165,10 +169,10 @@ fn data_message_needs_a_declared_format() {
     let m = m.to_string();
     let signed = signed_message(&m, &key.sign_message(&m).unwrap(), Some(data)).unwrap();
     let refused = store
-        .ingest(&signed, &Inputs::from_json(NOTES).unwrap(), NOW)
+        .ingest(&signed, Some(&Inputs::from_json(NOTES).unwrap()), NOW)
         .unwrap();
     assert_eq!(refused.rule.as_deref(), Some("data-format-mismatch"));
     let inputs = Inputs::from_json(NOTES_JSON).unwrap();
-    let out = store.ingest(&signed, &inputs, NOW).unwrap();
+    let out = store.ingest(&signed, Some(&inputs), NOW).unwrap();
     assert_eq!(out.outcome, IngestOutcome::Admitted, "{out:?}");
 }

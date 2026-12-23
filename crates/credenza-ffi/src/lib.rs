@@ -7,8 +7,8 @@
 // @tg: implements:: [[openspec:language-bindings#No transport in bindings]]
 
 use credenza::{
-    CanonHash, ExpandOptions, Host, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
-    Limits, OpenMode, OwnerSignature, Strength,
+    CanonHash, ExpandOptions, GrantResult, GrantSpec, Host, ImportOutcome, ImportResult,
+    IngestOutcome, IngestResult, Limits, OpenMode, OwnerSignature, Strength,
 };
 use std::sync::Arc;
 
@@ -467,7 +467,22 @@ pub struct OwnerSignature {
     pub signature: String,
 }
 
-/// Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+#[uniffi::remote(Record)]
+pub struct GrantSpec {
+    pub issuer: String,
+    pub grantee: String,
+    pub scope_json: String,
+    pub parent: Option<String>,
+}
+
+#[uniffi::remote(Record)]
+pub struct GrantResult {
+    pub grant_id: String,
+    pub result: IngestResult,
+}
+
+/// The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+/// overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
 #[derive(uniffi::Object)]
 pub struct Inputs(credenza::Inputs);
 
@@ -527,10 +542,70 @@ impl Store {
     pub fn ingest(
         &self,
         signed_message: Vec<u8>,
-        inputs: &Inputs,
+        inputs: Option<Arc<Inputs>>,
         now_ms: i64,
     ) -> Res<IngestResult> {
-        contain(|| self.0.ingest(&signed_message, &inputs.0, now_ms))
+        contain(|| {
+            self.0
+                .ingest(&signed_message, inputs.as_deref().map(|i| &i.0), now_ms)
+        })
+    }
+
+    pub fn install_protocol(
+        &self,
+        owner_key: &CompositeKey,
+        document_json: String,
+        now_ms: i64,
+    ) -> Res<IngestResult> {
+        contain(|| {
+            self.0
+                .install_protocol(&owner_key.0, &document_json, now_ms)
+        })
+    }
+
+    pub fn issue_grant(
+        &self,
+        issuer_key: &CompositeKey,
+        spec: GrantSpec,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<GrantResult> {
+        contain(|| {
+            self.0.issue_grant(
+                &issuer_key.0,
+                &spec,
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    pub fn revoke_grant(
+        &self,
+        revoker: String,
+        revoker_key: &CompositeKey,
+        grant_id: String,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<IngestResult> {
+        contain(|| {
+            self.0.revoke_grant(
+                &revoker,
+                &revoker_key.0,
+                &grant_id,
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    pub fn write_policy(
+        &self,
+        owner_key: &CompositeKey,
+        policy_json: String,
+        now_ms: i64,
+    ) -> Res<IngestResult> {
+        contain(|| self.0.write_policy(&owner_key.0, &policy_json, now_ms))
     }
 
     pub fn import_did(
@@ -560,6 +635,11 @@ pub fn signed_message(
 #[uniffi::export]
 pub fn data_cid(data: Vec<u8>) -> Res<String> {
     contain(|| Ok(credenza::data_cid(&data)))
+}
+
+#[uniffi::export]
+pub fn protocol_hash(document_json: String) -> Res<String> {
+    contain(|| credenza::protocol_hash(&document_json))
 }
 
 // --- test only ------------------------------------------------------------------------------------

@@ -615,7 +615,45 @@ pub struct OwnerSignature {
     pub signature: String,
 }
 
-/// Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+/// What `Store.issueGrant` issues: issuer and grantee VIDs, the scope as JSON and, for a
+/// delegated grant, the id of the grant it narrows.
+#[napi(object)]
+pub struct GrantSpec {
+    pub issuer: String,
+    pub grantee: String,
+    pub scope_json: String,
+    pub parent: Option<String>,
+}
+
+impl From<GrantSpec> for credenza::GrantSpec {
+    fn from(s: GrantSpec) -> Self {
+        Self {
+            issuer: s.issuer,
+            grantee: s.grantee,
+            scope_json: s.scope_json,
+            parent: s.parent,
+        }
+    }
+}
+
+/// The result of `Store.issueGrant`: the grant id and the ingest result of its record.
+#[napi(object)]
+pub struct GrantResult {
+    pub grant_id: String,
+    pub result: IngestResult,
+}
+
+impl From<credenza::GrantResult> for GrantResult {
+    fn from(r: credenza::GrantResult) -> Self {
+        Self {
+            grant_id: r.grant_id,
+            result: r.result.into(),
+        }
+    }
+}
+
+/// The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+/// overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
 #[napi]
 pub struct Inputs(credenza::Inputs);
 
@@ -683,10 +721,81 @@ impl Store {
         &self,
         env: &Env,
         signed_message: Buffer,
-        inputs: &Inputs,
+        inputs: Option<&Inputs>,
         now_ms: i64,
     ) -> napi::Result<IngestResult> {
-        contain(env, || self.0.ingest(&signed_message, &inputs.0, now_ms)).map(IngestResult::from)
+        contain(env, || {
+            self.0.ingest(&signed_message, inputs.map(|i| &i.0), now_ms)
+        })
+        .map(IngestResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn install_protocol(
+        &self,
+        env: &Env,
+        owner_key: &CompositeKey,
+        document_json: String,
+        now_ms: i64,
+    ) -> napi::Result<IngestResult> {
+        contain(env, || {
+            self.0
+                .install_protocol(&owner_key.0, &document_json, now_ms)
+        })
+        .map(IngestResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn issue_grant(
+        &self,
+        env: &Env,
+        issuer_key: &CompositeKey,
+        spec: GrantSpec,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<GrantResult> {
+        let spec = credenza::GrantSpec::from(spec);
+        contain(env, || {
+            self.0
+                .issue_grant(&issuer_key.0, &spec, inputs.map(|i| &i.0), now_ms)
+        })
+        .map(GrantResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn revoke_grant(
+        &self,
+        env: &Env,
+        revoker: String,
+        revoker_key: &CompositeKey,
+        grant_id: String,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<IngestResult> {
+        contain(env, || {
+            self.0.revoke_grant(
+                &revoker,
+                &revoker_key.0,
+                &grant_id,
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(IngestResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn write_policy(
+        &self,
+        env: &Env,
+        owner_key: &CompositeKey,
+        policy_json: String,
+        now_ms: i64,
+    ) -> napi::Result<IngestResult> {
+        contain(env, || {
+            self.0.write_policy(&owner_key.0, &policy_json, now_ms)
+        })
+        .map(IngestResult::from)
     }
 
     #[napi(catch_unwind)]
@@ -726,6 +835,11 @@ pub fn signed_message(
 #[napi(catch_unwind)]
 pub fn data_cid(env: &Env, data: Buffer) -> napi::Result<String> {
     contain(env, || Ok(credenza::data_cid(&data)))
+}
+
+#[napi(catch_unwind)]
+pub fn protocol_hash(env: &Env, document_json: String) -> napi::Result<String> {
+    contain(env, || credenza::protocol_hash(&document_json))
 }
 
 // --- test only ------------------------------------------------------------------------------------

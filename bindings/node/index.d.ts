@@ -49,7 +49,10 @@ export declare class Grant {
   toJson(): string
 }
 
-/** Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest). */
+/**
+ * The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+ * overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
+ */
 export declare class Inputs {
   /** Decode an inputs document (`{}`: no protocol, grant or policy). */
   static fromJson(json: string): Inputs
@@ -103,7 +106,11 @@ export declare class State {
 export declare class Store {
   static open(root: string, ownerVid: string, mode: OpenMode): Store
   ownerVid(): string
-  ingest(signedMessage: Buffer, inputs: Inputs, nowMs: number): IngestResult
+  ingest(signedMessage: Buffer, inputs: Inputs | undefined | null, nowMs: number): IngestResult
+  installProtocol(ownerKey: CompositeKey, documentJson: string, nowMs: number): IngestResult
+  issueGrant(issuerKey: CompositeKey, spec: GrantSpec, inputs: Inputs | undefined | null, nowMs: number): GrantResult
+  revokeGrant(revoker: string, revokerKey: CompositeKey, grantId: string, inputs: Inputs | undefined | null, nowMs: number): IngestResult
+  writePolicy(ownerKey: CompositeKey, policyJson: string, nowMs: number): IngestResult
   importDid(source: DidSource, ownerSignature: OwnerSignature, nowMs: number): ImportResult
 }
 
@@ -171,6 +178,23 @@ export interface ExpandOptions {
   jsonLd10: boolean
 }
 
+/** The result of `Store.issueGrant`: the grant id and the ingest result of its record. */
+export interface GrantResult {
+  grantId: string
+  result: IngestResult
+}
+
+/**
+ * What `Store.issueGrant` issues: issuer and grantee VIDs, the scope as JSON and, for a
+ * delegated grant, the id of the grant it narrows.
+ */
+export interface GrantSpec {
+  issuer: string
+  grantee: string
+  scopeJson: string
+  parent?: string
+}
+
 export declare const enum Host {
   Relay = 'relay',
   Core = 'core',
@@ -235,6 +259,8 @@ export interface OwnerSignature {
 export declare function peerDid(publicMultikey: string): string
 
 export declare function policyWf(policy: Policy): boolean
+
+export declare function protocolHash(documentJson: string): string
 
 export declare function route(host: Host, state: State, policy: Policy, message: Message): Outcome
 

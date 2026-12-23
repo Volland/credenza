@@ -51,6 +51,58 @@ def owner_store_case(root):
     return {"imported": imported, "admitted": admitted, "existing": existing, "refused": refused}
 
 
+PROTOCOL = json.dumps({
+    "@context": "urn:credenza:context:protocol:v1",
+    "type": "CredenzaProtocol",
+    "uri": "https://example.org/notes",
+    "structure": {
+        "note": {"$actions": [{"who": "anyone", "can": ["create"]}], "dataFormats": ["application/json"]},
+        "private": {"$actions": [], "dataFormats": ["application/json"]},
+    },
+})
+"""A protocol whose type `note` anyone related may create and `private` only grants open."""
+
+
+def protocol_grant_case(root):
+    """Protocols, grants and policy (m1-protocols-grants-policy task 5.14): the owner installs
+    `PROTOCOL` and a related agent writes under it; the owner issues a grant the agent writes under,
+    then revokes it; the owner's policy refuses the agent's next note."""
+    owner, agent = c.CompositeKey.generate(), c.CompositeKey.generate()
+    owner_did, agent_did = c.peer_did(owner.public_multikey()), c.peer_did(agent.public_multikey())
+    store = c.Store.open(root, owner_did, c.OpenMode.CREATE)
+    for did in (owner_did, agent_did):
+        source = c.DidSource.peer(did)
+        store.import_did(source, c.OwnerSignature(signer=owner_did, signature=owner.sign(source.import_request())), NOW)
+    related = c.Inputs.from_json(json.dumps({"relationships": [agent_did]}))
+    phash = c.protocol_hash(PROTOCOL)
+
+    def note(path, grant, n):
+        data = json.dumps({"n": n}).encode()
+        m = {"op": "create", "author": agent_did, "protocol": {"uri": "https://example.org/notes", "hash": phash},
+             "path": [path], "dateCreated": "2027-01-15T08:00:00Z", "dataCid": c.data_cid(data),
+             "dataFormat": "application/json"}
+        if grant:
+            m["grant"] = grant
+        m = json.dumps(m)
+        return c.signed_message(m, agent.sign_message(m), data)
+
+    r = {"installed": store.install_protocol(owner, PROTOCOL, NOW + 1)}
+    r["note"] = store.ingest(note("note", None, 1), related, NOW + 2)
+    r["unrelated"] = store.ingest(note("note", None, 2), None, NOW + 3)
+    scope = json.dumps({"protocol": phash, "protocolPath": ["private"], "actions": ["create"],
+                        "validFrom": "2027-01-01T00:00:00Z"})
+    r["grant"] = store.issue_grant(owner, c.GrantSpec(issuer=owner_did, grantee=agent_did, scope_json=scope,
+                                                      parent=None), None, NOW + 4)
+    r["granted"] = store.ingest(note("private", r["grant"].grant_id, 3), related, NOW + 5)
+    r["revoked"] = store.revoke_grant(owner_did, owner, r["grant"].grant_id, None, NOW + 6)
+    r["after_revoke"] = store.ingest(note("private", r["grant"].grant_id, 4), related, NOW + 7)
+    policy = json.dumps({"@context": "urn:credenza:context:policy:v1", "type": "PolicyDocument",
+                         "rules": [{"id": "no-agent", "stage": "admission", "deny": {"senderIn": [agent_did]}}]})
+    r["policy"] = store.write_policy(owner, policy, NOW + 8)
+    r["denied"] = store.ingest(note("note", None, 5), related, NOW + 9)
+    return r
+
+
 def main():
     key = c.CompositeKey.generate()
     sig = key.sign('{"hello":"world"}')
@@ -66,6 +118,8 @@ def main():
         assert r["admitted"].outcome == c.IngestOutcome.ADMITTED, r
         assert r["existing"].outcome == c.IngestOutcome.EXISTING, r
         assert r["refused"].rule == "malformed-message", r
+        r = protocol_grant_case(os.path.join(root, "protocols"))
+        assert r["granted"].outcome == c.IngestOutcome.ADMITTED, r
     print("smoke ok")
 
 

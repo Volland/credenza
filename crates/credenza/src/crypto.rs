@@ -77,6 +77,11 @@ impl CompositeKey {
             .encode())
     }
 
+    /// The signing key, for proofs the facade builds (grant credentials); never leaves the crate.
+    pub(crate) fn signing_key(&self) -> &CompositeSigningKey {
+        &self.key
+    }
+
     /// The key sealed for storage; the data-encryption key goes only to `kek.wrap`.
     pub fn export_wrapped(&self, kek: &dyn KeyEncryptionKey) -> Result<Vec<u8>, CredenzaError> {
         keywrap::export(KeyKind::Composite, self.seeds.expose_secret(), kek)
