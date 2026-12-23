@@ -1,0 +1,11 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "no-strangers", "stage": "envelope", "deny": {"fact": {"pred": "blocked", "who": "sender"}}},
+      {"id": "no-strangers", "stage": "admission", "deny": {"senderIn": ["did:example:mallory"]}}
+    ]
+  },
+  "error": {"rule": "no-strangers", "reason": "duplicate-id"}
+}

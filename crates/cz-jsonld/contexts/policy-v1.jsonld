@@ -1,0 +1,48 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "type": "@type",
+    "PolicyDocument": "urn:credenza:policy#PolicyDocument",
+    "rules": {
+      "@id": "urn:credenza:policy#rules",
+      "@container": "@list"
+    },
+    "id": "urn:credenza:policy#ruleId",
+    "stage": "urn:credenza:policy#stage",
+    "deny": {
+      "@id": "urn:credenza:policy#deny",
+      "@type": "@json"
+    },
+    "when": {
+      "@id": "urn:credenza:policy#when",
+      "@type": "@json"
+    },
+    "effect": {
+      "@id": "urn:credenza:policy#effect",
+      "@type": "@json"
+    },
+    "trustedIssuers": {
+      "@id": "urn:credenza:policy#trustedIssuer",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "blocked": {
+      "@id": "urn:credenza:policy#blocked",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "limits": {
+      "@id": "urn:credenza:policy#limits",
+      "@type": "@json"
+    },
+    "relationships": {
+      "@id": "urn:credenza:policy#relationships",
+      "@type": "@json"
+    },
+    "delegation": {
+      "@id": "urn:credenza:policy#delegation",
+      "@type": "@json"
+    }
+  }
+}

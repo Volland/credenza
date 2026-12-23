@@ -4,7 +4,8 @@ use cz_crypto::accept::{Failure, accept_composite, accept_inbound};
 use cz_crypto::composite::{CTX, Primitives, check_rfc10073, decode_composite_signature};
 use cz_identity::PublicKey;
 use cz_model::{
-    Action, Decision, Host, Message as ModelMessage, Outcome, Policy, Strength, Witness,
+    Action, Cond, Decision, Host, Message as ModelMessage, Outcome, Policy, Rule, Stage, Strength,
+    Witness,
 };
 use cz_store::tiramemsu::{self, ObjectId, Tx, Valid, Value};
 use cz_store::{
@@ -14,13 +15,15 @@ use serde_json::Value as Json;
 
 use crate::decode::{Decoded, MAX_PAYLOAD_BYTES, SIGNING_PREFIX, decode_message};
 use crate::did::{self, Stored};
-use crate::inputs::{CompiledInputs, MAX_SIZE_CEILING, TypeRules};
+use crate::inputs::{
+    AdmittedRecord, CompiledInputs, Envelope, FactError, MAX_SIZE_CEILING, TypeRules, Verified,
+};
 use crate::project::{self, CREDENTIAL_TYPES, JSONLD_TYPES, TypeContexts};
 use crate::proofs::{self, ProofCheck, ProofEnv};
 use crate::read::{self, iri};
 use crate::rules::{Refusal, RefusalRule, stage_name};
 use crate::state::{model_record, model_state};
-use crate::{IngestError, IngestOutcome, LOCAL_SENDER, SignedMessage, vocab};
+use crate::{IngestError, IngestOutcome, LOCAL_SENDER, PREDICATE_ERROR, SignedMessage, vocab};
 
 /// Why the pipeline stopped: a refusal (written as a receipt) or a failure (nothing written).
 enum Halt {
@@ -68,6 +71,7 @@ type Step<T> = Result<T, Halt>;
 // @tg: implements:: [[openspec:record-ingest#Ingest is the only write path]]
 // @tg: implements:: [[openspec:record-ingest#Ingest is atomic]]
 // @tg: implements:: [[openspec:record-ingest#Every refusal writes a receipt]]
+// @tg: implements:: [[openspec:policy-records#Every refusal is recorded]] {note: "policy refusals included"}
 pub fn ingest(
     store: &OwnerStore,
     signed: SignedMessage,
@@ -131,7 +135,33 @@ fn run(
     bind_data(&d)?;
     let author = author_signature(store, &d, now)?;
     let m = model_message(&d, signed, &sender, now, author.ok);
-    let witness = match admission(store, inputs, &m)? {
+    let envelope = Envelope {
+        sender: &sender,
+        author: &d.message.author,
+        size: u64::try_from(signed.payload.len()).unwrap_or(u64::MAX),
+        at: m.at,
+    };
+    let policy: Policy = inputs.policy().to_vec();
+    let mut facts = inputs.facts().to_vec();
+    facts.extend(
+        inputs
+            .envelope_facts(store, &envelope)
+            .map_err(|e| predicate_refusal(&policy, &e))?,
+    );
+    // Admission rules naming payload predicates wait for the verified payload (policy-records
+    // "Admission rules see the verified payload"). Without them `decide` refuses exactly when it
+    // refuses with them, or admits where they might still refuse: rules only restrict.
+    let deferred = deferred_rules(&policy, inputs.payload_predicates());
+    let first_policy: Policy = if deferred {
+        policy
+            .iter()
+            .filter(|r| !uses_any(r, inputs.payload_predicates()))
+            .cloned()
+            .collect()
+    } else {
+        policy.clone()
+    };
+    let witness = match admission(store, inputs, &m, &facts, &first_policy)? {
         Admission::Admit(w) => w,
         Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
     };
@@ -157,12 +187,36 @@ fn run(
         now,
     };
     let proofs = issuer_proofs(&env, &d, doc.as_ref(), &rules)?;
+    let verified = Verified {
+        message: &m,
+        protocol_uri: &d.message.protocol.uri,
+        data_format: d.message.data_format.as_deref(),
+        document: doc.as_ref(),
+        proofs: proofs.as_ref().map_or(&[], |p| p.checks.as_slice()),
+        strength: proofs.as_ref().and_then(|p| p.strength),
+        unverified: proofs.as_ref().is_some_and(|p| p.unverified),
+        envelope,
+    };
+    facts.extend(
+        inputs
+            .payload_facts(store, &verified)
+            .map_err(|e| predicate_refusal(&policy, &e))?,
+    );
+    let witness = if deferred {
+        match admission(store, inputs, &m, &facts, &policy)? {
+            Admission::Admit(w) => w,
+            Admission::ReceiptOnly => return receipt_only(store, signed, &sender, now),
+        }
+    } else {
+        witness
+    };
+    inputs.check_record(store, &verified)?;
     shapes(&d)?;
     let projection = match (&doc, quads) {
         (Some(doc), Some(q)) => Some((q, project::valid_time(doc, now)?)),
         _ => None,
     };
-    commit(
+    let outcome = commit(
         store,
         inputs,
         Admitted {
@@ -176,7 +230,58 @@ fn run(
             proofs,
             projection,
         },
-    )
+    )?;
+    if let IngestOutcome::Admitted { record, .. } = &outcome {
+        inputs.post_admission(
+            store,
+            &AdmittedRecord {
+                record: *record,
+                message: &m,
+                payload: &signed.payload,
+                facts: &facts,
+                now,
+            },
+        );
+    }
+    Ok(outcome)
+}
+
+/// Whether a rule's condition names one of `preds`.
+fn uses_any(r: &Rule, preds: &[String]) -> bool {
+    fn walk(c: &Cond, preds: &[String]) -> bool {
+        match c {
+            Cond::Fact { pred, .. } => preds.contains(pred),
+            Cond::Not { c } => walk(c, preds),
+            Cond::And { a, b } | Cond::Or { a, b } => walk(a, preds) || walk(b, preds),
+            Cond::Always
+            | Cond::SenderIn { .. }
+            | Cond::ProtocolIs { .. }
+            | Cond::ActionIs { .. } => false,
+        }
+    }
+    walk(&r.deny, preds)
+}
+
+/// Whether some admission rule names a payload predicate.
+fn deferred_rules(policy: &Policy, preds: &[String]) -> bool {
+    !preds.is_empty()
+        && policy
+            .iter()
+            .any(|r| r.stage == Stage::Admission && uses_any(r, preds))
+}
+
+/// The refusal of a predicate that could not be evaluated (fail closed): the first rule naming it,
+/// at that rule's stage, with reason `predicate-error`.
+// @tg: implements:: [[openspec:policy-records#Named predicates are computed by the core]] {note: "fail closed"}
+fn predicate_refusal(policy: &Policy, e: &FactError) -> Refusal {
+    let rule = policy
+        .iter()
+        .find(|r| uses_any(r, core::slice::from_ref(&e.predicate)));
+    Refusal {
+        stage: rule.map_or(Stage::Admission, |r| r.stage),
+        rule: rule.map_or_else(|| PREDICATE_ERROR.to_string(), |r| r.id.clone()),
+        error: Some(PREDICATE_ERROR.to_string()),
+    }
 }
 
 /// Step 1, decode: the strict signed form, bounded before parsing.
@@ -287,9 +392,15 @@ enum Admission {
 /// Step 4, `decide` (or `route` on a relay), the proven M0 model, on the compiled inputs and the
 /// store's records.
 // @tg: implements:: [[openspec:record-ingest#Admission is recorded with the record]] {note: "witness from decide"}
-fn admission(store: &OwnerStore, inputs: &dyn CompiledInputs, m: &ModelMessage) -> Step<Admission> {
-    let state = model_state(store, inputs, m)?;
-    let policy: Policy = inputs.policy().to_vec();
+fn admission(
+    store: &OwnerStore,
+    inputs: &dyn CompiledInputs,
+    m: &ModelMessage,
+    facts: &[(String, cz_model::Vid)],
+    policy: &Policy,
+) -> Step<Admission> {
+    let mut state = model_state(store, inputs, m)?;
+    state.facts = facts.to_vec();
     let refuse = |stage, rule| {
         Halt::Refuse(Refusal {
             stage,
@@ -298,11 +409,11 @@ fn admission(store: &OwnerStore, inputs: &dyn CompiledInputs, m: &ModelMessage) 
         })
     };
     match inputs.host() {
-        Host::Core => match cz_authz::decide(&state, &policy, m) {
+        Host::Core => match cz_authz::decide(&state, policy, m) {
             Decision::Admit { w } => Ok(Admission::Admit(w)),
             Decision::Refuse { stage, rule } => Err(refuse(stage, rule)),
         },
-        Host::Relay => match cz_authz::route(Host::Relay, &state, &policy, m) {
+        Host::Relay => match cz_authz::route(Host::Relay, &state, policy, m) {
             Outcome::Projected { w } => Ok(Admission::Admit(w)),
             Outcome::ReceiptOnly => Ok(Admission::ReceiptOnly),
             Outcome::Refused { stage, rule } => Err(refuse(stage, rule)),

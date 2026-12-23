@@ -698,6 +698,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "cz-core"
+version = "0.1.0"
+dependencies = [
+ "bs58",
+ "chacha20",
+ "cz-authz",
+ "cz-crypto",
+ "cz-identity",
+ "cz-ingest",
+ "cz-jsonld",
+ "cz-model",
+ "cz-oracle",
+ "cz-policy",
+ "cz-store",
+ "cz-store-native",
+ "ed25519-dalek",
+ "ml-dsa",
+ "rand_core 0.10.1",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "cz-crypto"
 version = "0.1.0"
 dependencies = [
@@ -808,6 +833,20 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_json_canonicalizer",
+ "toml",
+]
+
+[[package]]
+name = "cz-policy"
+version = "0.1.0"
+dependencies = [
+ "cz-authz",
+ "cz-model",
+ "cz-oracle",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
  "toml",
 ]
 

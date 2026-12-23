@@ -1,0 +1,15 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "hybrid-floor", "stage": "admission", "deny": {"fact": {"pred": "proof-below-hybrid", "who": "author"}}},
+      {"id": "pq-floor-on-create", "stage": "admission", "deny": {"and": [{"actionIs": "create"}, {"fact": {"pred": "proof-below-postQuantum", "who": "author"}}, "always"]}}
+    ]
+  },
+  "policy": [
+    {"id": "hybrid-floor", "stage": "admission", "deny": {"t": "fact", "pred": "proof-below-hybrid", "who": "author"}},
+    {"id": "pq-floor-on-create", "stage": "admission", "deny": {"t": "and", "a": {"t": "actionIs", "a": "create"}, "b": {"t": "and", "a": {"t": "fact", "pred": "proof-below-postQuantum", "who": "author"}, "b": {"t": "always"}}}}
+  ],
+  "settings": {"mode": {"t": "ownerApproved"}, "nodeMayAccept": false, "cooldown": 86400000, "maxDepth": 3}
+}

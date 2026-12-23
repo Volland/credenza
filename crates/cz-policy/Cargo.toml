@@ -1,0 +1,27 @@
+[package]
+name = "cz-policy"
+description = "Policy documents (JSON-LD, deny-only), their compiler to the M0 Policy, and wf."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true, features = ["std"] }
+thiserror = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+cz-oracle.workspace = true
+proptest.workspace = true
+toml.workspace = true

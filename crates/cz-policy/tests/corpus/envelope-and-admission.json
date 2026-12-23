@@ -1,0 +1,19 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "blocklist", "stage": "envelope", "deny": {"fact": {"pred": "blocked", "who": "sender"}}},
+      {"id": "too-big", "stage": "envelope", "deny": {"or": [{"fact": {"pred": "size-exceeded", "who": "sender"}}, {"fact": {"pred": "rate-exceeded", "who": "sender"}}]}},
+      {"id": "no-mallory", "stage": "admission", "deny": {"senderIn": ["did:example:mallory"]}}
+    ],
+    "blocked": ["did:example:spammer"],
+    "limits": {"maxEnvelopeBytes": 65536, "rate": {"count": 100, "window": 60000}}
+  },
+  "policy": [
+    {"id": "blocklist", "stage": "envelope", "deny": {"t": "fact", "pred": "blocked", "who": "sender"}},
+    {"id": "too-big", "stage": "envelope", "deny": {"t": "or", "a": {"t": "fact", "pred": "size-exceeded", "who": "sender"}, "b": {"t": "fact", "pred": "rate-exceeded", "who": "sender"}}},
+    {"id": "no-mallory", "stage": "admission", "deny": {"t": "senderIn", "vs": ["did:example:mallory"]}}
+  ],
+  "settings": {"mode": {"t": "ownerApproved"}, "nodeMayAccept": false, "cooldown": 86400000, "maxDepth": 3}
+}

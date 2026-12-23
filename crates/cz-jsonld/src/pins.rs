@@ -28,6 +28,12 @@ pub const BUILTIN_CONTEXTS: &[(&str, &[u8], [u8; 32])] = &[
         include_bytes!("../contexts/data-integrity-v2.jsonld"),
         hex32("67f21e6e33a6c14e5ccfd2fc7865f7474fb71a04af7e94136cb399dfac8ae8f4"),
     ),
+    // Policy documents (m1-protocols-grants-policy design D23, D27): a URN, never fetched.
+    (
+        "urn:credenza:context:policy:v1",
+        include_bytes!("../contexts/policy-v1.jsonld"),
+        hex32("33fc8d45b796c234581b38589da46b3e5d98b5e1a76bd9974533304f4064a2a7"),
+    ),
 ];
 
 const fn nibble(c: u8) -> u8 {

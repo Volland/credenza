@@ -1,0 +1,10 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "let-x-in", "stage": "admission", "allow": {"senderIn": ["did:peer:2.x"]}}
+    ]
+  },
+  "error": {"rule": "let-x-in", "reason": "allow-not-supported"}
+}

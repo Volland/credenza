@@ -1,0 +1,5 @@
+{
+  "document": {"@context": "urn:credenza:context:policy:v1", "type": "PolicyDocument"},
+  "policy": [],
+  "settings": {"mode": {"t": "ownerApproved"}, "nodeMayAccept": false, "cooldown": 86400000, "maxDepth": 3}
+}

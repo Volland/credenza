@@ -1,0 +1,16 @@
+{
+  "document": {
+    "@context": ["urn:credenza:context:policy:v1"],
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "trusted-issuers-only", "stage": "admission", "deny": {"and": [{"protocolIs": "P1"}, {"fact": {"pred": "issuer-untrusted", "who": "author"}}]}},
+      {"id": "vc-from-strangers", "stage": "admission", "deny": {"and": [{"not": {"senderIn": ["did:example:bob"]}}, {"fact": {"pred": "no-presented-vc", "who": "author"}}]}}
+    ],
+    "trustedIssuers": ["did:example:university"]
+  },
+  "policy": [
+    {"id": "trusted-issuers-only", "stage": "admission", "deny": {"t": "and", "a": {"t": "protocolIs", "h": "P1"}, "b": {"t": "fact", "pred": "issuer-untrusted", "who": "author"}}},
+    {"id": "vc-from-strangers", "stage": "admission", "deny": {"t": "and", "a": {"t": "not", "c": {"t": "senderIn", "vs": ["did:example:bob"]}}, "b": {"t": "fact", "pred": "no-presented-vc", "who": "author"}}}
+  ],
+  "settings": {"mode": {"t": "ownerApproved"}, "nodeMayAccept": false, "cooldown": 86400000, "maxDepth": 3}
+}

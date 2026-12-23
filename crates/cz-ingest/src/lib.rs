@@ -34,8 +34,8 @@ pub use did::{
     DidSource, IMPORT_TYPE, ImportOutcome, OwnerSignature, import_did, import_request, peer_did,
 };
 pub use inputs::{
-    CompiledInputs, DEFAULT_MAX_SIZE, InputsBuilder, InputsError, MAX_SIZE_CEILING, MapContexts,
-    StaticInputs, TypeRules,
+    AdmittedRecord, CompiledInputs, DEFAULT_MAX_SIZE, Envelope, FactError, InputsBuilder,
+    InputsError, MAX_SIZE_CEILING, MapContexts, StaticInputs, TypeRules, Verified,
 };
 pub use pipeline::{ingest, record_revocations};
 pub use project::{CREDENTIAL_TYPES, JSONLD_TYPES, error_variant};
@@ -75,6 +75,9 @@ impl SignedMessage {
         }
     }
 }
+
+/// The reason a refusal carries when a predicate its rule uses could not be evaluated.
+pub const PREDICATE_ERROR: &str = "predicate-error";
 
 /// The sender written to the receipt of an undecodable local payload (no author is known).
 pub const LOCAL_SENDER: &str = "urn:cz:sender:local";

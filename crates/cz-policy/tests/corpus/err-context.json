@@ -1,0 +1,4 @@
+{
+  "document": {"@context": "https://www.w3.org/ns/credentials/v2", "type": "PolicyDocument"},
+  "error": {"rule": "", "reason": "malformed"}
+}

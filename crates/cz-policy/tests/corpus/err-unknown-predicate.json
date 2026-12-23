@@ -1,0 +1,10 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "friendly", "stage": "admission", "deny": {"not": {"fact": {"pred": "is-friendly", "who": "author"}}}}
+    ]
+  },
+  "error": {"rule": "friendly", "reason": "unknown-predicate"}
+}
