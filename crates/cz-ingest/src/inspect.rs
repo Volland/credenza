@@ -1,0 +1,146 @@
+//! Read-back of what ingest wrote: a record's node and layers, and its projected graph.
+
+use cz_store::tiramemsu::{Eid, Value, View};
+use cz_store::{Cid, OwnerStore};
+
+use crate::read::{self, iri};
+use crate::{IngestError, vocab};
+
+/// A record node and its layers, as stored.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct StoredRecord {
+    pub iri: String,
+    pub op: Option<String>,
+    pub protocol: Option<String>,
+    pub path: Option<String>,
+    pub author: Option<String>,
+    pub recipient: Option<String>,
+    pub parent: Option<String>,
+    pub media_type: Option<String>,
+    pub data_cid: Option<String>,
+    pub signed_message: Option<String>,
+    pub author_sig: Option<String>,
+    pub author_signature: Option<String>,
+    pub verification_method: Option<String>,
+    pub admitted_under: Option<String>,
+    pub admitted_protocol: Option<String>,
+    pub admitted_grants: Vec<String>,
+    pub grant_revoked_at: Option<i64>,
+    pub proof_results: Vec<String>,
+    pub proof_strength: Option<String>,
+    pub verification: Option<String>,
+    pub supersedes: Option<String>,
+    pub retracts: Option<String>,
+    /// The record that supersedes or retracts this one, if any.
+    pub replaced_by: Option<String>,
+}
+
+fn strings(
+    view: &View<'_>,
+    s: cz_store::tiramemsu::ObjectId,
+    p: &str,
+) -> Result<Vec<String>, IngestError> {
+    Ok(read::objects(view, s, p)?
+        .into_iter()
+        .filter_map(|v| match v {
+            Value::Str(s) => Some(s),
+            _ => None,
+        })
+        .collect())
+}
+
+/// The stored record `cid`, read now.
+///
+/// # Errors
+///
+/// A store failure.
+pub fn record(store: &OwnerStore, cid: &Cid) -> Result<Option<StoredRecord>, IngestError> {
+    let rec = cz_store::vocab::record_iri(cid);
+    let view = store.db().now();
+    let Some(s) = read::id(&view, &iri(&rec))? else {
+        return Ok(None);
+    };
+    let one = |p: &str| -> Result<Option<String>, IngestError> {
+        Ok(read::string(read::one(&view, s, p)?))
+    };
+    let link = |p: &str| -> Result<Option<String>, IngestError> {
+        Ok(read::iri_of(read::one(&view, s, p)?))
+    };
+    if one(vocab::OP)?.is_none() {
+        return Ok(None);
+    }
+    let mut replaced_by = None;
+    for p in [vocab::SUPERSEDES, vocab::RETRACTS] {
+        if let Some(by) = read::subjects(&view, p, &iri(&rec))?.into_iter().next()
+            && let Value::Iri(i) = view.decode(by)?
+        {
+            replaced_by = Some(i);
+        }
+    }
+    Ok(Some(StoredRecord {
+        iri: rec.clone(),
+        op: one(vocab::OP)?,
+        protocol: one(vocab::PROTOCOL_HASH)?,
+        path: one(vocab::PATH)?,
+        author: one(vocab::AUTHOR)?,
+        recipient: one(vocab::RECIPIENT)?,
+        parent: one(vocab::PARENT)?,
+        media_type: one(vocab::MEDIA_TYPE)?,
+        data_cid: one(cz_store::vocab::DATA_CID)?,
+        signed_message: one(vocab::SIGNED_MESSAGE)?,
+        author_sig: one(vocab::AUTHOR_SIG)?,
+        author_signature: one(vocab::AUTHOR_SIGNATURE)?,
+        verification_method: one(vocab::VERIFICATION_METHOD)?,
+        admitted_under: one(vocab::ADMITTED_UNDER)?,
+        admitted_protocol: one(vocab::ADMITTED_PROTOCOL)?,
+        admitted_grants: strings(&view, s, vocab::ADMITTED_GRANT)?,
+        grant_revoked_at: read::int(read::one(&view, s, vocab::GRANT_REVOKED_AT)?),
+        proof_results: strings(&view, s, vocab::PROOF_RESULT)?,
+        proof_strength: one(vocab::PROOF_STRENGTH)?,
+        verification: one(vocab::VERIFICATION)?,
+        supersedes: link(vocab::SUPERSEDES)?,
+        retracts: link(vocab::RETRACTS)?,
+        replaced_by,
+    }))
+}
+
+/// A projected statement of a record's graph: subject, predicate, object (literals as `Value::Str`
+/// of the JSON `[lex, datatype, lang]`, or `Value::Erased` after erasure), valid-time bounds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GraphStatement {
+    pub eid: Eid,
+    pub s: Value,
+    pub p: Value,
+    pub o: Value,
+    pub v_from: Option<i64>,
+    pub v_to: Option<i64>,
+}
+
+/// The current members of the record graph `urn:cz:record:<cid>` in `view`, in eid order. Scans
+/// the view's statements (an inspection helper, not a query path).
+///
+/// # Errors
+///
+/// A store failure.
+pub fn graph(view: &View<'_>, cid: &Cid) -> Result<Vec<GraphStatement>, IngestError> {
+    let g = cz_store::vocab::record_graph(cid);
+    let Some(gid) = read::id(view, &iri(&g))? else {
+        return Ok(Vec::new());
+    };
+    let members: std::collections::BTreeSet<Eid> = view.graph_members(gid)?.into_iter().collect();
+    let mut out = Vec::new();
+    for t in view.triples(None, None, None)? {
+        if members.contains(&t.eid) {
+            out.push(GraphStatement {
+                eid: t.eid,
+                s: view.decode(t.s)?,
+                p: view.decode(t.p)?,
+                o: view.decode(t.o)?,
+                v_from: t.v_from,
+                v_to: t.v_to,
+            });
+        }
+    }
+    out.sort_by_key(|t| t.eid);
+    Ok(out)
+}

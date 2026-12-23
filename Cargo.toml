@@ -14,6 +14,7 @@ members = [
     "crates/cz-store",
     "crates/cz-store-native",
     "crates/cz-store-opfs",
+    "crates/cz-ingest",
 ]
 
 [workspace.package]
@@ -61,6 +62,8 @@ wasm-bindgen-futures = "=0.4.78"
 js-sys = "=0.3.105"
 web-sys = { version = "=0.3.105", default-features = false }
 getrandom-03 = { package = "getrandom", version = "=0.3.4", default-features = false }
+# The ingest pipeline (m1-storage-ingest group 5): the only write path into an owner store.
+cz-ingest = { path = "crates/cz-ingest" }
 # cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
 # triggers (the same rusqlite tiramemsu links, bundled SQLite).
 tempfile = "=3.27.0"
@@ -157,6 +160,23 @@ opt-level = 2
 [profile.dev.package.cz-jsonld]
 opt-level = 2
 [profile.dev.package.rand_chacha]
+opt-level = 2
+# Composite signatures in dev and test builds (m1-storage-ingest group 5): every ingested message
+# verifies one, and the ingest suites sign and verify thousands.
+[profile.dev.package.ml-dsa]
+opt-level = 2
+[profile.dev.package.sha3]
+opt-level = 2
+[profile.dev.package.keccak]
+opt-level = 2
+[profile.dev.package.curve25519-dalek]
+opt-level = 2
+[profile.dev.package.ed25519-dalek]
+opt-level = 2
+[profile.dev.package.sha2]
+opt-level = 2
+# Composite Multikeys and did:peer:2 identifiers are ~2.7 KB of base58, quadratic to code.
+[profile.dev.package.bs58]
 opt-level = 2
 
 # Minimal forks of two json-ld 0.21 dependencies (m0-pinned-jsonld; third_party/*/PATCHES.md):
