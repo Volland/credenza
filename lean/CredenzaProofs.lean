@@ -14,3 +14,7 @@ import CredenzaProofs.Authz.Refusal
 import CredenzaProofs.Authz.Route
 import CredenzaProofs.Authz.View
 import CredenzaProofs.Crypto.Accept
+import CredenzaProofs.Query.Basic
+import CredenzaProofs.Query.Respond
+import CredenzaProofs.Query.Paging
+import CredenzaProofs.Query.Subscribe

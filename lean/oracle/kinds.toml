@@ -64,3 +64,113 @@ buckets = [
   "error:signatureInvalid",
   "error:noVerifiedProof",
 ]
+
+# m1-records-api (record-queries). Bucket names: `<dimension>:<value>`. A case fills a bucket when:
+# - filter:<constructor>   the request's filter (or a subscription's) contains that QFilter constructor
+#                          at any depth;
+# - principal:owner|grantee  the request's principal;
+# - request:query|read|named, response:page|row|error:<Err constructor>  the request and its response
+#                          (a tampered cursor answers error:invalidQuery);
+# - asOf:none|on-bound|off-bound  no asOf; asOf equal to some entry's validFrom or validUntil; any other;
+# - asAt:none|on-bound|off-bound|future  no asAt; asAt equal to some entry's addedAt or retractedAt;
+#                          any other value ≤ the evaluation time; asAt after the evaluation time;
+# - retracted:present      the state holds an entry with retractedAt;
+# - revocation:none|before|after  the grantee's chain has no revoked link; a link revoked at or before
+#                          the evaluation time; only links revoked after it;
+# - revocation:leaf|middle|root  a chain link revoked at or before the evaluation time is the leaf, a
+#                          middle link or the root (chains of depth ≥ 2 for middle);
+# - history:true|false     the grantee's leaf grant has history (grantee cases only);
+# - clipped:yes            some entry was added before the leaf grant's window start, without history;
+# - cursor:none|key|invalid  the request's cursor; next:none|key  the returned page's next.
+[kinds.query-view]
+spec = "record-queries"
+buckets = [
+  "filter:any",
+  "filter:protocolIs",
+  "filter:pathUnder",
+  "filter:authorIn",
+  "filter:recipientIn",
+  "filter:attrEq",
+  "filter:not",
+  "filter:and",
+  "filter:or",
+  "principal:owner",
+  "principal:grantee",
+  "request:query",
+  "request:read",
+  "request:named",
+  "response:page",
+  "response:row",
+  "response:error:notFound",
+  "response:error:invalidQuery",
+  "response:error:unknownQuery",
+  "asOf:none",
+  "asOf:on-bound",
+  "asOf:off-bound",
+  "asAt:none",
+  "asAt:on-bound",
+  "asAt:off-bound",
+  "asAt:future",
+  "retracted:present",
+  "revocation:none",
+  "revocation:before",
+  "revocation:after",
+  "revocation:leaf",
+  "revocation:middle",
+  "revocation:root",
+  "history:true",
+  "history:false",
+  "clipped:yes",
+  "cursor:none",
+  "cursor:key",
+  "cursor:invalid",
+  "next:none",
+  "next:key",
+]
+
+# The two states differ only outside the principal's view (`viewEqual` must be true; a case whose
+# views differ is a generator bug). extra:<what> names what stateB adds: entries of another protocol,
+# entries on paths outside the grant, entries before the grant start, invisible graphs reusing IRIs of
+# visible ones, grants for other grantees.
+[kinds.query-noninterference]
+spec = "record-queries"
+buckets = [
+  "principal:owner",
+  "principal:grantee",
+  "request:query",
+  "request:read",
+  "request:named",
+  "response:page",
+  "response:row",
+  "response:error",
+  "extra:protocol",
+  "extra:path",
+  "extra:before-start",
+  "extra:graph",
+  "extra:grant",
+  "cursor:key",
+  "next:key",
+]
+
+# A subscription over a trace: admit:<why> classifies each admission (delivered; at or before t0;
+# not visible; filtered out; id already delivered), revoke:chain|other each revocation, and
+# out:ended|open whether the output ends with `ended`.
+[kinds.query-subscribe]
+spec = "record-queries"
+buckets = [
+  "filter:any",
+  "filter:pathUnder",
+  "filter:attrEq",
+  "filter:not",
+  "filter:and",
+  "filter:or",
+  "admit:delivered",
+  "admit:before-t0",
+  "admit:invisible",
+  "admit:filtered",
+  "admit:duplicate",
+  "revoke:chain",
+  "revoke:other",
+  "out:ended",
+  "out:open",
+]

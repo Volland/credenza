@@ -329,6 +329,225 @@ def inboundJson : Except Failure Strength → Json
 
 end
 
+/-! ## Record queries (m1-records-api)
+
+Encoding as above; triples are three-element arrays, `NamedQuery.budget` is
+`{"rows", "steps", "bindings"}`. A request's `cursor` is `null`, an order key
+`{"addedAt", "id"}`, or `{"invalid": "<token>"}` for a wire token that does not decode to an order
+key (the decoder answers `InvalidQuery { field: "cursor" }`). -/
+
+section
+open Credenza.Query
+
+def triple {α : Type} [ToJson α] (x : α × α × α) : Json := Json.arr #[toJson x.1, toJson x.2.1, toJson x.2.2]
+
+def tripleFrom {α : Type} [FromJson α] (j : Json) : Except String (α × α × α) := do
+  match j with
+  | .arr #[a, b, c] => return (← fromJson? a, ← fromJson? b, ← fromJson? c)
+  | _ => throw "expected a three-element array"
+
+def triplesField {α : Type} [FromJson α] (j : Json) (k : String) : Except String (List (α × α × α)) := do
+  match j.getObjValD k with
+  | .arr xs => xs.toList.mapM tripleFrom |>.mapError (s!"{k}: " ++ ·)
+  | _ => throw s!"{k}: expected an array"
+
+instance : ToJson Term := ⟨fun
+  | .var x => obj "var" [("x", toJson x)]
+  | .param x => obj "param" [("x", toJson x)]
+  | .iri v => obj "iri" [("v", toJson v)]
+  | .lit v => obj "lit" [("v", toJson v)]⟩
+instance : FromJson Term := ⟨fun j => do
+  match ← tag j with
+  | "var" => .var <$> field j "x"
+  | "param" => .param <$> field j "x"
+  | "iri" => .iri <$> field j "v"
+  | "lit" => .lit <$> field j "v"
+  | t => throw s!"unknown term '{t}'"⟩
+
+instance : ToJson NamedQuery := ⟨fun q => Json.mkObj
+  [("hash", toJson q.hash), ("protocol", toJson q.protocol), ("params", toJson q.params),
+   ("pattern", Json.arr (q.pattern.map triple).toArray), ("filters", toJson q.filters),
+   ("project", toJson q.project), ("orderBy", toJson q.orderBy), ("limit", toJson q.limit),
+   ("budget", Json.mkObj [("rows", toJson q.budget.1), ("steps", toJson q.budget.2.1),
+     ("bindings", toJson q.budget.2.2)])]⟩
+instance : FromJson NamedQuery := ⟨fun j => do
+  let hash ← field j "hash"
+  let protocol ← field j "protocol"
+  let params ← field j "params"
+  let pattern ← triplesField j "pattern"
+  let filters ← field j "filters"
+  let project ← field j "project"
+  let orderBy ← field j "orderBy"
+  let limit ← field j "limit"
+  let b := j.getObjValD "budget"
+  let rows : Nat ← field b "rows"
+  let steps : Nat ← field b "steps"
+  let bindings : Nat ← field b "bindings"
+  return { hash, protocol, params, pattern, filters, project, orderBy, limit,
+           budget := ⟨rows, steps, bindings⟩ }⟩
+
+instance : ToJson Entry := ⟨fun e => Json.mkObj
+  [("record", toJson e.record), ("retractedAt", toJson e.retractedAt),
+   ("validFrom", toJson e.validFrom), ("validUntil", toJson e.validUntil),
+   ("attrs", toJson e.attrs), ("graph", Json.arr (e.graph.map triple).toArray)]⟩
+instance : FromJson Entry := ⟨fun j => do
+  let record ← field j "record"
+  let retractedAt ← field j "retractedAt"
+  let validFrom ← field j "validFrom"
+  let validUntil ← field j "validUntil"
+  let attrs ← field j "attrs"
+  let graph ← triplesField j "graph"
+  return { record, retractedAt, validFrom, validUntil, attrs, graph }⟩
+
+instance : ToJson QState := ⟨fun s => Json.mkObj
+  [("authz", toJson s.authz), ("entries", toJson s.entries), ("approved", toJson s.approved),
+   ("namedQueries", toJson s.namedQueries)]⟩
+instance : FromJson QState := ⟨fun j => do
+  let authz ← field j "authz"
+  let entries ← field j "entries"
+  let approved ← field j "approved"
+  let namedQueries ← field j "namedQueries"
+  return { authz, entries, approved, namedQueries }⟩
+
+instance : ToJson Principal := ⟨fun
+  | .owner => obj "owner" []
+  | .grantee g => obj "grantee" [("g", toJson g)]⟩
+instance : FromJson Principal := ⟨fun j => do
+  match ← tag j with
+  | "owner" => pure .owner
+  | "grantee" => .grantee <$> field j "g"
+  | t => throw s!"unknown principal '{t}'"⟩
+
+def qfilterToJson : QFilter → Json
+  | .any => obj "any" []
+  | .protocolIs h => obj "protocolIs" [("h", toJson h)]
+  | .pathUnder p => obj "pathUnder" [("p", toJson p)]
+  | .authorIn vs => obj "authorIn" [("vs", toJson vs)]
+  | .recipientIn vs => obj "recipientIn" [("vs", toJson vs)]
+  | .attrEq k v => obj "attrEq" [("k", toJson k), ("v", toJson v)]
+  | .not f => obj "not" [("f", qfilterToJson f)]
+  | .and a b => obj "and" [("a", qfilterToJson a), ("b", qfilterToJson b)]
+  | .or a b => obj "or" [("a", qfilterToJson a), ("b", qfilterToJson b)]
+
+def qfilterFromJsonFuel : Nat → Json → Except String QFilter
+  | 0, _ => throw "filter nested too deeply"
+  | n + 1, j => do
+    match ← tag j with
+    | "any" => pure .any
+    | "protocolIs" => .protocolIs <$> field j "h"
+    | "pathUnder" => .pathUnder <$> field j "p"
+    | "authorIn" => .authorIn <$> field j "vs"
+    | "recipientIn" => .recipientIn <$> field j "vs"
+    | "attrEq" => return .attrEq (← field j "k") (← field j "v")
+    | "not" => .not <$> qfilterFromJsonFuel n (j.getObjValD "f")
+    | "and" => return .and (← qfilterFromJsonFuel n (j.getObjValD "a")) (← qfilterFromJsonFuel n (j.getObjValD "b"))
+    | "or" => return .or (← qfilterFromJsonFuel n (j.getObjValD "a")) (← qfilterFromJsonFuel n (j.getObjValD "b"))
+    | t => throw s!"unknown filter '{t}'"
+
+instance : ToJson QFilter := ⟨qfilterToJson⟩
+instance : FromJson QFilter := ⟨qfilterFromJsonFuel maxNesting⟩
+
+instance : ToJson Key := ⟨fun k => Json.mkObj [("addedAt", toJson k.addedAt), ("id", toJson k.id)]⟩
+instance : FromJson Key := ⟨fun j => return { addedAt := ← field j "addedAt", id := ← field j "id" }⟩
+
+def requestFields (q : Request) (cursor : Json) : Json := Json.mkObj
+  [("filter", toJson q.filter), ("asOf", toJson q.asOf), ("asAt", toJson q.asAt),
+   ("limit", toJson q.limit), ("cursor", cursor)]
+
+instance : ToJson Request := ⟨fun q => requestFields q (toJson q.cursor)⟩
+instance : FromJson Request := ⟨fun j => do
+  let filter ← field j "filter"
+  let asOf ← field j "asOf"
+  let asAt ← field j "asAt"
+  let limit ← field j "limit"
+  let cursor ← field j "cursor"
+  return { filter, asOf, asAt, limit, cursor }⟩
+
+instance : ToJson Req := ⟨fun
+  | .query q => obj "query" [("q", toJson q)]
+  | .read id => obj "read" [("id", toJson id)]
+  | .named proto qid args => obj "named" [("proto", toJson proto), ("qid", toJson qid), ("args", toJson args)]⟩
+instance : FromJson Req := ⟨fun j => do
+  match ← tag j with
+  | "query" => .query <$> field j "q"
+  | "read" => .read <$> field j "id"
+  | "named" => return .named (← field j "proto") (← field j "qid") (← field j "args")
+  | t => throw s!"unknown request '{t}'"⟩
+
+instance : ToJson Wire := ⟨fun
+  | .req r => toJson r
+  | .badCursor q raw => obj "query" [("q", requestFields q (Json.mkObj [("invalid", toJson raw)]))]⟩
+instance : FromJson Wire := ⟨fun j => do
+  let q := j.getObjValD "q"
+  match (tag j : Except String String), q.getObjValD "cursor" |>.getObjVal? "invalid" with
+  | .ok "query", .ok raw =>
+    let raw ← (fromJson? raw : Except String String)
+    let q' ← (fromJson? (q.setObjVal! "cursor" Json.null) : Except String Request)
+    return .badCursor q' raw
+  | _, _ => .req <$> fromJson? j⟩
+
+instance : ToJson Limit := ⟨fun | .rows => "rows" | .steps => "steps" | .bindings => "bindings"⟩
+instance : FromJson Limit := ⟨fun j => do
+  match ← j.getStr? with
+  | "rows" => pure .rows | "steps" => pure .steps | "bindings" => pure .bindings
+  | s => throw s!"unknown limit '{s}'"⟩
+
+instance : ToJson Err := ⟨fun
+  | .notFound => obj "notFound" []
+  | .invalidQuery f => obj "invalidQuery" [("field", toJson f)]
+  | .budgetExceeded l => obj "budgetExceeded" [("l", toJson l)]
+  | .unknownQuery => obj "unknownQuery" []
+  | .noAuthority => obj "noAuthority" []⟩
+instance : FromJson Err := ⟨fun j => do
+  match ← tag j with
+  | "notFound" => pure .notFound
+  | "invalidQuery" => .invalidQuery <$> field j "field"
+  | "budgetExceeded" => .budgetExceeded <$> field j "l"
+  | "unknownQuery" => pure .unknownQuery
+  | "noAuthority" => pure .noAuthority
+  | t => throw s!"unknown error '{t}'"⟩
+
+instance : ToJson Page := ⟨fun p => Json.mkObj
+  [("rows", toJson p.rows), ("total", toJson p.total), ("next", toJson p.next)]⟩
+instance : FromJson Page := ⟨fun j => do
+  let rows ← field j "rows"
+  let total ← field j "total"
+  let next ← field j "next"
+  return { rows, total, next }⟩
+
+instance : ToJson Response := ⟨fun
+  | .page p => obj "page" [("p", toJson p)]
+  | .row e => obj "row" [("e", toJson e)]
+  | .bindings bs => obj "bindings" [("bs", toJson bs)]
+  | .error e => obj "error" [("e", toJson e)]⟩
+instance : FromJson Response := ⟨fun j => do
+  match ← tag j with
+  | "page" => .page <$> field j "p"
+  | "row" => .row <$> field j "e"
+  | "bindings" => .bindings <$> field j "bs"
+  | "error" => .error <$> field j "e"
+  | t => throw s!"unknown response '{t}'"⟩
+
+instance : ToJson Ev := ⟨fun
+  | .admit e => obj "admit" [("e", toJson e)]
+  | .revoke gid tr => obj "revoke" [("gid", toJson gid), ("tr", toJson tr)]⟩
+instance : FromJson Ev := ⟨fun j => do
+  match ← tag j with
+  | "admit" => .admit <$> field j "e"
+  | "revoke" => return .revoke (← field j "gid") (← field j "tr")
+  | t => throw s!"unknown event '{t}'"⟩
+
+instance : ToJson Out := ⟨fun
+  | .deliver id => obj "deliver" [("id", toJson id)]
+  | .ended reason => obj "ended" [("reason", toJson reason)]⟩
+instance : FromJson Out := ⟨fun j => do
+  match ← tag j with
+  | "deliver" => .deliver <$> field j "id"
+  | "ended" => .ended <$> field j "reason"
+  | t => throw s!"unknown output '{t}'"⟩
+
+end
+
 /-! ## Cases and results -/
 
 /-- The case object without its `id`. -/
@@ -340,6 +559,12 @@ def caseFields : Case → List (String × Json)
       ("record", toJson r), ("at", toJson t)]
   | .acceptComposite c => [("kind", "accept"), ("composite", toJson c)]
   | .acceptInbound req ps => [("kind", "accept"), ("required", toJson req), ("proofs", toJson ps)]
+  | .queryView s p w t => [("kind", "query-view"), ("state", toJson s), ("principal", toJson p),
+      ("request", toJson w), ("at", toJson t)]
+  | .queryNoninterference a b p w t => [("kind", "query-noninterference"), ("stateA", toJson a),
+      ("stateB", toJson b), ("principal", toJson p), ("request", toJson w), ("at", toJson t)]
+  | .querySubscribe s g t0 f evs => [("kind", "query-subscribe"), ("state", toJson s),
+      ("grant", toJson g), ("t0", toJson t0), ("filter", toJson f), ("events", toJson evs)]
 
 def caseJson (id : String) (c : Case) : Json := Json.mkObj (("id", toJson id) :: caseFields c)
 
@@ -353,6 +578,13 @@ def Case.fromJson? (j : Json) : Except String Case := do
       return .acceptInbound (← field j "required") (← field j "proofs")
     else
       return .acceptComposite (← field j "composite")
+  | "query-view" => return .queryView (← field j "state") (← field j "principal") (← field j "request") (← field j "at")
+  | "query-noninterference" =>
+    return .queryNoninterference (← field j "stateA") (← field j "stateB") (← field j "principal")
+      (← field j "request") (← field j "at")
+  | "query-subscribe" =>
+    return .querySubscribe (← field j "state") (← field j "grant") (← field j "t0") (← field j "filter")
+      (← field j "events")
   | k => throw s!"unknown kind '{k}'"
 
 def resultJson : Result → Json
@@ -361,5 +593,9 @@ def resultJson : Result → Json
   | .visible b => Json.mkObj [("visible", toJson b)]
   | .accepted b => Json.mkObj [("accepted", toJson b)]
   | .inbound r => Json.mkObj [("inbound", inboundJson r)]
+  | .response r => Json.mkObj [("response", toJson r)]
+  | .responses a b eq veq => Json.mkObj
+      [("responseA", toJson a), ("responseB", toJson b), ("equal", toJson eq), ("viewEqual", toJson veq)]
+  | .outs os => Json.mkObj [("outs", toJson os)]
 
 end Oracle
