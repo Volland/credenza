@@ -47,3 +47,8 @@ target = "jsonld_decode_context"
 crate = "cz-identity"
 function = "verify"
 target = "webvh_log"
+
+[[parser]]
+crate = "cz-ingest"
+function = "decode_message"
+target = "fuzz_message_decode"

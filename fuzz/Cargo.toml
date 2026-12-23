@@ -15,6 +15,8 @@ cz-model = { path = "../crates/cz-model" }
 cz-crypto = { path = "../crates/cz-crypto" }
 cz-jsonld = { path = "../crates/cz-jsonld" }
 cz-identity = { path = "../crates/cz-identity" }
+cz-ingest = { path = "../crates/cz-ingest" }
+serde_json = "=1.0.157"
 
 [[bin]]
 name = "decode_case"
@@ -68,6 +70,13 @@ bench = false
 [[bin]]
 name = "webvh_log"
 path = "fuzz_targets/webvh_log.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_message_decode"
+path = "fuzz_targets/fuzz_message_decode.rs"
 test = false
 doc = false
 bench = false

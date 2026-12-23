@@ -1,0 +1,1 @@
+{"type":"credenza/message/v1","message":{"op":"create","author":"did:peer:2.Az1","protocol":{"uri":"https://example.com/p1","hash":"P1"},"path":["a","b","c","d","e","f","g","h","i"],"dateCreated":"2027-01-15T08:00:00Z"},"authorSig":"uAA"}
