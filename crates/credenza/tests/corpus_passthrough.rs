@@ -83,7 +83,12 @@ fn core_result(case: &Value) -> String {
 fn corpus_through_facade_equals_core() {
     let root = cz_oracle::repo_root();
     let files = cz_oracle::corpus::recorded_files(&root.join("lean/oracle/cases"));
-    let lines = cz_oracle::corpus::load_lines(&files).unwrap();
+    // The kinds the bindings answer (language-bindings "Bindings return what the core returns").
+    let lines: Vec<String> = cz_oracle::corpus::load_lines(&files)
+        .unwrap()
+        .into_iter()
+        .filter(|l| cz_oracle::corpus::is_binding_case(l))
+        .collect();
     assert!(!lines.is_empty());
     let mut ran = 0usize;
     for line in &lines {

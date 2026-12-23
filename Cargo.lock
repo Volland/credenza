@@ -568,6 +568,7 @@ dependencies = [
  "cz-oracle",
  "cz-policy",
  "cz-protocol",
+ "cz-query",
  "cz-store",
  "cz-store-native",
  "getrandom 0.4.4",
@@ -856,10 +857,12 @@ name = "cz-oracle"
 version = "0.1.0"
 dependencies = [
  "cz-authz",
+ "cz-core",
  "cz-crypto",
  "cz-jsonld",
  "cz-model",
  "cz-protocol",
+ "cz-query",
  "proptest",
  "serde",
  "serde_json",
@@ -904,6 +907,32 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "tempfile",
+ "thiserror 2.0.21",
+ "wasm-bindgen-test",
+]
+
+[[package]]
+name = "cz-query"
+version = "0.1.0"
+dependencies = [
+ "base64ct",
+ "chacha20",
+ "cz-authz",
+ "cz-core",
+ "cz-crypto",
+ "cz-grants",
+ "cz-identity",
+ "cz-ingest",
+ "cz-model",
+ "cz-oracle",
+ "cz-store",
+ "cz-store-native",
+ "cz-store-opfs",
+ "rand_core 0.10.1",
+ "serde",
+ "serde_json",
+ "serde_json_canonicalizer",
  "tempfile",
  "thiserror 2.0.21",
  "wasm-bindgen-test",

@@ -7,6 +7,8 @@
 //! - [`corpus`]: recorded cases and the scenario-coverage check.
 //! - [`deviations`]: accepted differences and their expiry.
 //! - [`generate`] and [`mutators`]: generated cases and the mutations the Differential scenarios use.
+//! - [`query_gen`] and [`query_buckets`]: the record-queries kinds' generators and coverage buckets
+//!   (m1-records-api task 6.1).
 #![forbid(unsafe_code)]
 
 pub mod buckets;
@@ -15,6 +17,8 @@ pub mod deviations;
 pub mod generate;
 pub mod lean;
 pub mod mutators;
+pub mod query_buckets;
+pub mod query_gen;
 pub mod runner;
 
 use std::path::PathBuf;

@@ -2,7 +2,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { core, Kek, ownerStoreCase } from './test/helpers.mjs'
+import { core, Kek, ownerStoreCase, recordsCase } from './test/helpers.mjs'
 
 const key = core.CompositeKey.generate()
 core.verifyComposite(key.publicMultikey(), '{"hello":"world"}', key.sign('{"hello":"world"}'))
@@ -18,6 +18,10 @@ try {
   const r = ownerStoreCase(dir)
   if (r.admitted.outcome !== 'admitted' || r.existing.outcome !== 'existing' || r.refused.rule !== 'malformed-message') {
     throw new Error(`owner store: ${JSON.stringify(r)}`)
+  }
+  const q = recordsCase(path.join(dir, 'records'))
+  if (q.query.total !== 2 || q.afterRevoke[0] !== '{"reason":"grant-revoked","t":"ended"}') {
+    throw new Error(`records: ${JSON.stringify(q)}`)
   }
 } finally {
   rmSync(dir, { recursive: true, force: true })

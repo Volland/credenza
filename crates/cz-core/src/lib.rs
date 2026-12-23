@@ -3,15 +3,20 @@
 //! post-admission effects that never refuse. Records, policy records included, are written only by
 //! `cz_ingest::ingest`; this crate supplies its hooks through [`policy::PolicyInputs`], and
 //! [`compose`] layers them over the protocol and grant inputs of the owner store: the production
-//! inputs of every ingest.
+//! inputs of every ingest. [`watchdog`] is the wall-clock safety net queries run under
+//! (m1-records-api design D4, D11).
 #![forbid(unsafe_code)]
 
+// The composition needs the installed protocols, whose store glue is native-only (cz-protocol).
+#[cfg(not(target_family = "wasm"))]
 pub mod compose;
 pub mod facts;
 pub mod policy;
 pub mod post;
 mod read;
+pub mod watchdog;
 
+#[cfg(not(target_family = "wasm"))]
 pub use compose::{Base, ingest, with_inputs};
 pub use facts::compute_facts;
 pub use policy::{InputsRetentions, PolicyInputs, PolicyVersion, policy_at, version_at, versions};

@@ -1,5 +1,6 @@
-// Owner store, ingest and DID import through the Swift binding (m1-storage-ingest task 5.17), and
-// protocols, grants and policy (m1-protocols-grants-policy task 5.14).
+// Owner store, ingest and DID import through the Swift binding (m1-storage-ingest task 5.17),
+// protocols, grants and policy (m1-protocols-grants-policy task 5.14), and the records API
+// (m1-records-api task 7.1).
 import Credenza
 import Foundation
 import XCTest
@@ -12,6 +13,9 @@ private let notes = #"{"protocols":[{"hash":"P1","rules":[{"path":["note"],"cust
 
 /// A protocol whose type `note` anyone related may create and `private` only grants open.
 private let protocolDoc = #"{"@context":"urn:credenza:context:protocol:v1","type":"CredenzaProtocol","uri":"https://example.org/notes","structure":{"note":{"$actions":[{"who":"anyone","can":["create"]}],"dataFormats":["application/json"]},"private":{"$actions":[],"dataFormats":["application/json"]}}}"#
+
+/// A protocol whose types only the owner writes; grants open `note` to readers.
+private let recordsDoc = #"{"@context":"urn:credenza:context:protocol:v1","type":"CredenzaProtocol","uri":"https://example.org/records","structure":{"note":{"$actions":[],"dataFormats":["application/json"]},"private":{"$actions":[],"dataFormats":["application/json"]}}}"#
 
 private func tempRoot() throws -> URL {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("credenza-\(UUID().uuidString)")
@@ -119,6 +123,62 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try store.writePolicy(ownerKey: owner, policyJson: policy, nowMs: now + 8).outcome, .admitted)
         XCTAssertEqual(try store.ingest(signedMessage: note("note", nil, 5), inputs: related, nowMs: now + 9).rule, "no-agent")
         XCTAssertThrowsError(try protocolHash(documentJson: "not json")) { error in
+            XCTAssertEqual(errorCode(error), "DecodeError")
+        }
+    }
+
+    // @tg: [[openspec:language-bindings#Same API in every language]]
+    func testRecordsCase() throws {
+        let root = try tempRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let owner = try CompositeKey.generate()
+        let agent = try CompositeKey.generate()
+        let ownerDid = try peerDid(publicMultikey: owner.publicMultikey())
+        let agentDid = try peerDid(publicMultikey: agent.publicMultikey())
+        let store = try Store.open(root: root.path, ownerVid: ownerDid, mode: .create)
+        for did in [ownerDid, agentDid] {
+            let source = DidSource.peer(did: did)
+            _ = try store.importDid(
+                source: source,
+                ownerSignature: OwnerSignature(signer: ownerDid, signature: owner.sign(payloadJson: source.importRequest())),
+                nowMs: now)
+        }
+        let hash = try protocolHash(documentJson: recordsDoc)
+        XCTAssertEqual(try store.installProtocol(ownerKey: owner, documentJson: recordsDoc, nowMs: now + 1).outcome, .admitted)
+        let scope = #"{"protocol":"\#(hash)","protocolPath":["note"],"actions":["read"],"validFrom":"2027-01-01T00:00:00Z"}"#
+        let grant = try store.issueGrant(
+            issuerKey: owner, spec: GrantSpec(issuer: ownerDid, grantee: agentDid, scopeJson: scope, parent: nil),
+            inputs: nil, nowMs: now + 2).grantId
+        let sub = try store.subscribe(filterJson: "", grant: grant, inputs: nil, nowMs: now + 3)
+        func write(_ path: String, _ n: Int64) throws -> String {
+            let w = RecordWrite(
+                op: .create, author: ownerDid, protocolUri: "https://example.org/records", protocolHash: hash,
+                path: [path], parent: nil, recipient: nil, grant: nil, data: Data(#"{"n":\#(n)}"#.utf8),
+                dataFormat: "application/json")
+            let r = try store.writeRecord(authorKey: owner, write: w, inputs: nil, nowMs: now + 4 + n)
+            XCTAssertEqual(r.outcome, .admitted)
+            return r.recordCid ?? ""
+        }
+        let n1 = try write("note", 1)
+        let p1 = try write("private", 2)
+        let n2 = try write("note", 3)
+        let page = try store.query(requestJson: #"{"limit":10}"#, grant: grant, inputs: nil, nowMs: now + 10)
+        XCTAssertTrue(page.contains(n1) && page.contains(n2) && !page.contains(p1), page)
+        XCTAssertTrue(page.contains(#""total":2"#), page)
+        XCTAssertTrue(try store.query(requestJson: "{}", grant: nil, inputs: nil, nowMs: now + 10).contains(p1))
+        XCTAssertEqual(try store.read(recordId: p1, grant: grant, inputs: nil, nowMs: now + 10), #"{"error":"NotFound"}"#)
+        XCTAssertTrue(try store.read(recordId: n1, grant: grant, inputs: nil, nowMs: now + 10).hasPrefix(#"{"row":"#))
+        XCTAssertEqual(
+            try store.query(requestJson: #"{"limit":0}"#, grant: grant, inputs: nil, nowMs: now + 10),
+            #"{"error":"InvalidQuery","field":"limit"}"#)
+        XCTAssertEqual(
+            try store.poll(subscription: sub, inputs: nil, nowMs: now + 10),
+            [#"{"id":"\#(n1)","t":"deliver"}"#, #"{"id":"\#(n2)","t":"deliver"}"#])
+        _ = try store.revokeGrant(revoker: ownerDid, revokerKey: owner, grantId: grant, inputs: nil, nowMs: now + 11)
+        _ = try write("note", 9)
+        XCTAssertEqual(try store.poll(subscription: sub, inputs: nil, nowMs: now + 20), [#"{"reason":"grant-revoked","t":"ended"}"#])
+        XCTAssertTrue(try sub.isEnded())
+        XCTAssertThrowsError(try store.subscribe(filterJson: #"{"t":"nope"}"#, grant: nil, inputs: nil, nowMs: now)) { error in
             XCTAssertEqual(errorCode(error), "DecodeError")
         }
     }

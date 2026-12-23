@@ -1,9 +1,12 @@
-"""Owner store, ingest and DID import through the Python binding (m1-storage-ingest task 5.17), and
-protocols, grants and policy (m1-protocols-grants-policy task 5.14)."""
+"""Owner store, ingest and DID import through the Python binding (m1-storage-ingest task 5.17),
+protocols, grants and policy (m1-protocols-grants-policy task 5.14), and the records API
+(m1-records-api task 7.1)."""
+import json
+
 import pytest
 
 import credenza as c
-from credenza.smoke import owner_store_case, protocol_grant_case
+from credenza.smoke import owner_store_case, protocol_grant_case, records_case
 
 
 # @tg: [[openspec:language-bindings#Same API in every language]]
@@ -53,3 +56,29 @@ def test_protocol_grant_case(tmp_path):
     assert (r["denied"].stage, r["denied"].rule) == ("admission", "no-agent")
     with pytest.raises(c.CredenzaError.DecodeError):
         c.protocol_hash("not json")
+
+
+# @tg: [[openspec:language-bindings#Same API in every language]]
+def test_records_case(tmp_path):
+    r = records_case(str(tmp_path))
+    notes = [r["written"][0].record_cid, r["written"][2].record_cid]
+    assert all(w.outcome == c.IngestOutcome.ADMITTED for w in r["written"])
+    assert [row["record"]["id"] for row in r["query"]["rows"]] == notes
+    assert r["query"]["total"] == 2 and r["query"]["next"] is None
+    assert r["written"][1].record_cid in [row["record"]["id"] for row in r["owner_query"]["rows"]]
+    assert r["read_private"] == '{"error":"NotFound"}'
+    assert r["read_note"]["row"]["record"]["id"] == notes[0]
+    assert r["bad_limit"] == '{"error":"InvalidQuery","field":"limit"}'
+    assert r["events"] == ['{"id":"%s","t":"deliver"}' % n for n in notes]
+    assert r["after_revoke"] == ['{"reason":"grant-revoked","t":"ended"}']
+    assert r["ended"]
+
+
+def test_records_errors_are_typed(tmp_path):
+    store = c.Store.open(str(tmp_path), "did:example:owner", c.OpenMode.CREATE)
+    with pytest.raises(c.CredenzaError.DecodeError) as e:
+        store.subscribe('{"t":"nope"}', None, None, 0)
+    assert e.value.code == "DecodeError"
+    sub = store.subscribe("", "zQmnope", None, 0)
+    assert store.poll(sub, None, 0) == ['{"error":"NoAuthority"}']
+    assert json.loads(store.query("{}", None, None, 0))["rows"] == []

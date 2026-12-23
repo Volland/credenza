@@ -4,6 +4,7 @@
 #   scripts/ci.sh --fixture NAME       run with a seeded failure from scripts/fixtures/ci/
 #   scripts/ci.sh --bindings           every gate, then the language-binding gates (m0-bindings)
 #   scripts/ci.sh --bindings-only      only the language-binding gates
+#   scripts/ci.sh --wasm-query         only the query suite, native against wasm32 (m1-records-api)
 # @tg: implements:: [[openspec:build-toolchain#Single CI entry point]]
 set -euo pipefail
 
@@ -12,10 +13,12 @@ cd "$ROOT"
 
 FIXTURE=""
 BINDINGS=""
+WASM_QUERY=""
 case "${1:-}" in
   --fixture) FIXTURE="${2:?fixture name}" ;;
   --bindings) BINDINGS="after" ;;
   --bindings-only) BINDINGS="only" ;;
+  --wasm-query) WASM_QUERY="only" ;;
   "") ;;
   *) echo "unknown argument: $1"; exit 2 ;;
 esac
@@ -40,6 +43,44 @@ if [[ "$FIXTURE" == "broken-theorem" ]]; then
 elif [[ -n "$FIXTURE" ]]; then
   echo "unknown fixture: $FIXTURE"; exit 2
 fi
+
+# The wasm32 browser gates (cz-store-opfs, cz-query) run in headless Chromium (dedicated worker).
+# They need wasm-pack, Chrome (wasm-pack fetches the matching chromedriver), and for SQLite,
+# which sqlite-wasm-rs compiles from C: a clang that targets WebAssembly and an llvm-ar that
+# indexes wasm objects. When the defaults do not work, use Apple's clang and the toolchain's
+# llvm-tools llvm-ar (`rustup component add llvm-tools`).
+wasm32_c_toolchain() {
+  local probe
+  probe="$(mktemp -d)"
+  echo 'int x;' > "$probe/t.c"
+  if [[ -z "${CC_wasm32_unknown_unknown:-}" ]] \
+    && ! (clang --target=wasm32-unknown-unknown -c "$probe/t.c" -o "$probe/t.o") >/dev/null 2>&1 \
+    && [[ -x /usr/bin/clang ]]; then
+    export CC_wasm32_unknown_unknown=/usr/bin/clang
+  fi
+  if [[ -z "${AR_wasm32_unknown_unknown:-}" ]] && ! (llvm-ar --version) >/dev/null 2>&1; then
+    local ar
+    ar="$(find "$(rustc --print sysroot)/lib/rustlib" -name llvm-ar -type f 2>/dev/null | head -1)"
+    if [[ -n "$ar" ]]; then export AR_wasm32_unknown_unknown="$ar"; fi
+  fi
+  rm -rf "$probe"
+}
+
+# The query suite (m1-records-api task 6.2): the same story and requests over an owner store on
+# cz-store-native and on an OPFS-backed store in headless Chromium; both must answer the recorded
+# lines (crates/cz-query/tests/suite/expected.txt), so the two targets answer identical JCS.
+wasm_query_gate() {
+  step "wasm32 query suite"
+  wasm32_c_toolchain
+  cargo test --locked -q -p cz-query --test store suite_matches_expected
+  cargo build --locked --target wasm32-unknown-unknown -p cz-query --tests
+  local out
+  out="$(wasm-pack test --headless --chrome crates/cz-query --test browser 2>&1)" \
+    || { echo "$out" | tail -40; exit 1; }
+  grep -q "test query_suite_matches_native ... ok" <<<"$out" \
+    || { echo "$out" | tail -40; exit 1; }
+  echo "identical JCS responses: $(grep -c . crates/cz-query/tests/suite/expected.txt) answers, native and wasm32 (OPFS)"
+}
 
 # Language-binding gates (m0-bindings task 7.5): API parity, secret surface, Python and Node
 # conformance and smoke, and reproducible generated sources. Needs Python 3, Node and npm, a JDK
@@ -107,6 +148,13 @@ bindings_gates() {
   grep -q "stale: bindings/kotlin/generated" <<<"$(scripts/regen-check --fixture stale-kotlin || true)" \
     || { echo "regen-check self-test: stale-kotlin not named"; exit 1; }
 }
+
+if [[ "$WASM_QUERY" == "only" ]]; then
+  wasm_query_gate
+  STEP=""
+  echo "ci: wasm query suite passed"
+  exit 0
+fi
 
 if [[ "$BINDINGS" == "only" ]]; then
   bindings_gates
@@ -195,30 +243,12 @@ cargo test --locked --target wasm32-unknown-unknown --no-default-features \
 
 step "wasm32 storage host"
 # cz-store-opfs (m1-storage-ingest group 3): the OPFS host builds for wasm32, and the shared
-# storage suite runs in headless Chromium (dedicated worker) with the test list the native run
-# passes. Needs wasm-pack, Chrome (wasm-pack fetches the matching chromedriver), and for SQLite,
-# which sqlite-wasm-rs compiles from C: a clang that targets WebAssembly and an llvm-ar that
-# indexes wasm objects. When the defaults do not work, use Apple's clang and the toolchain's
-# llvm-tools llvm-ar (`rustup component add llvm-tools`).
-wasm32_c_toolchain() {
-  local probe
-  probe="$(mktemp -d)"
-  echo 'int x;' > "$probe/t.c"
-  if [[ -z "${CC_wasm32_unknown_unknown:-}" ]] \
-    && ! (clang --target=wasm32-unknown-unknown -c "$probe/t.c" -o "$probe/t.o") >/dev/null 2>&1 \
-    && [[ -x /usr/bin/clang ]]; then
-    export CC_wasm32_unknown_unknown=/usr/bin/clang
-  fi
-  if [[ -z "${AR_wasm32_unknown_unknown:-}" ]] && ! (llvm-ar --version) >/dev/null 2>&1; then
-    local ar
-    ar="$(find "$(rustc --print sysroot)/lib/rustlib" -name llvm-ar -type f 2>/dev/null | head -1)"
-    if [[ -n "$ar" ]]; then export AR_wasm32_unknown_unknown="$ar"; fi
-  fi
-  rm -rf "$probe"
-}
+# storage suite runs in headless Chromium with the test list the native run passes.
 wasm32_c_toolchain
 cargo build --locked --target wasm32-unknown-unknown -p cz-store-opfs
 wasm-pack test --headless --chrome crates/cz-store-opfs
+
+wasm_query_gate
 
 step "lake build"
 (cd lean && lake build Credenza CredenzaProofs CredenzaTests cz-oracle policy-check PolicyFixtures ${LEAN_EXTRA[@]+"${LEAN_EXTRA[@]}"})
@@ -251,8 +281,9 @@ export ORACLE_CASES="${ORACLE_CASES:-100000}"
 cargo test -p cz-oracle --locked
 # m1-storage-ingest task 6.1: the M0 decide, route and accept corpora replayed through `ingest`.
 cargo test -p cz-ingest --locked --test replay
-# m1-protocols-grants-policy tasks 5.3-5.5, 5.8: compiled policies, wf and receipts against Lean.
-cargo test -p cz-policy -p cz-core -p cz-grants --locked lean_oracle
+# m1-protocols-grants-policy tasks 5.3-5.5, 5.8: compiled policies, wf and receipts against Lean;
+# m1-records-api: store-backed query answers against Lean.
+cargo test -p cz-policy -p cz-core -p cz-grants -p cz-query --locked lean_oracle
 # self-test: a seeded witness-order bug must be reported, shrunk and recorded
 cargo test -p cz-oracle --locked --features seed-bug --test seed_bug runner_reports_disagreement
 

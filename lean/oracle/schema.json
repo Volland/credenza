@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Volland/credenza/lean/oracle/schema.json",
   "title": "Credenza differential-oracle case or result line",
-  "description": "One JSON line of an oracle case file or result file (m0-authz-model design D5; kind `accept` from m0-hybrid-crypto). Enumerations without data are strings; other inductives carry their constructor name in `t`; structures use the Lean field names; absent options are null.",
+  "description": "One JSON line of an oracle case file or result file (m0-authz-model design D5; kind `accept` from m0-hybrid-crypto; kinds `query-view`, `query-noninterference` and `query-subscribe` from m1-records-api design D9). Enumerations without data are strings; other inductives carry their constructor name in `t`; structures use the Lean field names; absent options are null.",
   "oneOf": [
     {
       "$ref": "#/$defs/Case"
@@ -1115,6 +1115,146 @@
             "proofs"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "anyOf": [
+                {
+                  "const": "error"
+                },
+                {
+                  "$ref": "#/$defs/QueryResult"
+                }
+              ]
+            },
+            "kind": {
+              "const": "query-view"
+            },
+            "state": {
+              "$ref": "#/$defs/QState"
+            },
+            "principal": {
+              "$ref": "#/$defs/Principal"
+            },
+            "request": {
+              "$ref": "#/$defs/Wire"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "state",
+            "principal",
+            "request",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "anyOf": [
+                {
+                  "const": "error"
+                },
+                {
+                  "$ref": "#/$defs/QueryResult"
+                }
+              ]
+            },
+            "kind": {
+              "const": "query-noninterference"
+            },
+            "stateA": {
+              "$ref": "#/$defs/QState"
+            },
+            "stateB": {
+              "$ref": "#/$defs/QState"
+            },
+            "principal": {
+              "$ref": "#/$defs/Principal"
+            },
+            "request": {
+              "$ref": "#/$defs/Wire"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "stateA",
+            "stateB",
+            "principal",
+            "request",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "anyOf": [
+                {
+                  "const": "error"
+                },
+                {
+                  "$ref": "#/$defs/QueryResult"
+                }
+              ]
+            },
+            "kind": {
+              "const": "query-subscribe"
+            },
+            "state": {
+              "$ref": "#/$defs/QState"
+            },
+            "grant": {
+              "$ref": "#/$defs/Grant"
+            },
+            "t0": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "filter": {
+              "$ref": "#/$defs/QFilter"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Ev"
+              }
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "state",
+            "grant",
+            "t0",
+            "filter",
+            "events"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1223,6 +1363,9 @@
                     "inbound"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "$ref": "#/$defs/QueryResult"
                 }
               ]
             }
@@ -1311,6 +1454,992 @@
         "check"
       ],
       "additionalProperties": false
+    },
+    "Term": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "var"
+            },
+            "x": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "x"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "param"
+            },
+            "x": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "x"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "iri"
+            },
+            "v": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "v"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "lit"
+            },
+            "v": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "v"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Budget": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bindings": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rows",
+        "steps",
+        "bindings"
+      ],
+      "additionalProperties": false
+    },
+    "NamedQuery": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pattern": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/Term"
+              },
+              {
+                "$ref": "#/$defs/Term"
+              },
+              {
+                "$ref": "#/$defs/Term"
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/Term"
+              },
+              {
+                "$ref": "#/$defs/Term"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "project": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "orderBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        }
+      },
+      "required": [
+        "hash",
+        "protocol",
+        "params",
+        "pattern",
+        "filters",
+        "project",
+        "orderBy",
+        "limit",
+        "budget"
+      ],
+      "additionalProperties": false
+    },
+    "Entry": {
+      "type": "object",
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/Record"
+        },
+        "retractedAt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validFrom": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validUntil": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attrs": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "graph": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      },
+      "required": [
+        "record",
+        "retractedAt",
+        "validFrom",
+        "validUntil",
+        "attrs",
+        "graph"
+      ],
+      "additionalProperties": false
+    },
+    "QState": {
+      "type": "object",
+      "properties": {
+        "authz": {
+          "$ref": "#/$defs/State"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          }
+        },
+        "approved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "namedQueries": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/NamedQuery"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "required": [
+        "authz",
+        "entries",
+        "approved",
+        "namedQueries"
+      ],
+      "additionalProperties": false
+    },
+    "Principal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "owner"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "grantee"
+            },
+            "g": {
+              "$ref": "#/$defs/Grant"
+            }
+          },
+          "required": [
+            "t",
+            "g"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "QFilter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "any"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "protocolIs"
+            },
+            "h": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "h"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "pathUnder"
+            },
+            "p": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "p"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "authorIn"
+            },
+            "vs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "vs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "recipientIn"
+            },
+            "vs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "t",
+            "vs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "attrEq"
+            },
+            "k": {
+              "type": "string"
+            },
+            "v": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "k",
+            "v"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "not"
+            },
+            "f": {
+              "$ref": "#/$defs/QFilter"
+            }
+          },
+          "required": [
+            "t",
+            "f"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "and"
+            },
+            "a": {
+              "$ref": "#/$defs/QFilter"
+            },
+            "b": {
+              "$ref": "#/$defs/QFilter"
+            }
+          },
+          "required": [
+            "t",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "or"
+            },
+            "a": {
+              "$ref": "#/$defs/QFilter"
+            },
+            "b": {
+              "$ref": "#/$defs/QFilter"
+            }
+          },
+          "required": [
+            "t",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Key": {
+      "type": "object",
+      "properties": {
+        "addedAt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "addedAt",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "WireCursor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Key"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "invalid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "invalid"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "WireRequest": {
+      "type": "object",
+      "properties": {
+        "filter": {
+          "$ref": "#/$defs/QFilter"
+        },
+        "asOf": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asAt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WireCursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "filter",
+        "asOf",
+        "asAt",
+        "limit",
+        "cursor"
+      ],
+      "additionalProperties": false
+    },
+    "Wire": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "query"
+            },
+            "q": {
+              "$ref": "#/$defs/WireRequest"
+            }
+          },
+          "required": [
+            "t",
+            "q"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "read"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "named"
+            },
+            "proto": {
+              "type": "string"
+            },
+            "qid": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "required": [
+            "t",
+            "proto",
+            "qid",
+            "args"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Limit": {
+      "enum": [
+        "rows",
+        "steps",
+        "bindings"
+      ]
+    },
+    "QueryErr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "notFound"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "invalidQuery"
+            },
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "budgetExceeded"
+            },
+            "l": {
+              "$ref": "#/$defs/Limit"
+            }
+          },
+          "required": [
+            "t",
+            "l"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "unknownQuery"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "noAuthority"
+            }
+          },
+          "required": [
+            "t"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Page": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Key"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rows",
+        "total",
+        "next"
+      ],
+      "additionalProperties": false
+    },
+    "Response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "page"
+            },
+            "p": {
+              "$ref": "#/$defs/Page"
+            }
+          },
+          "required": [
+            "t",
+            "p"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "row"
+            },
+            "e": {
+              "$ref": "#/$defs/Entry"
+            }
+          },
+          "required": [
+            "t",
+            "e"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "bindings"
+            },
+            "bs": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            }
+          },
+          "required": [
+            "t",
+            "bs"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "error"
+            },
+            "e": {
+              "$ref": "#/$defs/QueryErr"
+            }
+          },
+          "required": [
+            "t",
+            "e"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Ev": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "admit"
+            },
+            "e": {
+              "$ref": "#/$defs/Entry"
+            }
+          },
+          "required": [
+            "t",
+            "e"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "revoke"
+            },
+            "gid": {
+              "type": "string"
+            },
+            "tr": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "t",
+            "gid",
+            "tr"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Out": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "deliver"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "t": {
+              "const": "ended"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "QueryResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "response": {
+              "$ref": "#/$defs/Response"
+            }
+          },
+          "required": [
+            "response"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "responseA": {
+              "$ref": "#/$defs/Response"
+            },
+            "responseB": {
+              "$ref": "#/$defs/Response"
+            },
+            "equal": {
+              "type": "boolean"
+            },
+            "viewEqual": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "responseA",
+            "responseB",
+            "equal",
+            "viewEqual"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "outs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Out"
+              }
+            }
+          },
+          "required": [
+            "outs"
+          ],
+          "additionalProperties": false
+        }
+      ]
     }
   }
 }

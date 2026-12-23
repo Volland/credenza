@@ -42,6 +42,9 @@ pub fn kind_of(b: &CaseBody) -> &'static str {
         CaseBody::Route { .. } => "route",
         CaseBody::Visible { .. } => "visible",
         CaseBody::Accept(_) => "accept",
+        CaseBody::QueryView { .. } => "query-view",
+        CaseBody::QueryNoninterference { .. } => "query-noninterference",
+        CaseBody::QuerySubscribe { .. } => "query-subscribe",
     }
 }
 
@@ -155,6 +158,37 @@ pub fn buckets_of(b: &CaseBody, r: &CaseResult) -> Vec<String> {
             };
             vec![b.to_string()]
         }
+        (
+            CaseBody::QueryView {
+                state,
+                principal,
+                request,
+                at,
+            },
+            CaseResult::Response { response },
+        ) => crate::query_buckets::view(state, principal, request, *at, response),
+        (
+            CaseBody::QueryNoninterference {
+                state_a,
+                state_b,
+                principal,
+                request,
+                at,
+            },
+            CaseResult::Responses { response_a, .. },
+        ) => crate::query_buckets::noninterference(
+            state_a, state_b, principal, request, *at, response_a,
+        ),
+        (
+            CaseBody::QuerySubscribe {
+                state,
+                grant,
+                t0,
+                filter,
+                events,
+            },
+            CaseResult::Outs { outs },
+        ) => crate::query_buckets::subscribe(state, grant, *t0, filter, events, outs),
         _ => vec!["mismatched-result".to_string()],
     }
 }

@@ -151,7 +151,11 @@ fn custody_routing() {
                 message,
                 ..
             } => (state.clone(), policy.clone(), message.clone()),
-            CaseBody::Visible { .. } | CaseBody::Accept(_) => return vec![],
+            CaseBody::Visible { .. }
+            | CaseBody::Accept(_)
+            | CaseBody::QueryView { .. }
+            | CaseBody::QueryNoninterference { .. }
+            | CaseBody::QuerySubscribe { .. } => return vec![],
         };
         let base = CaseBody::Route {
             host: Host::Relay,

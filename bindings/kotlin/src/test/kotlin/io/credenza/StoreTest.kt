@@ -1,5 +1,6 @@
-// Owner store, ingest and DID import through the Kotlin binding (m1-storage-ingest task 5.17), and
-// protocols, grants and policy (m1-protocols-grants-policy task 5.14).
+// Owner store, ingest and DID import through the Kotlin binding (m1-storage-ingest task 5.17),
+// protocols, grants and policy (m1-protocols-grants-policy task 5.14), and the records API
+// (m1-records-api task 7.1).
 package io.credenza
 
 import java.nio.file.Files
@@ -19,6 +20,9 @@ private const val NOTES = """{"protocols":[{"hash":"P1","rules":[{"path":["note"
 
 /** A protocol whose type `note` anyone related may create and `private` only grants open. */
 private val PROTOCOL = """{"@context":"urn:credenza:context:protocol:v1","type":"CredenzaProtocol","uri":"https://example.org/notes","structure":{"note":{"${'$'}actions":[{"who":"anyone","can":["create"]}],"dataFormats":["application/json"]},"private":{"${'$'}actions":[],"dataFormats":["application/json"]}}}"""
+
+/** A protocol whose types only the owner writes; grants open `note` to readers. */
+private val RECORDS = """{"@context":"urn:credenza:context:protocol:v1","type":"CredenzaProtocol","uri":"https://example.org/records","structure":{"note":{"${'$'}actions":[],"dataFormats":["application/json"]},"private":{"${'$'}actions":[],"dataFormats":["application/json"]}}}"""
 
 class StoreTest {
     // @tg: [[openspec:language-bindings#Same API in every language]]
@@ -119,6 +123,61 @@ class StoreTest {
             assertEquals("no-agent", store.ingest(note("note", null, 5), related, NOW + 9).rule)
             val bad = assertThrows(CredenzaException::class.java) { protocolHash("not json") }
             assertEquals("DecodeError", errorCode(bad))
+            store.destroy()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    // @tg: [[openspec:language-bindings#Same API in every language]]
+    @Test
+    fun recordsCase() {
+        val root = Files.createTempDirectory("credenza-").toFile()
+        try {
+            val owner = CompositeKey.generate()
+            val agent = CompositeKey.generate()
+            val ownerDid = peerDid(owner.publicMultikey())
+            val agentDid = peerDid(agent.publicMultikey())
+            val store = Store.open(root.path, ownerDid, OpenMode.CREATE)
+            for (did in listOf(ownerDid, agentDid)) {
+                val source = DidSource.peer(did)
+                store.importDid(source, OwnerSignature(ownerDid, owner.sign(source.importRequest())), NOW)
+            }
+            val hash = protocolHash(RECORDS)
+            assertEquals(IngestOutcome.ADMITTED, store.installProtocol(owner, RECORDS, NOW + 1).outcome)
+            val scope = """{"protocol":"$hash","protocolPath":["note"],"actions":["read"],"validFrom":"2027-01-01T00:00:00Z"}"""
+            val grant = store.issueGrant(owner, GrantSpec(ownerDid, agentDid, scope, null), null, NOW + 2).grantId
+            val sub = store.subscribe("", grant, null, NOW + 3)
+            fun write(path: String, n: Int): String {
+                val w = RecordWrite(
+                    RecordOp.CREATE, ownerDid, "https://example.org/records", hash, listOf(path),
+                    null, null, null, """{"n":$n}""".toByteArray(), "application/json",
+                )
+                val r = store.writeRecord(owner, w, null, NOW + 4 + n)
+                assertEquals(IngestOutcome.ADMITTED, r.outcome)
+                return r.recordCid!!
+            }
+            val n1 = write("note", 1)
+            val p1 = write("private", 2)
+            val n2 = write("note", 3)
+            val page = store.query("""{"limit":10}""", grant, null, NOW + 10)
+            assertTrue(page, page.contains(n1) && page.contains(n2) && !page.contains(p1))
+            assertTrue(page, page.contains(""""total":2"""))
+            assertTrue(store.query("{}", null, null, NOW + 10).contains(p1))
+            assertEquals("""{"error":"NotFound"}""", store.read(p1, grant, null, NOW + 10))
+            assertTrue(store.read(n1, grant, null, NOW + 10).startsWith("""{"row":"""))
+            assertEquals("""{"error":"InvalidQuery","field":"limit"}""", store.query("""{"limit":0}""", grant, null, NOW + 10))
+            assertEquals(
+                listOf("""{"id":"$n1","t":"deliver"}""", """{"id":"$n2","t":"deliver"}"""),
+                store.poll(sub, null, NOW + 10),
+            )
+            store.revokeGrant(ownerDid, owner, grant, null, NOW + 11)
+            write("note", 9)
+            assertEquals(listOf("""{"reason":"grant-revoked","t":"ended"}"""), store.poll(sub, null, NOW + 20))
+            assertTrue(sub.isEnded())
+            val bad = assertThrows(CredenzaException::class.java) { store.subscribe("""{"t":"nope"}""", null, null, NOW) }
+            assertEquals("DecodeError", errorCode(bad))
+            sub.destroy()
             store.destroy()
         } finally {
             root.deleteRecursively()

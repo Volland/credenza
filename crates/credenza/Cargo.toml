@@ -33,6 +33,8 @@ cz-core.workspace = true
 cz-protocol.workspace = true
 cz-grants.workspace = true
 cz-policy.workspace = true
+# Records API (m1-records-api task 7.1): query, read and subscriptions over the grantee view.
+cz-query.workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["std"] }
 base64ct.workspace = true

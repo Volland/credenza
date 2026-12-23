@@ -1,0 +1,12 @@
+# Lint exceptions apply to test code only (build-toolchain: Safety baseline in every crate).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+# m1-records-api design "Rust shape": evaluation code takes only a `GranteeView`. The owner file
+# (`QState`, alias `OwnerFile`) and the owner store are named only where the view is built
+# (`view`, `store`) and by the entry point; `records`, `named` and `subscribe` deny them.
+disallowed-types = [
+    { path = "cz_model::query::QState", reason = "evaluation sees only the grantee view (design D1)" },
+    { path = "cz_store::OwnerStore", reason = "evaluation sees only the grantee view (design D1)" },
+]

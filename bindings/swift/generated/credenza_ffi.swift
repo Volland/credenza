@@ -2766,9 +2766,19 @@ public protocol StoreProtocol: AnyObject, Sendable {
     
     func ownerVid() throws  -> String
     
+    func poll(subscription: Subscription, inputs: Inputs?, nowMs: Int64) throws  -> [String]
+    
+    func query(requestJson: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
+    func read(recordId: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
     func revokeGrant(revoker: String, revokerKey: CompositeKey, grantId: String, inputs: Inputs?, nowMs: Int64) throws  -> IngestResult
     
+    func subscribe(filterJson: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> Subscription
+    
     func writePolicy(ownerKey: CompositeKey, policyJson: String, nowMs: Int64) throws  -> IngestResult
+    
+    func writeRecord(authorKey: CompositeKey, write: RecordWrite, inputs: Inputs?, nowMs: Int64) throws  -> IngestResult
     
 }
 /**
@@ -2896,6 +2906,44 @@ open func ownerVid()throws  -> String  {
 })
 }
     
+open func poll(subscription: Subscription, inputs: Inputs?, nowMs: Int64)throws  -> [String]  {
+    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_poll(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeSubscription_lower(subscription),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+open func query(requestJson: String, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_query(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(requestJson),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+open func read(recordId: String, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_read(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(recordId),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
 open func revokeGrant(revoker: String, revokerKey: CompositeKey, grantId: String, inputs: Inputs?, nowMs: Int64)throws  -> IngestResult  {
     return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
         uniffiCallStatus in
@@ -2910,6 +2958,19 @@ open func revokeGrant(revoker: String, revokerKey: CompositeKey, grantId: String
 })
 }
     
+open func subscribe(filterJson: String, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> Subscription  {
+    return try  FfiConverterTypeSubscription_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_subscribe(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(filterJson),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
 open func writePolicy(ownerKey: CompositeKey, policyJson: String, nowMs: Int64)throws  -> IngestResult  {
     return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
         uniffiCallStatus in
@@ -2917,6 +2978,19 @@ open func writePolicy(ownerKey: CompositeKey, policyJson: String, nowMs: Int64)t
             self.uniffiCloneHandle(),
         FfiConverterTypeCompositeKey_lower(ownerKey),
         FfiConverterString.lower(policyJson),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+open func writeRecord(authorKey: CompositeKey, write: RecordWrite, inputs: Inputs?, nowMs: Int64)throws  -> IngestResult  {
+    return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_write_record(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCompositeKey_lower(authorKey),
+        FfiConverterTypeRecordWrite_lower(write),
+        FfiConverterOptionTypeInputs.lower(inputs),
         FfiConverterInt64.lower(nowMs),uniffiCallStatus
     )
 })
@@ -2965,6 +3039,137 @@ public func FfiConverterTypeStore_lift(_ handle: UInt64) throws -> Store {
 #endif
 @Sendable public func FfiConverterTypeStore_lower(_ value: Store) -> UInt64 {
     return FfiConverterTypeStore.lower(value)
+}
+
+
+
+
+
+
+/**
+ * A local subscription of one store: a pull-based handle, polled with `Store.poll`. No callback
+ * crosses the boundary (m1-records-api task 7.1).
+ */
+public protocol SubscriptionProtocol: AnyObject, Sendable {
+    
+    /**
+     * Whether the subscription has ended: no later poll delivers anything.
+     */
+    func isEnded() throws  -> Bool
+    
+}
+/**
+ * A local subscription of one store: a pull-based handle, polled with `Store.poll`. No callback
+ * crosses the boundary (m1-records-api task 7.1).
+ */
+open class Subscription: SubscriptionProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_credenza_ffi_fn_clone_subscription(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_credenza_ffi_fn_free_subscription(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Whether the subscription has ended: no later poll delivers anything.
+     */
+open func isEnded()throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_subscription_is_ended(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSubscription: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = Subscription
+
+    public static func lift(_ handle: UInt64) throws -> Subscription {
+        return Subscription(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: Subscription) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Subscription {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: Subscription, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSubscription_lift(_ handle: UInt64) throws -> Subscription {
+    return try FfiConverterTypeSubscription.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSubscription_lower(_ value: Subscription) -> UInt64 {
+    return FfiConverterTypeSubscription.lower(value)
 }
 
 
@@ -3571,6 +3776,92 @@ public func FfiConverterTypeOwnerSignature_lift(_ buf: RustBuffer) throws -> Own
 #endif
 @Sendable public func FfiConverterTypeOwnerSignature_lower(_ value: OwnerSignature) -> RustBuffer {
     return FfiConverterTypeOwnerSignature.lower(value)
+}
+
+
+public struct RecordWrite: Equatable, Hashable {
+    public var op: RecordOp
+    public var author: String
+    public var protocolUri: String
+    public var protocolHash: String
+    public var path: [String]
+    public var parent: String?
+    public var recipient: String?
+    public var grant: String?
+    public var data: Data?
+    public var dataFormat: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(op: RecordOp, author: String, protocolUri: String, protocolHash: String, path: [String], parent: String?, recipient: String?, grant: String?, data: Data?, dataFormat: String?) {
+        self.op = op
+        self.author = author
+        self.protocolUri = protocolUri
+        self.protocolHash = protocolHash
+        self.path = path
+        self.parent = parent
+        self.recipient = recipient
+        self.grant = grant
+        self.data = data
+        self.dataFormat = dataFormat
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RecordWrite: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRecordWrite: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RecordWrite {
+        return
+            try RecordWrite(
+                op: FfiConverterTypeRecordOp.read(from: &buf), 
+                author: FfiConverterString.read(from: &buf), 
+                protocolUri: FfiConverterString.read(from: &buf), 
+                protocolHash: FfiConverterString.read(from: &buf), 
+                path: FfiConverterSequenceString.read(from: &buf), 
+                parent: FfiConverterOptionString.read(from: &buf), 
+                recipient: FfiConverterOptionString.read(from: &buf), 
+                grant: FfiConverterOptionString.read(from: &buf), 
+                data: FfiConverterOptionData.read(from: &buf), 
+                dataFormat: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RecordWrite, into buf: inout [UInt8]) {
+        FfiConverterTypeRecordOp.write(value.op, into: &buf)
+        FfiConverterString.write(value.author, into: &buf)
+        FfiConverterString.write(value.protocolUri, into: &buf)
+        FfiConverterString.write(value.protocolHash, into: &buf)
+        FfiConverterSequenceString.write(value.path, into: &buf)
+        FfiConverterOptionString.write(value.parent, into: &buf)
+        FfiConverterOptionString.write(value.recipient, into: &buf)
+        FfiConverterOptionString.write(value.grant, into: &buf)
+        FfiConverterOptionData.write(value.data, into: &buf)
+        FfiConverterOptionString.write(value.dataFormat, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRecordWrite_lift(_ buf: RustBuffer) throws -> RecordWrite {
+    return try FfiConverterTypeRecordWrite.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRecordWrite_lower(_ value: RecordWrite) -> RustBuffer {
+    return FfiConverterTypeRecordWrite.lower(value)
 }
 
 
@@ -4338,6 +4629,79 @@ public func FfiConverterTypeOpenMode_lift(_ buf: RustBuffer) throws -> OpenMode 
 
 
 
+public enum RecordOp: Equatable, Hashable {
+    
+    case create
+    case update
+    case delete
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension RecordOp: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRecordOp: FfiConverterRustBuffer {
+    typealias SwiftType = RecordOp
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RecordOp {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .create
+        
+        case 2: return .update
+        
+        case 3: return .delete
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: RecordOp, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .create:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .update:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .delete:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRecordOp_lift(_ buf: RustBuffer) throws -> RecordOp {
+    return try FfiConverterTypeRecordOp.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRecordOp_lower(_ value: RecordOp) -> RustBuffer {
+    return FfiConverterTypeRecordOp.lower(value)
+}
+
+
+
+
 public enum Strength: Equatable, Hashable {
     
     case classical
@@ -4789,10 +5153,28 @@ private let initializationResult: InitializationResult = {
     if (uniffi_credenza_ffi_checksum_method_store_owner_vid() != 60179) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_credenza_ffi_checksum_method_store_poll() != 20221) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_query() != 38660) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_read() != 2327) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_credenza_ffi_checksum_method_store_revoke_grant() != 16638) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_credenza_ffi_checksum_method_store_subscribe() != 26002) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_credenza_ffi_checksum_method_store_write_policy() != 59240) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_write_record() != 18588) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_subscription_is_ended() != 43342) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped() != 12354) {

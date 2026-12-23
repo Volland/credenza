@@ -70,7 +70,11 @@ fn to_model_round_trip_to_the_model_lean_oracle() {
             CaseBody::Decide { state, .. }
             | CaseBody::Route { state, .. }
             | CaseBody::Visible { state, .. } => state,
-            CaseBody::Accept(_) => continue,
+            // acceptance and record-queries cases are not authorization corpus cases
+            CaseBody::Accept(_)
+            | CaseBody::QueryView { .. }
+            | CaseBody::QueryNoninterference { .. }
+            | CaseBody::QuerySubscribe { .. } => continue,
         };
         for g in &mut state.grants {
             let back = round_trip(g);

@@ -1,0 +1,50 @@
+[package]
+name = "cz-query"
+description = "Record queries (tier 1): query, read and local subscriptions over the grantee view."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+# The wall-clock watchdog every `respond` runs under (design D4, D11).
+cz-core.workspace = true
+# The owner store and the records ingest writes (design D10).
+cz-store.workspace = true
+cz-ingest.workspace = true
+# RFC 3339 valid-time bounds of record content.
+cz-identity.workspace = true
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true, features = ["std"] }
+serde_json_canonicalizer.workspace = true
+base64ct.workspace = true
+thiserror = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+# The query suite (tests/suite) signs its messages with deterministic composite keys, and issues
+# and revokes grants through ingest (task 5.4a).
+cz-crypto.workspace = true
+cz-grants.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+cz-store-native.workspace = true
+tempfile.workspace = true
+# Store responses against the Lean model (`*_lean_oracle` tests).
+cz-oracle.workspace = true
+
+# Task 6.2: the query suite against an OPFS-backed store in headless Chromium.
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dev-dependencies]
+cz-store-opfs.workspace = true
+wasm-bindgen-test.workspace = true

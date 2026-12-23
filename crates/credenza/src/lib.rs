@@ -10,6 +10,9 @@
 //!   ingest ([`Store::ingest`], and the protocol, grant and policy writes of
 //!   m1-protocols-grants-policy) and [`Store::import_did`], under the inputs compiled from the
 //!   store over an optional [`Inputs`] base given as JSON.
+//! - Records API (m1-records-api): [`Store::write_record`], [`Store::read`], [`Store::query`] and
+//!   pull-based [`Store::subscribe`] / [`Store::poll`], JSON in and JCS JSON out, refusals as
+//!   results.
 //! - No transport: party-to-party communication arrives later as TSP operations (adr:0020).
 #![forbid(unsafe_code)]
 
@@ -20,6 +23,7 @@ mod jsonld;
 mod keywrap;
 mod model;
 mod panic;
+mod records;
 mod store;
 
 pub use authz::{accept_composite, decide, policy_wf, route, visible};
@@ -34,6 +38,7 @@ pub use model::{Decision, Grant, Message, Outcome, Policy, Record, State};
 #[cfg(feature = "test-panic")]
 pub use panic::__panic_for_test;
 pub use panic::contain;
+pub use records::{RecordOp, RecordWrite, Subscription};
 pub use store::{
     DidSource, GrantResult, GrantSpec, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
     Inputs, OpenMode, OwnerSignature, Store, data_cid, peer_did, protocol_hash, signed_message,

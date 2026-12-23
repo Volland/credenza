@@ -27,12 +27,33 @@ pub fn load_lines(files: &[PathBuf]) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-/// Every recorded case: `lean/oracle/cases/*.jsonl` and `lean/oracle/cases/regressions/*.jsonl`.
+/// Every recorded case: `lean/oracle/cases/*.jsonl` and the `*.jsonl` of every directory below it
+/// (`regressions/`, the record-queries corpus `query/`), directories in name order.
 // @tg: implements:: [[openspec:differential-oracle#Disagreements become regression cases]] {note: "every regression file is run"}
 pub fn recorded_files(cases: &Path) -> Vec<PathBuf> {
     let mut v = case_files(cases);
-    v.extend(case_files(&cases.join("regressions")));
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(cases)
+        .map(|rd| rd.filter_map(|e| e.ok().map(|e| e.path())).collect())
+        .unwrap_or_default();
+    dirs.retain(|p| p.is_dir());
+    dirs.sort();
+    for d in dirs {
+        v.extend(case_files(&d));
+    }
     v
+}
+
+/// The kinds the language bindings answer as pure functions (language-bindings "Bindings return
+/// what the core returns"): the record-queries kinds (`query-*`) are answered over a store and are
+/// not part of the binding corpus.
+pub const BINDING_KINDS: [&str; 4] = ["decide", "route", "visible", "accept"];
+
+/// Whether a recorded case line is of a kind in [`BINDING_KINDS`].
+pub fn is_binding_case(line: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(line)
+        .ok()
+        .and_then(|v| v.get("kind").and_then(|k| k.as_str()).map(str::to_owned))
+        .is_some_and(|k| BINDING_KINDS.contains(&k.as_str()))
 }
 
 /// `(requirement, scenario)` pairs of a spec file.
