@@ -28,3 +28,36 @@ export class Kek {
   wrap (dek) { return Buffer.from(dek.map((b, i) => b ^ this.pad[i % 32])) }
   unwrap (wrapped) { return Buffer.from(wrapped.map((b, i) => b ^ this.pad[i % 32])) }
 }
+
+/** 2027-01-15T08:00:00Z. */
+export const NOW = 1_800_000_000_000
+
+/** Compiled inputs with protocol `P1`, whose type `note` anyone may create. */
+export const NOTES = JSON.stringify({
+  protocols: [{ hash: 'P1', rules: [{ path: ['note'], custody: 'node', actions: [{ who: { t: 'anyone' }, can: ['create'] }] }] }]
+})
+
+/**
+ * The owner-store case (m1-storage-ingest task 5.17): a fresh composite key's did:peer:2 opens a
+ * store under `dir`, imports its own DID, ingests one owner message twice and a malformed payload.
+ */
+export function ownerStoreCase (dir) {
+  const key = core.CompositeKey.generate()
+  const did = core.peerDid(key.publicMultikey())
+  const store = core.Store.open(dir, did, 'create')
+  const source = core.DidSource.peer(did)
+  const imported = store.importDid(source, { signer: did, signature: key.sign(source.importRequest()) }, NOW)
+  const message = JSON.stringify({
+    op: 'create',
+    author: did,
+    protocol: { uri: 'https://example.com/protocols/notes', hash: 'P1' },
+    path: ['note'],
+    dateCreated: '2027-01-15T08:00:00Z'
+  })
+  const signed = core.signedMessage(message, key.signMessage(message))
+  const inputs = core.Inputs.fromJson(NOTES)
+  const admitted = store.ingest(signed, inputs, NOW)
+  const existing = store.ingest(signed, inputs, NOW + 1)
+  const refused = store.ingest(Buffer.from('not a message'), inputs, NOW)
+  return { imported, admitted, existing, refused }
+}

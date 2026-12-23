@@ -12,6 +12,19 @@ FLAG=(--release)
 if [[ "${1:-}" == "--debug" ]]; then PROFILE=debug; FLAG=(); fi
 TARGETS=(aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin)
 
+# The facade's owner store bundles SQLite (C), which cc-rs compiles with the first `clang` on PATH.
+# When that clang cannot build for iOS (a broken Homebrew LLVM, for one), use Xcode's.
+probe="$(mktemp -d)"
+echo 'int x;' > "$probe/t.c"
+if ! (clang --target=arm64-apple-ios -c "$probe/t.c" -o "$probe/t.o" || exit 1) >/dev/null 2>&1; then
+  xclang="$(xcrun -f clang)"
+  for t in "${TARGETS[@]}"; do
+    var="CC_${t//-/_}"
+    if [[ -z "${!var:-}" ]]; then export "$var=$xclang"; fi
+  done
+fi
+rm -rf "$probe"
+
 for t in "${TARGETS[@]}"; do
   cargo build --locked -q -p credenza-ffi --lib --target "$t" ${FLAG[@]+"${FLAG[@]}"}
 done

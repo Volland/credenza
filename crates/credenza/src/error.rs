@@ -30,6 +30,33 @@ pub enum CredenzaError {
     DecodeError(String),
     #[error("KeyUnwrapFailed: {0}")]
     KeyUnwrapFailed(String),
+    /// The owner has no store and the caller did not ask to create one.
+    #[error("OwnerNotFound: {0}")]
+    OwnerNotFound(String),
+    /// Another writer holds the owner's store.
+    #[error("StoreLocked: {0}")]
+    StoreLocked(String),
+    /// The store records a layout this core does not support.
+    #[error("UnsupportedLayout: {0}")]
+    UnsupportedLayout(String),
+    /// A write to a store opened read-only.
+    #[error("ReadOnly: {0}")]
+    ReadOnly(String),
+    /// The device is full; nothing was committed.
+    #[error("StorageFull: {0}")]
+    StorageFull(String),
+    /// Any other storage failure (corrupt blob, inconsistent store, host I/O).
+    #[error("StoreFailed: {0}")]
+    StoreFailed(String),
+    /// A did:webvh log failed verification; nothing was stored.
+    #[error("DidLogInvalid: {0}")]
+    DidLogInvalid(String),
+    /// An imported did:webvh log does not extend the stored log; a receipt was written.
+    #[error("DidLogForked: {0}")]
+    DidLogForked(String),
+    /// A DID that does not parse.
+    #[error("DidInvalid: {0}")]
+    DidInvalid(String),
     /// An internal failure, including a contained panic; never carries a panic payload.
     #[error("InternalError: {0}")]
     InternalError(String),
@@ -51,12 +78,21 @@ impl CredenzaError {
             Self::InvalidDocument(_) => "InvalidDocument",
             Self::DecodeError(_) => "DecodeError",
             Self::KeyUnwrapFailed(_) => "KeyUnwrapFailed",
+            Self::OwnerNotFound(_) => "OwnerNotFound",
+            Self::StoreLocked(_) => "StoreLocked",
+            Self::UnsupportedLayout(_) => "UnsupportedLayout",
+            Self::ReadOnly(_) => "ReadOnly",
+            Self::StorageFull(_) => "StorageFull",
+            Self::StoreFailed(_) => "StoreFailed",
+            Self::DidLogInvalid(_) => "DidLogInvalid",
+            Self::DidLogForked(_) => "DidLogForked",
+            Self::DidInvalid(_) => "DidInvalid",
             Self::InternalError(_) => "InternalError",
         }
     }
 
     /// Every code, in declaration order (for the bindings' manifest and tests).
-    pub const CODES: [&'static str; 13] = [
+    pub const CODES: [&'static str; 22] = [
         "MalformedSignature",
         "SignatureInvalid",
         "OpenFailed",
@@ -69,6 +105,15 @@ impl CredenzaError {
         "InvalidDocument",
         "DecodeError",
         "KeyUnwrapFailed",
+        "OwnerNotFound",
+        "StoreLocked",
+        "UnsupportedLayout",
+        "ReadOnly",
+        "StorageFull",
+        "StoreFailed",
+        "DidLogInvalid",
+        "DidLogForked",
+        "DidInvalid",
         "InternalError",
     ];
 }
@@ -129,5 +174,35 @@ impl From<cz_jsonld::JsonLdError> for CredenzaError {
 impl From<cz_crypto::jcs::JcsError> for CredenzaError {
     fn from(e: cz_crypto::jcs::JcsError) -> Self {
         Self::DecodeError(e.to_string())
+    }
+}
+
+impl From<cz_store::StoreError> for CredenzaError {
+    fn from(e: cz_store::StoreError) -> Self {
+        use cz_store::StoreError as E;
+        let detail = e.to_string();
+        match e {
+            E::OwnerNotFound => Self::OwnerNotFound(detail),
+            E::StoreLocked => Self::StoreLocked(detail),
+            E::UnsupportedLayout { .. } => Self::UnsupportedLayout(detail),
+            E::ReadOnly => Self::ReadOnly(detail),
+            E::StorageFull => Self::StorageFull(detail),
+            _ => Self::StoreFailed(detail),
+        }
+    }
+}
+
+impl From<cz_ingest::IngestError> for CredenzaError {
+    fn from(e: cz_ingest::IngestError) -> Self {
+        use cz_identity::IdentityError as I;
+        use cz_ingest::IngestError as E;
+        let detail = e.to_string();
+        match e {
+            E::Store(s) => s.into(),
+            E::Identity(I::LogForked { .. }) => Self::DidLogForked(detail),
+            E::Identity(I::DidInvalid { .. }) | E::DidInvalid { .. } => Self::DidInvalid(detail),
+            E::Identity(_) => Self::DidLogInvalid(detail),
+            _ => Self::StoreFailed(detail),
+        }
     }
 }

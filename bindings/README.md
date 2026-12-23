@@ -19,8 +19,17 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   `accept_inbound`, `accept_composite`, `XWingKey`, `seal`, `jcs`.
 - Pinned JSON-LD: `expand` and `canonicalize`, with a `PinManifest`, a host `ContextStore` and
   `Limits`.
+- Owner storage and ingest: `Store.open(root, owner_vid, mode)` opens an owner's store under a
+  directory; `Store.ingest(signed_message, inputs, now_ms)` is the only write path and returns an
+  `IngestResult` (`outcome` admitted, existing, refused or receiptOnly, with the record CID, the
+  witness JSON, or the refusal's stage, rule and receipt); `Store.import_did(source, owner_signature,
+  now_ms)` seeds an author DID from a `DidSource` (did:webvh log or `did:peer:2`), signed by the owner
+  over `source.import_request()`. Authors sign messages with `CompositeKey.sign_message` and wrap them
+  with `signed_message`; `peer_did` gives a composite key's `did:peer:2`, `data_cid` a data CID.
+  `Inputs.from_json` carries the compiled protocols, grants and policy (oracle JSON, plus per-type
+  rules and contexts) until protocol documents compile into them.
 - Errors: one `CredenzaError` type (`CredenzaException` in Kotlin) whose `code` is the variant
-  name (`MalformedSignature`, `KeyUnwrapFailed`, `InternalError`, …) and whose `detail` is the
+  name (`MalformedSignature`, `KeyUnwrapFailed`, `StoreLocked`, `InternalError`, …) and whose `detail` is the
   text (Node: the `Error`'s `message`). A panic inside the core surfaces as `InternalError`
   with no panic text.
 

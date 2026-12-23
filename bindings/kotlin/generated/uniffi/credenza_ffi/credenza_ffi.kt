@@ -789,6 +789,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_canonicalize(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_func_data_cid(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_func_decide(
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_default_limits(
@@ -797,11 +799,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_jcs(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_func_peer_did(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_func_policy_wf(
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_route(
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_seal(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_func_signed_message(
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_verify_composite(
     ): Int
@@ -813,13 +819,19 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_compositekey_sign(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_method_compositekey_sign_message(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_method_contextstore_get(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_dataset_quad_count(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_decision_to_json(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_method_didsource_import_request(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_method_grant_to_json(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_inputs_to_json(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_keyencryptionkey_wrap(
     ): Int
@@ -837,6 +849,12 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_state_to_json(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_import_did(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_ingest(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_owner_vid(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_xwingkey_open(
@@ -849,7 +867,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_constructor_decision_from_json(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_constructor_didsource_peer(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_constructor_didsource_webvh(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_constructor_grant_from_json(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_constructor_inputs_from_json(
     ): Int
     external fun uniffi_credenza_ffi_checksum_constructor_message_from_json(
     ): Int
@@ -862,6 +886,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_credenza_ffi_checksum_constructor_record_from_json(
     ): Int
     external fun uniffi_credenza_ffi_checksum_constructor_state_from_json(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_constructor_store_open(
     ): Int
     external fun uniffi_credenza_ffi_checksum_constructor_xwingkey_generate(
     ): Int
@@ -904,6 +930,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_compositekey_sign(`ptr`: Long,`payloadJson`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_compositekey_sign_message(`ptr`: Long,`messageJson`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_clone_contextstore(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_free_contextstore(`handle`: Long,uniffi_out_err: Pointer, 
@@ -926,6 +954,16 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_credenza_ffi_fn_method_decision_to_json(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_clone_didsource(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_free_didsource(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_credenza_ffi_fn_constructor_didsource_peer(`did`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_constructor_didsource_webvh(`log`: RustBuffer.ByValue,`witness`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_method_didsource_import_request(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_clone_grant(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_free_grant(`handle`: Long,uniffi_out_err: Pointer, 
@@ -933,6 +971,14 @@ internal object UniffiLib {
     external fun uniffi_credenza_ffi_fn_constructor_grant_from_json(`json`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_method_grant_to_json(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_clone_inputs(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_free_inputs(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_credenza_ffi_fn_constructor_inputs_from_json(`json`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_method_inputs_to_json(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_clone_keyencryptionkey(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -992,6 +1038,18 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_credenza_ffi_fn_method_state_to_json(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_clone_store(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_free_store(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_credenza_ffi_fn_constructor_store_open(`root`: RustBuffer.ByValue,`ownerVid`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_credenza_ffi_fn_method_store_import_did(`ptr`: Long,`source`: Long,`ownerSignature`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_ingest(`ptr`: Long,`signedMessage`: RustBuffer.ByValue,`inputs`: Long,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_owner_vid(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_clone_xwingkey(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_free_xwingkey(`handle`: Long,uniffi_out_err: Pointer, 
@@ -1012,6 +1070,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_func_canonicalize(`dataset`: Long,`hash`: RustBuffer.ByValue,`limits`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_func_data_cid(`data`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_func_decide(`state`: Long,`policy`: Long,`message`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_func_default_limits(uniffi_out_err: Pointer, 
@@ -1020,11 +1080,15 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_credenza_ffi_fn_func_jcs(`json`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_func_peer_did(`publicMultikey`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_func_policy_wf(`policy`: Long,uniffi_out_err: Pointer, 
     ): Byte
     external fun uniffi_credenza_ffi_fn_func_route(`host`: RustBuffer.ByValue,`state`: Long,`policy`: Long,`message`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_func_seal(`recipientPublic`: RustBuffer.ByValue,`aad`: RustBuffer.ByValue,`plaintext`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_func_signed_message(`messageJson`: RustBuffer.ByValue,`authorSig`: RustBuffer.ByValue,`data`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_func_verify_composite(`publicMultikey`: RustBuffer.ByValue,`payloadJson`: RustBuffer.ByValue,`signature`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
@@ -1158,6 +1222,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_func_canonicalize() and 0xFFFF) != 8662) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_func_data_cid() and 0xFFFF) != 54123) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_func_decide() and 0xFFFF) != 59187) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1170,6 +1237,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_func_jcs() and 0xFFFF) != 38395) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_func_peer_did() and 0xFFFF) != 52408) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_func_policy_wf() and 0xFFFF) != 7605) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1177,6 +1247,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_func_seal() and 0xFFFF) != 35837) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_func_signed_message() and 0xFFFF) != 45793) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_func_verify_composite() and 0xFFFF) != 48783) {
@@ -1194,6 +1267,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_method_compositekey_sign() and 0xFFFF) != 47360) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_method_compositekey_sign_message() and 0xFFFF) != 2923) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_method_contextstore_get() and 0xFFFF) != 29131) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1203,7 +1279,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_method_decision_to_json() and 0xFFFF) != 48315) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_method_didsource_import_request() and 0xFFFF) != 49465) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_method_grant_to_json() and 0xFFFF) != 63320) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_inputs_to_json() and 0xFFFF) != 53429) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_keyencryptionkey_wrap() and 0xFFFF) != 8163) {
@@ -1230,6 +1312,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_method_state_to_json() and 0xFFFF) != 18686) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_import_did() and 0xFFFF) != 38306) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_ingest() and 0xFFFF) != 37000) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_owner_vid() and 0xFFFF) != 60179) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped() and 0xFFFF) != 12354) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1248,7 +1339,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_constructor_decision_from_json() and 0xFFFF) != 6997) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_constructor_didsource_peer() and 0xFFFF) != 5407) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_constructor_didsource_webvh() and 0xFFFF) != 64941) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_constructor_grant_from_json() and 0xFFFF) != 6505) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_constructor_inputs_from_json() and 0xFFFF) != 31173) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_constructor_message_from_json() and 0xFFFF) != 18828) {
@@ -1267,6 +1367,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_constructor_state_from_json() and 0xFFFF) != 61136) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_constructor_store_open() and 0xFFFF) != 20565) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_constructor_xwingkey_generate() and 0xFFFF) != 37815) {
@@ -1489,6 +1592,29 @@ public object FfiConverterULong: FfiConverter<ULong, Long> {
 /**
  * @suppress
  */
+public object FfiConverterLong: FfiConverter<Long, Long> {
+    override fun lift(value: Long): Long {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Long {
+        return buf.getLong()
+    }
+
+    override fun lower(value: Long): Long {
+        return value
+    }
+
+    override fun allocationSize(value: Long) = 8UL
+
+    override fun write(value: Long, buf: ByteBuffer) {
+        buf.putLong(value)
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterBoolean: FfiConverter<Boolean, Byte> {
     override fun lift(value: Byte): Boolean {
         return value.toInt() != 0
@@ -1692,6 +1818,11 @@ public interface CompositeKeyInterface {
     
     fun `sign`(`payloadJson`: kotlin.String): kotlin.String
     
+    /**
+     * The author signature of a message, for `signed_message`.
+     */
+    fun `signMessage`(`messageJson`: kotlin.String): kotlin.String
+    
     companion object
 }
 
@@ -1842,6 +1973,24 @@ open class CompositeKey: Disposable, AutoCloseable, CompositeKeyInterface
         it,
         
         FfiConverterString.lower(`payloadJson`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The author signature of a message, for `signed_message`.
+     */
+    @Throws(CredenzaException::class)override fun `signMessage`(`messageJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_compositekey_sign_message(
+        it,
+        
+        FfiConverterString.lower(`messageJson`),_status)
 }
     }
     )
@@ -2877,6 +3026,308 @@ public object FfiConverterTypeDecision: FfiConverter<Decision, Long> {
 //
 
 
+/**
+ * What an owner imports: a did:webvh log or a `did:peer:2`.
+ */
+public interface DidSourceInterface {
+    
+    /**
+     * The JSON request the owner signs with `CompositeKey.sign`.
+     */
+    fun `importRequest`(): kotlin.String
+    
+    companion object
+}
+
+/**
+ * What an owner imports: a did:webvh log or a `did:peer:2`.
+ */
+open class DidSource: Disposable, AutoCloseable, DidSourceInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_credenza_ffi_fn_free_didsource(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_credenza_ffi_fn_clone_didsource(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * The JSON request the owner signs with `CompositeKey.sign`.
+     */
+    @Throws(CredenzaException::class)override fun `importRequest`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_didsource_import_request(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    companion object {
+        
+    /**
+     * A `did:peer:2` identifier.
+     */ fun `peer`(`did`: kotlin.String): DidSource {
+            return FfiConverterTypeDidSource.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_constructor_didsource_peer(
+    
+        
+        FfiConverterString.lower(`did`),_status)
+}
+    )
+    }
+    
+
+        
+    /**
+     * A did:webvh log (JSON Lines) and its witness file, if any.
+     */ fun `webvh`(`log`: kotlin.ByteArray, `witness`: kotlin.ByteArray?): DidSource {
+            return FfiConverterTypeDidSource.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_constructor_didsource_webvh(
+    
+        
+        FfiConverterByteArray.lower(`log`),
+        FfiConverterOptionalByteArray.lower(`witness`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDidSource: FfiConverter<DidSource, Long> {
+    override fun lower(value: DidSource): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): DidSource {
+        return DidSource(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): DidSource {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: DidSource) = 8UL
+
+    override fun write(value: DidSource, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 public interface GrantInterface {
     
     /**
@@ -3058,6 +3509,293 @@ public object FfiConverterTypeGrant: FfiConverter<Grant, Long> {
     override fun allocationSize(value: Grant) = 8UL
 
     override fun write(value: Grant, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+ */
+public interface InputsInterface {
+    
+    /**
+     * The JCS form of the document, defaults filled in.
+     */
+    fun `toJson`(): kotlin.String
+    
+    companion object
+}
+
+/**
+ * Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+ */
+open class Inputs: Disposable, AutoCloseable, InputsInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_credenza_ffi_fn_free_inputs(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_credenza_ffi_fn_clone_inputs(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    /**
+     * The JCS form of the document, defaults filled in.
+     */
+    @Throws(CredenzaException::class)override fun `toJson`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_inputs_to_json(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    companion object {
+        
+    /**
+     * Decode an inputs document (`{}`: no protocol, grant or policy).
+     */
+    @Throws(CredenzaException::class) fun `fromJson`(`json`: kotlin.String): Inputs {
+            return FfiConverterTypeInputs.lift(
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_constructor_inputs_from_json(
+    
+        
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeInputs: FfiConverter<Inputs, Long> {
+    override fun lower(value: Inputs): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): Inputs {
+        return Inputs(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): Inputs {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: Inputs) = 8UL
+
+    override fun write(value: Inputs, buf: ByteBuffer) {
         buf.putLong(lower(value))
     }
 }
@@ -5209,6 +5947,324 @@ public object FfiConverterTypeState: FfiConverter<State, Long> {
 
 
 /**
+ * One owner's store under a directory of the native filesystem.
+ */
+public interface StoreInterface {
+    
+    fun `importDid`(`source`: DidSource, `ownerSignature`: OwnerSignature, `nowMs`: kotlin.Long): ImportResult
+    
+    fun `ingest`(`signedMessage`: kotlin.ByteArray, `inputs`: Inputs, `nowMs`: kotlin.Long): IngestResult
+    
+    fun `ownerVid`(): kotlin.String
+    
+    companion object
+}
+
+/**
+ * One owner's store under a directory of the native filesystem.
+ */
+open class Store: Disposable, AutoCloseable, StoreInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_credenza_ffi_fn_free_store(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_credenza_ffi_fn_clone_store(handle, status).also {
+                // Use a reachability fence to ensure this object isn't finalized while `handle` is
+                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+                // finalize this object and free the handle before Rust can clone it.
+                java.lang.ref.Reference.reachabilityFence(this)
+            }
+        }
+    }
+
+    
+    @Throws(CredenzaException::class)override fun `importDid`(`source`: DidSource, `ownerSignature`: OwnerSignature, `nowMs`: kotlin.Long): ImportResult {
+            return FfiConverterTypeImportResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_import_did(
+        it,
+        
+        FfiConverterTypeDidSource.lower(`source`),
+        FfiConverterTypeOwnerSignature.lower(`ownerSignature`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CredenzaException::class)override fun `ingest`(`signedMessage`: kotlin.ByteArray, `inputs`: Inputs, `nowMs`: kotlin.Long): IngestResult {
+            return FfiConverterTypeIngestResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_ingest(
+        it,
+        
+        FfiConverterByteArray.lower(`signedMessage`),
+        FfiConverterTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CredenzaException::class)override fun `ownerVid`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_owner_vid(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    companion object {
+        
+    @Throws(CredenzaException::class) fun `open`(`root`: kotlin.String, `ownerVid`: kotlin.String, `mode`: OpenMode): Store {
+            return FfiConverterTypeStore.lift(
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_constructor_store_open(
+    
+        
+        FfiConverterString.lower(`root`),
+        FfiConverterString.lower(`ownerVid`),
+        FfiConverterTypeOpenMode.lower(`mode`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStore: FfiConverter<Store, Long> {
+    override fun lower(value: Store): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): Store {
+        return Store(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): Store {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: Store) = 8UL
+
+    override fun write(value: Store, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * An X-Wing seal key; its private half never leaves the core.
  */
 public interface XWingKeyInterface {
@@ -5483,6 +6539,127 @@ public object FfiConverterTypeExpandOptions: FfiConverterRustBuffer<ExpandOption
 
 
 
+data class ImportResult (
+    var `outcome`: ImportOutcome
+    , 
+    var `did`: kotlin.String?
+    , 
+    var `records`: List<kotlin.String>
+    , 
+    var `stage`: kotlin.String?
+    , 
+    var `rule`: kotlin.String?
+    , 
+    var `receipt`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImportResult: FfiConverterRustBuffer<ImportResult> {
+    override fun read(buf: ByteBuffer): ImportResult {
+        return ImportResult(
+            FfiConverterTypeImportOutcome.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ImportResult) = (
+            FfiConverterTypeImportOutcome.allocationSize(value.`outcome`) +
+            FfiConverterOptionalString.allocationSize(value.`did`) +
+            FfiConverterSequenceString.allocationSize(value.`records`) +
+            FfiConverterOptionalString.allocationSize(value.`stage`) +
+            FfiConverterOptionalString.allocationSize(value.`rule`) +
+            FfiConverterOptionalString.allocationSize(value.`receipt`)
+    )
+
+    override fun write(value: ImportResult, buf: ByteBuffer) {
+            FfiConverterTypeImportOutcome.write(value.`outcome`, buf)
+            FfiConverterOptionalString.write(value.`did`, buf)
+            FfiConverterSequenceString.write(value.`records`, buf)
+            FfiConverterOptionalString.write(value.`stage`, buf)
+            FfiConverterOptionalString.write(value.`rule`, buf)
+            FfiConverterOptionalString.write(value.`receipt`, buf)
+    }
+}
+
+
+
+data class IngestResult (
+    var `outcome`: IngestOutcome
+    , 
+    var `recordCid`: kotlin.String?
+    , 
+    var `witnessJson`: kotlin.String?
+    , 
+    var `stage`: kotlin.String?
+    , 
+    var `rule`: kotlin.String?
+    , 
+    var `receipt`: kotlin.String?
+    , 
+    var `error`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeIngestResult: FfiConverterRustBuffer<IngestResult> {
+    override fun read(buf: ByteBuffer): IngestResult {
+        return IngestResult(
+            FfiConverterTypeIngestOutcome.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: IngestResult) = (
+            FfiConverterTypeIngestOutcome.allocationSize(value.`outcome`) +
+            FfiConverterOptionalString.allocationSize(value.`recordCid`) +
+            FfiConverterOptionalString.allocationSize(value.`witnessJson`) +
+            FfiConverterOptionalString.allocationSize(value.`stage`) +
+            FfiConverterOptionalString.allocationSize(value.`rule`) +
+            FfiConverterOptionalString.allocationSize(value.`receipt`) +
+            FfiConverterOptionalString.allocationSize(value.`error`)
+    )
+
+    override fun write(value: IngestResult, buf: ByteBuffer) {
+            FfiConverterTypeIngestOutcome.write(value.`outcome`, buf)
+            FfiConverterOptionalString.write(value.`recordCid`, buf)
+            FfiConverterOptionalString.write(value.`witnessJson`, buf)
+            FfiConverterOptionalString.write(value.`stage`, buf)
+            FfiConverterOptionalString.write(value.`rule`, buf)
+            FfiConverterOptionalString.write(value.`receipt`, buf)
+            FfiConverterOptionalString.write(value.`error`, buf)
+    }
+}
+
+
+
 data class Limits (
     var `maxBytes`: kotlin.ULong
     , 
@@ -5531,6 +6708,44 @@ public object FfiConverterTypeLimits: FfiConverterRustBuffer<Limits> {
             FfiConverterULong.write(value.`maxContexts`, buf)
             FfiConverterULong.write(value.`maxQuads`, buf)
             FfiConverterULong.write(value.`maxHndqCalls`, buf)
+    }
+}
+
+
+
+data class OwnerSignature (
+    var `signer`: kotlin.String
+    , 
+    var `signature`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOwnerSignature: FfiConverterRustBuffer<OwnerSignature> {
+    override fun read(buf: ByteBuffer): OwnerSignature {
+        return OwnerSignature(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OwnerSignature) = (
+            FfiConverterString.allocationSize(value.`signer`) +
+            FfiConverterString.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: OwnerSignature, buf: ByteBuffer) {
+            FfiConverterString.write(value.`signer`, buf)
+            FfiConverterString.write(value.`signature`, buf)
     }
 }
 
@@ -5699,6 +6914,96 @@ sealed class CredenzaException: kotlin.Exception() {
             get() = "code=${ `code` }, detail=${ `detail` }"
     }
     
+    class OwnerNotFound(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class StoreLocked(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class UnsupportedLayout(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class ReadOnly(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class StorageFull(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class StoreFailed(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class DidLogInvalid(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class DidLogForked(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
+    class DidInvalid(
+        
+        val `code`: kotlin.String, 
+        
+        val `detail`: kotlin.String
+        ) : CredenzaException() {
+        override val message
+            get() = "code=${ `code` }, detail=${ `detail` }"
+    }
+    
     class InternalException(
         
         val `code`: kotlin.String, 
@@ -5776,7 +7081,43 @@ public object FfiConverterTypeCredenzaError : FfiConverterRustBuffer<CredenzaExc
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 )
-            13 -> CredenzaException.InternalException(
+            13 -> CredenzaException.OwnerNotFound(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            14 -> CredenzaException.StoreLocked(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            15 -> CredenzaException.UnsupportedLayout(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            16 -> CredenzaException.ReadOnly(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            17 -> CredenzaException.StorageFull(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            18 -> CredenzaException.StoreFailed(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            19 -> CredenzaException.DidLogInvalid(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            20 -> CredenzaException.DidLogForked(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            21 -> CredenzaException.DidInvalid(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            22 -> CredenzaException.InternalException(
                 FfiConverterString.read(buf),
                 FfiConverterString.read(buf),
                 )
@@ -5853,6 +7194,60 @@ public object FfiConverterTypeCredenzaError : FfiConverterRustBuffer<CredenzaExc
                 + FfiConverterString.allocationSize(value.`detail`)
             )
             is CredenzaException.KeyUnwrapFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.OwnerNotFound -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.StoreLocked -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.UnsupportedLayout -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.ReadOnly -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.StorageFull -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.StoreFailed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.DidLogInvalid -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.DidLogForked -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is CredenzaException.DidInvalid -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
                 + FfiConverterString.allocationSize(value.`code`)
@@ -5941,8 +7336,62 @@ public object FfiConverterTypeCredenzaError : FfiConverterRustBuffer<CredenzaExc
                 FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
-            is CredenzaException.InternalException -> {
+            is CredenzaException.OwnerNotFound -> {
                 buf.putInt(13)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.StoreLocked -> {
+                buf.putInt(14)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.UnsupportedLayout -> {
+                buf.putInt(15)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.ReadOnly -> {
+                buf.putInt(16)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.StorageFull -> {
+                buf.putInt(17)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.StoreFailed -> {
+                buf.putInt(18)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.DidLogInvalid -> {
+                buf.putInt(19)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.DidLogForked -> {
+                buf.putInt(20)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.DidInvalid -> {
+                buf.putInt(21)
+                FfiConverterString.write(value.`code`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is CredenzaException.InternalException -> {
+                buf.putInt(22)
                 FfiConverterString.write(value.`code`, buf)
                 FfiConverterString.write(value.`detail`, buf)
                 Unit
@@ -6054,6 +7503,111 @@ public object FfiConverterTypeHostError : FfiConverterRustBuffer<HostException> 
 
 
 
+enum class ImportOutcome {
+    
+    IMPORTED,
+    REFUSED;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImportOutcome: FfiConverterRustBuffer<ImportOutcome> {
+    override fun read(buf: ByteBuffer) = try {
+        ImportOutcome.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ImportOutcome) = 4UL
+
+    override fun write(value: ImportOutcome, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class IngestOutcome {
+    
+    ADMITTED,
+    EXISTING,
+    REFUSED,
+    RECEIPT_ONLY;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeIngestOutcome: FfiConverterRustBuffer<IngestOutcome> {
+    override fun read(buf: ByteBuffer) = try {
+        IngestOutcome.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: IngestOutcome) = 4UL
+
+    override fun write(value: IngestOutcome, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class OpenMode {
+    
+    READ,
+    WRITE,
+    CREATE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOpenMode: FfiConverterRustBuffer<OpenMode> {
+    override fun read(buf: ByteBuffer) = try {
+        OpenMode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: OpenMode) = 4UL
+
+    override fun write(value: OpenMode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class Strength {
     
     CLASSICAL,
@@ -6149,6 +7703,34 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
         }
     }
 }
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
     @Throws(CredenzaException::class) fun `acceptComposite`(`ed25519`: kotlin.Boolean, `mlDsa65`: kotlin.Boolean): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCallWithError(CredenzaException) { _status ->
@@ -6184,6 +7766,18 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
         FfiConverterTypeDataset.lower(`dataset`),
         FfiConverterTypeCanonHash.lower(`hash`),
         FfiConverterTypeLimits.lower(`limits`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CredenzaException::class) fun `dataCid`(`data`: kotlin.ByteArray): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_func_data_cid(
+    
+        
+        FfiConverterByteArray.lower(`data`),_status)
 }
     )
     }
@@ -6244,6 +7838,18 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
     }
     
 
+    @Throws(CredenzaException::class) fun `peerDid`(`publicMultikey`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_func_peer_did(
+    
+        
+        FfiConverterString.lower(`publicMultikey`),_status)
+}
+    )
+    }
+    
+
     @Throws(CredenzaException::class) fun `policyWf`(`policy`: Policy): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCallWithError(CredenzaException) { _status ->
@@ -6280,6 +7886,20 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
         FfiConverterString.lower(`recipientPublic`),
         FfiConverterByteArray.lower(`aad`),
         FfiConverterByteArray.lower(`plaintext`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CredenzaException::class) fun `signedMessage`(`messageJson`: kotlin.String, `authorSig`: kotlin.String, `data`: kotlin.ByteArray?): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_func_signed_message(
+    
+        
+        FfiConverterString.lower(`messageJson`),
+        FfiConverterString.lower(`authorSig`),
+        FfiConverterOptionalByteArray.lower(`data`),_status)
 }
     )
     }

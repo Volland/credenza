@@ -21,6 +21,12 @@ cz-model.workspace = true
 cz-authz.workspace = true
 cz-crypto.workspace = true
 cz-jsonld.workspace = true
+# Owner storage and ingest (m1-storage-ingest task 5.17): the native filesystem host, since the
+# bindings target native platforms.
+cz-store.workspace = true
+cz-store-native.workspace = true
+cz-ingest.workspace = true
+cz-identity.workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["std"] }
 base64ct.workspace = true
@@ -37,3 +43,4 @@ static_assertions.workspace = true
 cz-jsonld.workspace = true
 cz-oracle.workspace = true
 proptest.workspace = true
+tempfile.workspace = true
