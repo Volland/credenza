@@ -1,0 +1,9 @@
+# W3C SHACL test suite (m1-protocols-grants-policy task 1.2, design "Pins").
+# Source: https://github.com/w3c/data-shapes, directory data-shapes-test-suite/tests/core.
+suite = "81ce3541fe862689146945a6b65abb50f60f2b00"
+# Vendored: the core cases whose shapes use only the closed subset of
+# protocol-definitions "Shapes use a closed SHACL subset" (sh:targetClass, sh:property, sh:path
+# as one IRI, sh:minCount, sh:maxCount, sh:datatype, sh:class, sh:nodeKind, sh:in, sh:minLength,
+# sh:maxLength), plus cases that select focus nodes with sh:targetNode, which the test harness
+# alone understands. Excluded: sequence and other complex paths, and every other constraint.
+# Licence: W3C Software and Document License (LICENSE.md).

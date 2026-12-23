@@ -1,10 +1,10 @@
 ## 1. Prerequisites
 
-- [ ] 1.1 Confirm `m1-storage-ingest` is archived, or that its crates `cz-store`, `cz-identity` and `cz-ingest` are complete on main (its tasks 2–6 done).
+- [x] 1.1 Confirm `m1-storage-ingest` is archived, or that its crates `cz-store`, `cz-identity` and `cz-ingest` are complete on main (its tasks 2–6 done).
   - **Spec:** proposal "M1 sequence"; design D25.
   - **Proof:** n/a.
   - **Verify:** `ls -d openspec/changes/archive/*-m1-storage-ingest`, or `openspec instructions apply --change m1-storage-ingest --json` → tasks 2.x–6.x complete.
-- [ ] 1.2 PREREQUISITE, owner W3C, outside this repository: pin the W3C SHACL test suite (`w3c/data-shapes`) at a commit, and vendor the cases of the closed subset under `crates/cz-protocol/tests/shacl/` with a `PINS` file.
+- [x] 1.2 PREREQUISITE, owner W3C, outside this repository: pin the W3C SHACL test suite (`w3c/data-shapes`) at a commit, and vendor the cases of the closed subset under `crates/cz-protocol/tests/shacl/` with a `PINS` file.
   - **Spec:** design "Pins"; [[openspec:protocol-definitions#Shapes use a closed SHACL subset]].
   - **Proof:** n/a (prerequisite). Evidence: `PINS`.
   - **Verify:** `grep -oE '[0-9a-f]{40}' crates/cz-protocol/tests/shacl/PINS | wc -l` → 1.
