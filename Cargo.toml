@@ -13,6 +13,7 @@ members = [
     "crates/credenza-node",
     "crates/cz-store",
     "crates/cz-store-native",
+    "crates/cz-store-opfs",
 ]
 
 [workspace.package]
@@ -45,6 +46,21 @@ cz-model = { path = "crates/cz-model" }
 # Owner storage (m1-storage-ingest group 2): pure logic over host traits, and the filesystem host.
 cz-store = { path = "crates/cz-store" }
 cz-store-native = { path = "crates/cz-store-native" }
+cz-store-opfs = { path = "crates/cz-store-opfs" }
+# The wasm32 SQLite host of the same tiramemsu revision (SQLite compiled to WebAssembly, OPFS
+# sync-access-handle pool VFS), used by cz-store-opfs only.
+tm-wasm = { git = "https://github.com/Volland/tiramemsu", rev = "360167bdefeef4e3ec09ac24ab767bf859dca5dd" }
+# tiramemsu's executor traits (Host, Executor, HostRegistry), for cz-store-opfs's connection guard.
+tm-core = { git = "https://github.com/Volland/tiramemsu", rev = "360167bdefeef4e3ec09ac24ab767bf859dca5dd" }
+# cz-store-opfs: the OPFS sync-access-handle pool VFS that tm-wasm registers (its management handle
+# for graph files), and the browser APIs the blob/erasure-log file pool is built on. Same versions as
+# tm-wasm resolves, so there is one SQLite and one VFS registry.
+sqlite-wasm-rs = { version = "=0.5.5", default-features = false }
+sqlite-wasm-vfs = "=0.2.0"
+wasm-bindgen-futures = "=0.4.78"
+js-sys = "=0.3.105"
+web-sys = { version = "=0.3.105", default-features = false }
+getrandom-03 = { package = "getrandom", version = "=0.3.4", default-features = false }
 # cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
 # triggers (the same rusqlite tiramemsu links, bundled SQLite).
 tempfile = "=3.27.0"

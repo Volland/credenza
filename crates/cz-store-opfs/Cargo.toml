@@ -1,0 +1,56 @@
+[package]
+name = "cz-store-opfs"
+description = "Browser host for cz-store: owner graph files, blob directories and erasure logs in the Origin Private File System."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+cz-store.workspace = true
+
+# The host exists only on wasm32-unknown-unknown; on other targets the crate is empty, so the
+# workspace builds and the shared storage suite runs natively against cz-store-native.
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+tm-wasm.workspace = true
+tm-core.workspace = true
+sqlite-wasm-rs.workspace = true
+sqlite-wasm-vfs.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+web-sys = { workspace = true, features = [
+    "DomException",
+    "FileSystemDirectoryHandle",
+    "FileSystemFileHandle",
+    "FileSystemGetDirectoryOptions",
+    "FileSystemGetFileOptions",
+    "FileSystemReadWriteOptions",
+    "FileSystemSyncAccessHandle",
+    "StorageManager",
+    "WorkerGlobalScope",
+    "WorkerNavigator",
+] }
+# Browser randomness (crypto.getRandomValues) for every getrandom generation in the tree: 0.4
+# (fill_random), 0.3 (tiramemsu), 0.2 (aes-siv's rand_core 0.6, behind crypto-shredding).
+getrandom = { workspace = true, features = ["wasm_js"] }
+getrandom-03 = { workspace = true, features = ["wasm_js"] }
+getrandom-02 = { workspace = true, features = ["js"] }
+
+[dev-dependencies]
+cz-crypto.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+cz-store-native.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dev-dependencies]
+wasm-bindgen-test.workspace = true
