@@ -178,15 +178,15 @@
 
 ## 7. Annotations
 
-- [ ] 7.1 Annotate the code implementing each `owner-storage` requirement with `@tg: implements:: [[openspec:owner-storage#<Requirement>]]`, adding `{confidence: partial}` where it applies.
+- [x] 7.1 Annotate the code implementing each `owner-storage` requirement with `@tg: implements:: [[openspec:owner-storage#<Requirement>]]`, adding `{confidence: partial}` where it applies.
   - **Spec:** the 13 `owner-storage` requirements.
   - **Proof:** n/a.
   - **Verify:** `tg trace owner-storage --gaps` → 13/13 implemented.
-- [ ] 7.2 Annotate the code implementing each `record-ingest` and `identity-resolution` requirement with `@tg: implements::`.
+- [x] 7.2 Annotate the code implementing each `record-ingest` and `identity-resolution` requirement with `@tg: implements::`.
   - **Spec:** the 16 `record-ingest` and 5 `identity-resolution` requirements.
   - **Proof:** n/a.
   - **Verify:** `tg trace record-ingest --gaps` → 16/16 implemented; `tg trace identity-resolution --gaps` → 5 implemented.
-- [ ] 7.3 Annotate each scenario's test with `@tg: verifies:: [[openspec:<capability>#<Requirement>#<Scenario>]]` directly above the test.
+- [x] 7.3 Annotate each scenario's test with `@tg: verifies:: [[openspec:<capability>#<Requirement>#<Scenario>]]` directly above the test.
   - **Spec:** all 79 scenarios of this change.
   - **Proof:** n/a.
   - **Verify:** `tg trace owner-storage --gaps`, `tg trace record-ingest --gaps` and `tg trace identity-resolution --gaps` → every requirement verified.
@@ -197,7 +197,7 @@
   - **Spec:** design "Decisions".
   - **Proof:** n/a.
   - **Verify:** `tg cypher "MATCH (d:Decision) WHERE d.file CONTAINS 'decisions-storage' RETURN count(d)"` → 19.
-- [ ] 8.2 Add `owner-storage`, `record-ingest` and `identity-resolution` sections to `tg.md/architecture.md`, and list the three capabilities in its `openspec:` frontmatter.
+- [x] 8.2 Add `owner-storage`, `record-ingest` and `identity-resolution` sections to `tg.md/architecture.md`, and list the three capabilities in its `openspec:` frontmatter.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a.
   - **Verify:** `tg check` → all checks passed.
@@ -205,14 +205,14 @@
   - **Spec:** design D2, D5.
   - **Proof:** n/a.
   - **Verify:** `grep -c '^## Erasure log' tg.md/glossary.md` → 1.
-- [ ] 8.4 Run `tg check`, `tg ontology check` and `tg trace <capability> --gaps` for the three capabilities, and close every gap.
+- [x] 8.4 Run `tg check`, `tg ontology check` and `tg trace <capability> --gaps` for the three capabilities, and close every gap.
   - **Spec:** CLAUDE.md post-task checklist.
   - **Proof:** n/a.
   - **Verify:** all three commands report no problems.
 
 ## 9. Final gate
 
-- [ ] 9.1 `openspec validate m1-storage-ingest --strict` and `scripts/carve-check m1-storage-ingest` pass.
+- [x] 9.1 `openspec validate m1-storage-ingest --strict` and `scripts/carve-check m1-storage-ingest` pass.
   - **Spec:** product-spec task 3.1.
   - **Proof:** n/a.
   - **Verify:** both exit 0, with `0 problem(s)`.
