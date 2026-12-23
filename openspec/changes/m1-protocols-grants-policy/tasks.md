@@ -226,7 +226,7 @@
 
 ## 8. Final gate
 
-- [ ] 8.1 `openspec validate m1-protocols-grants-policy --strict` and `scripts/carve-check m1-protocols-grants-policy` pass.
+- [x] 8.1 `openspec validate m1-protocols-grants-policy --strict` and `scripts/carve-check m1-protocols-grants-policy` pass.
   - **Spec:** product-spec task 3.2.
   - **Proof:** n/a.
   - **Verify:** both exit 0, with `0 problem(s)`.
