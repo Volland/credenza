@@ -109,3 +109,65 @@ theorems = ["Credenza.Crypto.failed_rejects", "Credenza.Crypto.unsupported_ignor
 spec = "hybrid-signatures"
 name = "Proof strength of inbound proofs"
 theorems = ["Credenza.Crypto.strength_monotone", "Credenza.Crypto.accept_respects_order"]
+
+# record-queries (m1-records-api): theorems in lean/CredenzaProofs/Query/
+
+[[requirement]]
+spec = "record-queries"
+name = "Query results are visible to the caller"
+theorems = ["Credenza.Query.query_sound", "Credenza.Query.read_sound"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Every visible match is returned"
+theorems = ["Credenza.Query.query_complete", "Credenza.Query.pages_partition"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Owner queries see every present record"
+theorems = ["Credenza.Query.owner_view_all"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Read hides existence"
+theorems = ["Credenza.Query.read_notfound_indistinguishable"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Responses depend only on the grantee view"
+theorems = ["Credenza.Query.respond_factors", "Credenza.Query.query_noninterference"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Pagination is stable under appends"
+theorems = ["Credenza.Query.order_total", "Credenza.Query.cursor_append_stable"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Valid time selects with asOf"
+theorems = ["Credenza.Query.asof_filter"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Transaction-time travel never revives access"
+theorems = ["Credenza.Query.asat_no_revival"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Grant start clips query results"
+theorems = ["Credenza.Query.query_clipped"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Revocation ends query access"
+theorems = ["Credenza.Query.query_after_revoke_empty", "Credenza.Query.query_before_revoke_stable"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Subscriptions deliver exactly the visible admissions"
+theorems = ["Credenza.Query.subscribe_sound", "Credenza.Query.subscribe_complete", "Credenza.Query.subscribe_ends_on_revoke"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Invalid requests are rejected before evaluation"
+theorems = ["Credenza.Query.invalid_independent"]

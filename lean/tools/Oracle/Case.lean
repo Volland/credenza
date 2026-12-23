@@ -1,9 +1,10 @@
 /-
 Oracle cases and results (differential-oracle "Shared case format"). Shell code: it calls only the
-verified definitions of `Credenza.Authz` and `Credenza.Crypto`.
+verified definitions of `Credenza.Authz`, `Credenza.Crypto` and `Credenza.Query`.
 -/
 import Credenza.Authz
 import Credenza.Crypto
+import Credenza.Query
 
 namespace Oracle
 open Credenza.Authz
@@ -20,6 +21,27 @@ instance : Repr (Except Failure Strength) := ⟨fun e _ => match e with
   | .ok s => "ok " ++ repr s
   | .error f => "error " ++ repr f⟩
 
+/-- A record request as decoded from the wire (kinds `query-view`, `query-noninterference`).
+A cursor token that does not decode to an order key is rejected by the decoder, before any record
+is read, with `InvalidQuery { field: "cursor" }` (record-queries "Tampered cursor"); the model's
+`Request.cursor` is already a decoded `Key`. -/
+inductive Wire
+  | req (r : Credenza.Query.Req)
+  /-- A query whose cursor token `raw` does not decode; `q` is the rest of the request. -/
+  | badCursor (q : Credenza.Query.Request) (raw : String)
+  deriving DecidableEq, Repr
+
+/-- `respond` behind the wire decoder. -/
+def respondWire (s : Credenza.Query.QState) (p : Credenza.Query.Principal) :
+    Wire → Time → Credenza.Query.Response
+  | .req r, t => Credenza.Query.respond s p r t
+  | .badCursor _ _, _ => .error (.invalidQuery "cursor")
+
+/-- The transaction time a wire request reads at (a rejected request reads none). -/
+def asAtOfWire : Wire → Time → Time
+  | .req r, t => Credenza.Query.asAtOf r t
+  | .badCursor _ _, t => t
+
 /-- One oracle case, by kind. -/
 inductive Case
   | decide (s : State) (p : Policy) (m : Message)
@@ -29,6 +51,14 @@ inductive Case
   | acceptComposite (c : CompositeCheck)
   /-- kind `accept`: an inbound proof set under a required strength -/
   | acceptInbound (req : Strength) (ps : List Proof)
+  /-- kind `query-view`: one request answered over one state -/
+  | queryView (s : Credenza.Query.QState) (p : Credenza.Query.Principal) (w : Wire) (t : Time)
+  /-- kind `query-noninterference`: one request over two states with equal views -/
+  | queryNoninterference (a b : Credenza.Query.QState) (p : Credenza.Query.Principal) (w : Wire)
+      (t : Time)
+  /-- kind `query-subscribe`: a subscription over a trace -/
+  | querySubscribe (s : Credenza.Query.QState) (g : Grant) (t0 : Time) (f : Credenza.Query.QFilter)
+      (evs : List Credenza.Query.Ev)
   deriving DecidableEq, Repr
 
 /-- The result of a case. A `decide` result also carries `Policy.wf` of the case's policy, so the
@@ -39,6 +69,11 @@ inductive Result
   | visible (b : Bool)
   | accepted (b : Bool)
   | inbound (r : Except Failure Strength)
+  | response (r : Credenza.Query.Response)
+  /-- Both responses, whether they are equal, and whether the two views were equal (the case's
+  construction promises they are). -/
+  | responses (a b : Credenza.Query.Response) (equal viewEqual : Bool)
+  | outs (os : List Credenza.Query.Out)
   deriving DecidableEq, Repr
 
 def Case.kind : Case → String
@@ -46,6 +81,9 @@ def Case.kind : Case → String
   | .route .. => "route"
   | .visible .. => "visible"
   | .acceptComposite .. | .acceptInbound .. => "accept"
+  | .queryView .. => "query-view"
+  | .queryNoninterference .. => "query-noninterference"
+  | .querySubscribe .. => "query-subscribe"
 
 /-- Run a case through the verified definitions. -/
 def Case.run : Case → Result
@@ -54,5 +92,13 @@ def Case.run : Case → Result
   | .visible s g r t => .visible (Credenza.Authz.visible s g r t)
   | .acceptComposite c => .accepted (Credenza.Crypto.acceptComposite c)
   | .acceptInbound req ps => .inbound (Credenza.Crypto.acceptInbound req ps)
+  | .queryView s p w t => .response (respondWire s p w t)
+  | .queryNoninterference a b p w t =>
+    let ra := respondWire a p w t
+    let rb := respondWire b p w t
+    let at_ := asAtOfWire w t
+    .responses ra rb (ra == rb)
+      (Credenza.Query.viewSet a p t at_ == Credenza.Query.viewSet b p t at_)
+  | .querySubscribe s g t0 f evs => .outs (Credenza.Query.subscribe s g t0 f evs)
 
 end Oracle

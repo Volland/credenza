@@ -1,12 +1,22 @@
 /-
 `cz-oracle`: read oracle cases (JSON lines) on standard input and write one result line per case,
-computed by the verified definitions of `Credenza.Authz` (differential-oracle "Lean runner").
+computed by the verified definitions of `Credenza.Authz`, `Credenza.Crypto` and `Credenza.Query`
+(differential-oracle "Lean runner").
 
 `cz-oracle --emit-corpus [capability]` writes the recorded scenario cases instead (those of one
-capability when it is given).
+capability when it is given). The record-queries cases are written only for
+`--emit-corpus record-queries`, each with its expected result under `expect`.
+
+`cz-oracle --check <dir>` runs every case of `<dir>/*.jsonl` and compares its result with the
+case's `expect`; every case must name a kind registered in `oracle/kinds.toml`.
+
+`cz-oracle --self-test` checks the registry against the kinds the runner implements, the JSON
+round trip of every recorded scenario, and the expected result of every record-queries scenario.
+Run both from `lean/`.
 -/
 import Oracle.Json
 import Oracle.Scenarios
+import Oracle.QueryScenarios
 
 open Lean (Json toJson)
 open Oracle
@@ -30,19 +40,131 @@ partial def loop (stdin : IO.FS.Stream) (stdout : IO.FS.Stream) : IO Unit := do
     stdout.putStrLn (answer l).compress
   loop stdin stdout
 
+/-! ## The kind registry -/
+
+def kindsPath : System.FilePath := "oracle/kinds.toml"
+
+/-- The kinds the runner implements. -/
+def implementedKinds : List String :=
+  ["decide", "route", "visible", "accept", "query-view", "query-noninterference", "query-subscribe"]
+
+/-- `[kinds.<name>]` tables of the registry with the number of their buckets (a line-level reading:
+the registry's `buckets` arrays hold one quoted string per line). -/
+def readKinds (text : String) : List (String × Nat) := Id.run do
+  let mut out : List (String × Nat) := []
+  let mut cur : Option String := none
+  let mut inBuckets := false
+  let mut n := 0
+  for raw in text.splitOn "\n" do
+    let l := raw.trimAscii.toString
+    if l.startsWith "[kinds." && l.endsWith "]" then
+      if let some k := cur then out := out ++ [(k, n)]
+      cur := some ((l.drop "[kinds.".length).dropEnd 1).toString
+      n := 0
+      inBuckets := false
+    else if l.startsWith "buckets" then
+      inBuckets := true
+    else if inBuckets then
+      if l.startsWith "]" then inBuckets := false
+      else if l.startsWith "\"" then n := n + 1
+  if let some k := cur then out := out ++ [(k, n)]
+  return out
+
+/-! ## `--check` -/
+
+/-- One case line against its `expect`: `none` when it passes, else the reason. -/
+def checkLine (kinds : List String) (line : String) : String × Option String :=
+  match Json.parse line with
+  | .error e => ("?", some s!"invalid JSON: {e}")
+  | .ok j =>
+    let id := (j.getObjValAs? String "id").toOption.getD "?"
+    match Case.fromJson? j with
+    | .error e => (id, some e)
+    | .ok c =>
+      if !kinds.contains c.kind then (id, some s!"kind '{c.kind}' is not registered in {kindsPath}")
+      else match j.getObjVal? "expect" with
+        | .error _ => (id, some "no expected result (`expect`)")
+        | .ok want =>
+          let got := resultJson c.run
+          if got.compress == want.compress then (id, none)
+          else (id, some s!"expected {want.compress}, got {got.compress}")
+
+def checkDir (dir : System.FilePath) : IO UInt32 := do
+  let kinds := (readKinds (← IO.FS.readFile kindsPath)).map (·.1)
+  let files := ((← dir.readDir).map (·.path)).filter (·.extension == some "jsonl") |>.qsort
+    (·.toString < ·.toString)
+  let mut total := 0
+  let mut failed := 0
+  for f in files do
+    for line in (← IO.FS.readFile f).splitOn "\n" do
+      let l := line.trimAscii.toString
+      if l.isEmpty then continue
+      total := total + 1
+      let (id, r) := checkLine kinds l
+      if let some why := r then
+        failed := failed + 1
+        IO.println s!"FAIL {f.fileName.getD ""}: {id}: {why}"
+  IO.println s!"cz-oracle check: {total - failed}/{total} cases pass ({files.size} file(s) in {dir})"
+  return if failed == 0 && total > 0 then 0 else 1
+
+/-! ## `--self-test` -/
+
+def roundTrips (sc : Scenarios.Scenario) : Bool :=
+  match Json.parse (caseJson sc.id sc.case).compress with
+  | .error _ => false
+  | .ok j => match Case.fromJson? j with
+    | .ok c => c == sc.case
+    | .error _ => false
+
+def selfTest : IO UInt32 := do
+  let mut problems : Array String := #[]
+  let kinds := readKinds (← IO.FS.readFile kindsPath)
+  for k in implementedKinds do
+    match kinds.find? (·.1 == k) with
+    | none => problems := problems.push s!"kind '{k}' is implemented but not registered"
+    | some (_, 0) => problems := problems.push s!"kind '{k}' has no coverage bucket"
+    | some _ => pure ()
+  for (k, _) in kinds do
+    unless implementedKinds.contains k do
+      problems := problems.push s!"kind '{k}' is registered but not implemented"
+  let all := Scenarios.corpus ++ QueryScenarios.scenarios
+  for sc in all do
+    unless roundTrips sc do problems := problems.push s!"{sc.id}: does not round-trip through JSON"
+    unless implementedKinds.contains sc.case.kind do
+      problems := problems.push s!"{sc.id}: kind '{sc.case.kind}' not implemented"
+  for sc in QueryScenarios.scenarios do
+    unless sc.case.run == sc.want do problems := problems.push s!"{sc.id}: model result differs from the expected one"
+  for k in ["query-view", "query-noninterference", "query-subscribe"] do
+    unless QueryScenarios.scenarios.any (·.case.kind == k) do
+      problems := problems.push s!"kind '{k}' has no record-queries scenario"
+  for p in problems do IO.println s!"FAIL {p}"
+  if problems.isEmpty then
+    IO.println s!"cz-oracle self-test: ok ({kinds.length} kinds, {all.length} scenarios)"
+    return 0
+  else
+    IO.println s!"cz-oracle self-test: {problems.size} problem(s)"
+    return 1
+
 -- @tg: implements:: [[openspec:differential-oracle#Lean runner]]
 def main (args : List String) : IO UInt32 := do
   let stdout ← IO.getStdout
   match args with
+  | ["--emit-corpus", "record-queries"] =>
+    for sc in QueryScenarios.scenarios do
+      let line := Json.mkObj (("id", toJson sc.id) :: caseFields sc.case ++ [("expect", resultJson sc.want)])
+      stdout.putStrLn line.compress
+    return 0
   | "--emit-corpus" :: cap =>
     for sc in Scenarios.corpus do
       if cap.all (fun c => sc.id.startsWith (c ++ "/")) then
         stdout.putStrLn (caseJson sc.id sc.case).compress
     return 0
+  | ["--check", dir] => checkDir dir
+  | ["--self-test"] => selfTest
   | [] =>
     loop (← IO.getStdin) stdout
     stdout.flush
     return 0
   | _ =>
-    IO.eprintln "usage: cz-oracle [--emit-corpus [capability]] < cases.jsonl > results.jsonl"
+    IO.eprintln "usage: cz-oracle [--emit-corpus [capability] | --check <dir> | --self-test] < cases.jsonl > results.jsonl"
     return 2
