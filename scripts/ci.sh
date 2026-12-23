@@ -192,6 +192,33 @@ cargo build --locked --target wasm32-unknown-unknown --no-default-features \
 cargo test --locked --target wasm32-unknown-unknown --no-default-features \
   -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld
 
+step "wasm32 storage host"
+# cz-store-opfs (m1-storage-ingest group 3): the OPFS host builds for wasm32, and the shared
+# storage suite runs in headless Chromium (dedicated worker) with the test list the native run
+# passes. Needs wasm-pack, Chrome (wasm-pack fetches the matching chromedriver), and for SQLite,
+# which sqlite-wasm-rs compiles from C: a clang that targets WebAssembly and an llvm-ar that
+# indexes wasm objects. When the defaults do not work, use Apple's clang and the toolchain's
+# llvm-tools llvm-ar (`rustup component add llvm-tools`).
+wasm32_c_toolchain() {
+  local probe
+  probe="$(mktemp -d)"
+  echo 'int x;' > "$probe/t.c"
+  if [[ -z "${CC_wasm32_unknown_unknown:-}" ]] \
+    && ! (clang --target=wasm32-unknown-unknown -c "$probe/t.c" -o "$probe/t.o") >/dev/null 2>&1 \
+    && [[ -x /usr/bin/clang ]]; then
+    export CC_wasm32_unknown_unknown=/usr/bin/clang
+  fi
+  if [[ -z "${AR_wasm32_unknown_unknown:-}" ]] && ! (llvm-ar --version) >/dev/null 2>&1; then
+    local ar
+    ar="$(find "$(rustc --print sysroot)/lib/rustlib" -name llvm-ar -type f 2>/dev/null | head -1)"
+    if [[ -n "$ar" ]]; then export AR_wasm32_unknown_unknown="$ar"; fi
+  fi
+  rm -rf "$probe"
+}
+wasm32_c_toolchain
+cargo build --locked --target wasm32-unknown-unknown -p cz-store-opfs
+wasm-pack test --headless --chrome crates/cz-store-opfs
+
 step "lake build"
 (cd lean && lake build Credenza CredenzaProofs CredenzaTests cz-oracle policy-check PolicyFixtures ${LEAN_EXTRA[@]+"${LEAN_EXTRA[@]}"})
 
