@@ -77,23 +77,23 @@
 
 ## 4. did:webvh verification (`cz-identity`)
 
-- [ ] 4.1 Create the crate `cz-identity` (pure) and `WebvhLog::verify` for standard logs: SCID, entry-hash chain, `eddsa-jcs-2022` entry proofs, monotonic `versionTime`, witnesses.
+- [x] 4.1 Create the crate `cz-identity` (pure) and `WebvhLog::verify` for standard logs: SCID, entry-hash chain, `eddsa-jcs-2022` entry proofs, monotonic `versionTime`, witnesses.
   - **Spec:** [[openspec:identity-resolution#did:webvh logs are verified in full]]; design D17.
   - **Proof:** n/a. Evidence: the vendored did:webvh vectors, valid and invalid.
   - **Verify:** `cargo test --locked -p cz-identity vectors` → every vector matches its expected result.
-- [ ] 4.2 Enforce pre-rotation (`nextKeyHashes`), and make `OwnerLog::create` always commit to next keys.
+- [x] 4.2 Enforce pre-rotation (`nextKeyHashes`), and make `OwnerLog::create` always commit to next keys.
   - **Spec:** [[openspec:identity-resolution#Pre-rotation is enforced]].
   - **Proof:** n/a. Evidence: a stolen-key fixture and an owner-creation test.
   - **Verify:** `cargo test --locked -p cz-identity prerotation` → ok.
-- [ ] 4.3 Add the adr:0023 extension: method version `did:webvh:1.0+credenza-composite-v1`, composite update keys, `credenza-composite-jcs-v1` entry and witness proofs with both halves required.
+- [x] 4.3 Add the adr:0023 extension: method version `did:webvh:1.0+credenza-composite-v1`, composite update keys, `credenza-composite-jcs-v1` entry and witness proofs with both halves required.
   - **Spec:** [[openspec:identity-resolution#Owner DIDs use the composite log extension]]; [[decisions#Composite did:webvh extension]].
   - **Proof:** n/a. Evidence: a creation test, a one-half-invalid fixture, and a standard log through the same verifier.
   - **Verify:** `cargo test --locked -p cz-identity composite` → ok.
-- [ ] 4.4 Add `key_at` and the fork and shrink checks against a stored log (`LogForked`).
+- [x] 4.4 Add `key_at` and the fork and shrink checks against a stored log (`LogForked`).
   - **Spec:** [[openspec:identity-resolution#Logs never shrink or fork]]; design D15.
   - **Proof:** n/a. Evidence: shrink and fork fixtures.
   - **Verify:** `cargo test --locked -p cz-identity fork` → ok.
-- [ ] 4.5 Add the fuzz target `webvh_log`, registered in `fuzz/parsers.toml`.
+- [x] 4.5 Add the fuzz target `webvh_log`, registered in `fuzz/parsers.toml`.
   - **Spec:** [[openspec:identity-resolution#did:webvh logs are verified in full]].
   - **Proof:** n/a. Evidence: the nightly fuzz job.
   - **Verify:** `grep -c webvh_log fuzz/parsers.toml` → 1, and `cargo fuzz run webvh_log -- -max_total_time=60` → no crash.
