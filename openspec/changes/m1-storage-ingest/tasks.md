@@ -164,10 +164,11 @@
   - **Spec:** [[openspec:record-ingest#Ingest is the only write path]].
   - **Proof:** n/a. Evidence: the `cargo public-api` check and an owner-write test.
   - **Verify:** `cargo test --locked -p cz-ingest write_path` → ok.
-- [ ] 5.17 Expose `Store`, `ingest` and `import_did` through the `credenza` facade, then regenerate the bindings and the API manifest.
+- [x] 5.17 Expose `Store`, `ingest` and `import_did` through the `credenza` facade, then regenerate the bindings and the API manifest.
   - **Spec:** [[openspec:language-bindings#Same API in every language]].
   - **Proof:** n/a. Evidence: `scripts/api-manifest` and `scripts/regen-check`.
   - **Verify:** `scripts/ci.sh --bindings` → `ci: all gates passed`.
+  - **As built:** `scripts/ci.sh --bindings-only` → `ci: binding gates passed` (api-manifest 0 differences, secret-surface 0, `ran=570 mismatches=0` in all four languages, smoke ok, regen-check 0). The full `--bindings` run stops only at the `cargo deny` advisory RUSTSEC-2026-0459 (notes N7), which task 9.2 tracks; notes N10.
 
 ## 6. Differential replay
 

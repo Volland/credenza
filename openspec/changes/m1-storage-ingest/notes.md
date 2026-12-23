@@ -179,3 +179,29 @@ Chromium against OPFS (35 there, with two browser-only tests). Deviations:
   bs58, because unoptimized signing made each ingest suite take over two minutes.
 - 6.1: the M0 corpora replay through `ingest` with zero deviations (decide 69, route 5,
   accept-composite 4, accept-inbound 14).
+
+## N10. Facade and bindings (task 5.17)
+
+- `credenza` now depends on cz-store, cz-store-native, cz-ingest and cz-identity; the binding crates
+  still depend only on `credenza`.
+- Surface, identical in Swift, Kotlin, Python and Node (camelCase there): `Store.open(root,
+  owner_vid, mode)`, `owner_vid()`, `ingest(signed_message, inputs, now_ms) -> IngestResult`,
+  `import_did(source, owner_signature, now_ms) -> ImportResult`; `DidSource.webvh/peer` with
+  `import_request()`; `Inputs.from_json/to_json`. The design named only `Store`, `ingest` and
+  `import_did`; `CompositeKey.sign_message`, `signed_message`, `peer_did` and `data_cid` were added
+  because a host could not otherwise write a message or seed its own DID.
+- Refusals are results, not errors. Outcomes are flat enums plus optional fields, because napi-rs
+  cannot carry data-holding enums.
+- Compiled inputs (D18) cross the boundary as a JSON `Inputs` document in the oracle's state format
+  (`protocols`, `grants`, `revoked`, `relationships`, `facts`, `maxDepth`, `policy`, `host`, plus
+  per-type `types` and `contexts`); `{}` means no protocol, `maxDepth` 3, core host. It is replaced
+  when `m1-protocols-grants-policy` lands (its task 5.13).
+- New error codes before `InternalError`: `OwnerNotFound`, `StoreLocked`, `UnsupportedLayout`,
+  `ReadOnly`, `StorageFull`, `StoreFailed`, `DidLogInvalid`, `DidLogForked`, `DidInvalid`.
+- No explicit `close()`: a writer's lock is released when the handle is dropped.
+- Every binding artifact now bundles SQLite 3.53.2 (libsqlite3-sys), so N7 applies to shipped
+  bindings too.
+- `scripts/build-xcframework` falls back to `xcrun -f clang` when the default clang is broken (the
+  local Homebrew LLVM problem of N8).
+- Not run locally: the iOS simulator smoke test (no simulator runtime installed; Swift tests ran on
+  the macOS host) and the nightly Android emulator smoke test (store case runs in Kotlin JVM tests).
