@@ -1551,7 +1551,8 @@ public func FfiConverterTypeGrant_lift(_ handle: UInt64) throws -> Grant {
 
 
 /**
- * Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+ * The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+ * overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
  */
 public protocol InputsProtocol: AnyObject, Sendable {
     
@@ -1562,7 +1563,8 @@ public protocol InputsProtocol: AnyObject, Sendable {
     
 }
 /**
- * Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+ * The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+ * overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
  */
 open class Inputs: InputsProtocol, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -2756,9 +2758,17 @@ public protocol StoreProtocol: AnyObject, Sendable {
     
     func importDid(source: DidSource, ownerSignature: OwnerSignature, nowMs: Int64) throws  -> ImportResult
     
-    func ingest(signedMessage: Data, inputs: Inputs, nowMs: Int64) throws  -> IngestResult
+    func ingest(signedMessage: Data, inputs: Inputs?, nowMs: Int64) throws  -> IngestResult
+    
+    func installProtocol(ownerKey: CompositeKey, documentJson: String, nowMs: Int64) throws  -> IngestResult
+    
+    func issueGrant(issuerKey: CompositeKey, spec: GrantSpec, inputs: Inputs?, nowMs: Int64) throws  -> GrantResult
     
     func ownerVid() throws  -> String
+    
+    func revokeGrant(revoker: String, revokerKey: CompositeKey, grantId: String, inputs: Inputs?, nowMs: Int64) throws  -> IngestResult
+    
+    func writePolicy(ownerKey: CompositeKey, policyJson: String, nowMs: Int64) throws  -> IngestResult
     
 }
 /**
@@ -2840,13 +2850,38 @@ open func importDid(source: DidSource, ownerSignature: OwnerSignature, nowMs: In
 })
 }
     
-open func ingest(signedMessage: Data, inputs: Inputs, nowMs: Int64)throws  -> IngestResult  {
+open func ingest(signedMessage: Data, inputs: Inputs?, nowMs: Int64)throws  -> IngestResult  {
     return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
         uniffiCallStatus in
     uniffi_credenza_ffi_fn_method_store_ingest(
             self.uniffiCloneHandle(),
         FfiConverterData.lower(signedMessage),
-        FfiConverterTypeInputs_lower(inputs),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+open func installProtocol(ownerKey: CompositeKey, documentJson: String, nowMs: Int64)throws  -> IngestResult  {
+    return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_install_protocol(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCompositeKey_lower(ownerKey),
+        FfiConverterString.lower(documentJson),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+open func issueGrant(issuerKey: CompositeKey, spec: GrantSpec, inputs: Inputs?, nowMs: Int64)throws  -> GrantResult  {
+    return try  FfiConverterTypeGrantResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_issue_grant(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCompositeKey_lower(issuerKey),
+        FfiConverterTypeGrantSpec_lower(spec),
+        FfiConverterOptionTypeInputs.lower(inputs),
         FfiConverterInt64.lower(nowMs),uniffiCallStatus
     )
 })
@@ -2857,6 +2892,32 @@ open func ownerVid()throws  -> String  {
         uniffiCallStatus in
     uniffi_credenza_ffi_fn_method_store_owner_vid(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func revokeGrant(revoker: String, revokerKey: CompositeKey, grantId: String, inputs: Inputs?, nowMs: Int64)throws  -> IngestResult  {
+    return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_revoke_grant(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(revoker),
+        FfiConverterTypeCompositeKey_lower(revokerKey),
+        FfiConverterString.lower(grantId),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+open func writePolicy(ownerKey: CompositeKey, policyJson: String, nowMs: Int64)throws  -> IngestResult  {
+    return try  FfiConverterTypeIngestResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_write_policy(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCompositeKey_lower(ownerKey),
+        FfiConverterString.lower(policyJson),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
     )
 })
 }
@@ -3130,6 +3191,122 @@ public func FfiConverterTypeExpandOptions_lift(_ buf: RustBuffer) throws -> Expa
 #endif
 @Sendable public func FfiConverterTypeExpandOptions_lower(_ value: ExpandOptions) -> RustBuffer {
     return FfiConverterTypeExpandOptions.lower(value)
+}
+
+
+public struct GrantResult: Equatable, Hashable {
+    public var grantId: String
+    public var result: IngestResult
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(grantId: String, result: IngestResult) {
+        self.grantId = grantId
+        self.result = result
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GrantResult: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGrantResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GrantResult {
+        return
+            try GrantResult(
+                grantId: FfiConverterString.read(from: &buf), 
+                result: FfiConverterTypeIngestResult.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GrantResult, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.grantId, into: &buf)
+        FfiConverterTypeIngestResult.write(value.result, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGrantResult_lift(_ buf: RustBuffer) throws -> GrantResult {
+    return try FfiConverterTypeGrantResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGrantResult_lower(_ value: GrantResult) -> RustBuffer {
+    return FfiConverterTypeGrantResult.lower(value)
+}
+
+
+public struct GrantSpec: Equatable, Hashable {
+    public var issuer: String
+    public var grantee: String
+    public var scopeJson: String
+    public var parent: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(issuer: String, grantee: String, scopeJson: String, parent: String?) {
+        self.issuer = issuer
+        self.grantee = grantee
+        self.scopeJson = scopeJson
+        self.parent = parent
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GrantSpec: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGrantSpec: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GrantSpec {
+        return
+            try GrantSpec(
+                issuer: FfiConverterString.read(from: &buf), 
+                grantee: FfiConverterString.read(from: &buf), 
+                scopeJson: FfiConverterString.read(from: &buf), 
+                parent: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GrantSpec, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.issuer, into: &buf)
+        FfiConverterString.write(value.grantee, into: &buf)
+        FfiConverterString.write(value.scopeJson, into: &buf)
+        FfiConverterOptionString.write(value.parent, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGrantSpec_lift(_ buf: RustBuffer) throws -> GrantSpec {
+    return try FfiConverterTypeGrantSpec.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGrantSpec_lower(_ value: GrantSpec) -> RustBuffer {
+    return FfiConverterTypeGrantSpec.lower(value)
 }
 
 
@@ -4283,6 +4460,30 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeInputs: FfiConverterRustBuffer {
+    typealias SwiftType = Inputs?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeInputs.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeInputs.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -4396,6 +4597,14 @@ public func policyWf(policy: Policy)throws  -> Bool  {
     )
 })
 }
+public func protocolHash(documentJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_func_protocol_hash(
+        FfiConverterString.lower(documentJson),uniffiCallStatus
+    )
+})
+}
 public func route(host: Host, state: State, policy: Policy, message: Message)throws  -> Outcome  {
     return try  FfiConverterTypeOutcome_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
         uniffiCallStatus in
@@ -4493,6 +4702,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_credenza_ffi_checksum_func_policy_wf() != 7605) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_credenza_ffi_checksum_func_protocol_hash() != 38230) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_credenza_ffi_checksum_func_route() != 5565) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -4565,10 +4777,22 @@ private let initializationResult: InitializationResult = {
     if (uniffi_credenza_ffi_checksum_method_store_import_did() != 38306) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_credenza_ffi_checksum_method_store_ingest() != 37000) {
+    if (uniffi_credenza_ffi_checksum_method_store_ingest() != 62041) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_install_protocol() != 26570) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_issue_grant() != 36236) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_store_owner_vid() != 60179) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_revoke_grant() != 16638) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_write_policy() != 59240) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped() != 12354) {

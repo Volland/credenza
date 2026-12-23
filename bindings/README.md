@@ -26,8 +26,16 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   now_ms)` seeds an author DID from a `DidSource` (did:webvh log or `did:peer:2`), signed by the owner
   over `source.import_request()`. Authors sign messages with `CompositeKey.sign_message` and wrap them
   with `signed_message`; `peer_did` gives a composite key's `did:peer:2`, `data_cid` a data CID.
-  `Inputs.from_json` carries the compiled protocols, grants and policy (oracle JSON, plus per-type
-  rules and contexts) until protocol documents compile into them.
+  Every ingest decides under the store's installed protocols, its grants and the policy in force;
+  the optional `Inputs.from_json` base adds what M1 does not compile from the store
+  (relationships, facts, host, extra contexts) and test overrides for protocol hashes the store
+  does not hold.
+- Protocols, grants and policy: `Store.install_protocol(owner_key, document_json, now_ms)`
+  (`protocol_hash(document_json)` gives the hash messages under it name),
+  `Store.issue_grant(issuer_key, GrantSpec{issuer, grantee, scope_json, parent}, inputs, now_ms)`
+  returning a `GrantResult` (`grant_id` and the `IngestResult`), `Store.revoke_grant(revoker,
+  revoker_key, grant_id, inputs, now_ms)` and `Store.write_policy(owner_key, policy_json, now_ms)`.
+  Each builds and signs the record with the opaque key and writes it through ingest.
 - Errors: one `CredenzaError` type (`CredenzaException` in Kotlin) whose `code` is the variant
   name (`MalformedSignature`, `KeyUnwrapFailed`, `StoreLocked`, `InternalError`, …) and whose `detail` is the
   text (Node: the `Error`'s `message`). A panic inside the core surfaces as `InternalError`

@@ -18,6 +18,10 @@ default = []
 cz-model.workspace = true
 cz-authz.workspace = true
 cz-policy.workspace = true
+# The production composition (m1-protocols-grants-policy task 5.13): installed protocols, stored
+# grants, then the policy in force.
+cz-protocol.workspace = true
+cz-grants.workspace = true
 cz-ingest.workspace = true
 cz-store.workspace = true
 cz-jsonld.workspace = true

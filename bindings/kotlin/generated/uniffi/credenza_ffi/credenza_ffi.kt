@@ -803,6 +803,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_policy_wf(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_func_protocol_hash(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_func_route(
     ): Int
     external fun uniffi_credenza_ffi_checksum_func_seal(
@@ -853,7 +855,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_ingest(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_install_protocol(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_issue_grant(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_owner_vid(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_revoke_grant(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_write_policy(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped(
     ): Int
@@ -1046,9 +1056,17 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_credenza_ffi_fn_method_store_import_did(`ptr`: Long,`source`: Long,`ownerSignature`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_credenza_ffi_fn_method_store_ingest(`ptr`: Long,`signedMessage`: RustBuffer.ByValue,`inputs`: Long,`nowMs`: Long,uniffi_out_err: Pointer, 
+    external fun uniffi_credenza_ffi_fn_method_store_ingest(`ptr`: Long,`signedMessage`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_install_protocol(`ptr`: Long,`ownerKey`: Long,`documentJson`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_issue_grant(`ptr`: Long,`issuerKey`: Long,`spec`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_store_owner_vid(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_revoke_grant(`ptr`: Long,`revoker`: RustBuffer.ByValue,`revokerKey`: Long,`grantId`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_write_policy(`ptr`: Long,`ownerKey`: Long,`policyJson`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_clone_xwingkey(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1084,6 +1102,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_func_policy_wf(`policy`: Long,uniffi_out_err: Pointer, 
     ): Byte
+    external fun uniffi_credenza_ffi_fn_func_protocol_hash(`documentJson`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_func_route(`host`: RustBuffer.ByValue,`state`: Long,`policy`: Long,`message`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_credenza_ffi_fn_func_seal(`recipientPublic`: RustBuffer.ByValue,`aad`: RustBuffer.ByValue,`plaintext`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -1243,6 +1263,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_func_policy_wf() and 0xFFFF) != 7605) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_func_protocol_hash() and 0xFFFF) != 38230) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_func_route() and 0xFFFF) != 5565) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1315,10 +1338,22 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_method_store_import_did() and 0xFFFF) != 38306) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_credenza_ffi_checksum_method_store_ingest() and 0xFFFF) != 37000) {
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_ingest() and 0xFFFF) != 62041) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_install_protocol() and 0xFFFF) != 26570) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_issue_grant() and 0xFFFF) != 36236) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_store_owner_vid() and 0xFFFF) != 60179) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_revoke_grant() and 0xFFFF) != 16638) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_write_policy() and 0xFFFF) != 59240) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped() and 0xFFFF) != 12354) {
@@ -3610,7 +3645,8 @@ public object FfiConverterTypeGrant: FfiConverter<Grant, Long> {
 
 
 /**
- * Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+ * The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+ * overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
  */
 public interface InputsInterface {
     
@@ -3623,7 +3659,8 @@ public interface InputsInterface {
 }
 
 /**
- * Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+ * The base beneath the inputs compiled from the store (relationships, facts, host, contexts, test
+ * overrides), from JSON (design D18 of m1-storage-ingest, task 5.13 of m1-protocols-grants-policy).
  */
 open class Inputs: Disposable, AutoCloseable, InputsInterface
 {
@@ -5953,9 +5990,17 @@ public interface StoreInterface {
     
     fun `importDid`(`source`: DidSource, `ownerSignature`: OwnerSignature, `nowMs`: kotlin.Long): ImportResult
     
-    fun `ingest`(`signedMessage`: kotlin.ByteArray, `inputs`: Inputs, `nowMs`: kotlin.Long): IngestResult
+    fun `ingest`(`signedMessage`: kotlin.ByteArray, `inputs`: Inputs?, `nowMs`: kotlin.Long): IngestResult
+    
+    fun `installProtocol`(`ownerKey`: CompositeKey, `documentJson`: kotlin.String, `nowMs`: kotlin.Long): IngestResult
+    
+    fun `issueGrant`(`issuerKey`: CompositeKey, `spec`: GrantSpec, `inputs`: Inputs?, `nowMs`: kotlin.Long): GrantResult
     
     fun `ownerVid`(): kotlin.String
+    
+    fun `revokeGrant`(`revoker`: kotlin.String, `revokerKey`: CompositeKey, `grantId`: kotlin.String, `inputs`: Inputs?, `nowMs`: kotlin.Long): IngestResult
+    
+    fun `writePolicy`(`ownerKey`: CompositeKey, `policyJson`: kotlin.String, `nowMs`: kotlin.Long): IngestResult
     
     companion object
 }
@@ -6087,7 +6132,7 @@ open class Store: Disposable, AutoCloseable, StoreInterface
     
 
     
-    @Throws(CredenzaException::class)override fun `ingest`(`signedMessage`: kotlin.ByteArray, `inputs`: Inputs, `nowMs`: kotlin.Long): IngestResult {
+    @Throws(CredenzaException::class)override fun `ingest`(`signedMessage`: kotlin.ByteArray, `inputs`: Inputs?, `nowMs`: kotlin.Long): IngestResult {
             return FfiConverterTypeIngestResult.lift(
     callWithHandle {
     uniffiRustCallWithError(CredenzaException) { _status ->
@@ -6095,7 +6140,42 @@ open class Store: Disposable, AutoCloseable, StoreInterface
         it,
         
         FfiConverterByteArray.lower(`signedMessage`),
-        FfiConverterTypeInputs.lower(`inputs`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CredenzaException::class)override fun `installProtocol`(`ownerKey`: CompositeKey, `documentJson`: kotlin.String, `nowMs`: kotlin.Long): IngestResult {
+            return FfiConverterTypeIngestResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_install_protocol(
+        it,
+        
+        FfiConverterTypeCompositeKey.lower(`ownerKey`),
+        FfiConverterString.lower(`documentJson`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CredenzaException::class)override fun `issueGrant`(`issuerKey`: CompositeKey, `spec`: GrantSpec, `inputs`: Inputs?, `nowMs`: kotlin.Long): GrantResult {
+            return FfiConverterTypeGrantResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_issue_grant(
+        it,
+        
+        FfiConverterTypeCompositeKey.lower(`issuerKey`),
+        FfiConverterTypeGrantSpec.lower(`spec`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
         FfiConverterLong.lower(`nowMs`),_status)
 }
     }
@@ -6111,6 +6191,42 @@ open class Store: Disposable, AutoCloseable, StoreInterface
     UniffiLib.uniffi_credenza_ffi_fn_method_store_owner_vid(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CredenzaException::class)override fun `revokeGrant`(`revoker`: kotlin.String, `revokerKey`: CompositeKey, `grantId`: kotlin.String, `inputs`: Inputs?, `nowMs`: kotlin.Long): IngestResult {
+            return FfiConverterTypeIngestResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_revoke_grant(
+        it,
+        
+        FfiConverterString.lower(`revoker`),
+        FfiConverterTypeCompositeKey.lower(`revokerKey`),
+        FfiConverterString.lower(`grantId`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(CredenzaException::class)override fun `writePolicy`(`ownerKey`: CompositeKey, `policyJson`: kotlin.String, `nowMs`: kotlin.Long): IngestResult {
+            return FfiConverterTypeIngestResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_write_policy(
+        it,
+        
+        FfiConverterTypeCompositeKey.lower(`ownerKey`),
+        FfiConverterString.lower(`policyJson`),
+        FfiConverterLong.lower(`nowMs`),_status)
 }
     }
     )
@@ -6534,6 +6650,92 @@ public object FfiConverterTypeExpandOptions: FfiConverterRustBuffer<ExpandOption
             FfiConverterOptionalString.write(value.`base`, buf)
             FfiConverterOptionalString.write(value.`expandContext`, buf)
             FfiConverterBoolean.write(value.`jsonLd10`, buf)
+    }
+}
+
+
+
+data class GrantResult (
+    var `grantId`: kotlin.String
+    , 
+    var `result`: IngestResult
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGrantResult: FfiConverterRustBuffer<GrantResult> {
+    override fun read(buf: ByteBuffer): GrantResult {
+        return GrantResult(
+            FfiConverterString.read(buf),
+            FfiConverterTypeIngestResult.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GrantResult) = (
+            FfiConverterString.allocationSize(value.`grantId`) +
+            FfiConverterTypeIngestResult.allocationSize(value.`result`)
+    )
+
+    override fun write(value: GrantResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`grantId`, buf)
+            FfiConverterTypeIngestResult.write(value.`result`, buf)
+    }
+}
+
+
+
+data class GrantSpec (
+    var `issuer`: kotlin.String
+    , 
+    var `grantee`: kotlin.String
+    , 
+    var `scopeJson`: kotlin.String
+    , 
+    var `parent`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGrantSpec: FfiConverterRustBuffer<GrantSpec> {
+    override fun read(buf: ByteBuffer): GrantSpec {
+        return GrantSpec(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GrantSpec) = (
+            FfiConverterString.allocationSize(value.`issuer`) +
+            FfiConverterString.allocationSize(value.`grantee`) +
+            FfiConverterString.allocationSize(value.`scopeJson`) +
+            FfiConverterOptionalString.allocationSize(value.`parent`)
+    )
+
+    override fun write(value: GrantSpec, buf: ByteBuffer) {
+            FfiConverterString.write(value.`issuer`, buf)
+            FfiConverterString.write(value.`grantee`, buf)
+            FfiConverterString.write(value.`scopeJson`, buf)
+            FfiConverterOptionalString.write(value.`parent`, buf)
     }
 }
 
@@ -7710,6 +7912,38 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeInputs: FfiConverterRustBuffer<Inputs?> {
+    override fun read(buf: ByteBuffer): Inputs? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeInputs.read(buf)
+    }
+
+    override fun allocationSize(value: Inputs?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeInputs.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Inputs?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeInputs.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -7857,6 +8091,18 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
     
         
         FfiConverterTypePolicy.lower(`policy`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CredenzaException::class) fun `protocolHash`(`documentJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_func_protocol_hash(
+    
+        
+        FfiConverterString.lower(`documentJson`),_status)
 }
     )
     }

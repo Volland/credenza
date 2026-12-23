@@ -10,7 +10,8 @@
 //! (`policy-owner-only`, `policy-invalid`).
 
 use cz_ingest::{
-    AdmittedRecord, CompiledInputs, Envelope, FactError, Refusal, TypeRules, Verified,
+    AdmittedRecord, CompiledInputs, Envelope, FactError, GrantHooks, Refusal, ShapeCheck,
+    TypeRules, Verified, WriteCheck,
 };
 use cz_jsonld::{ContextStore, PinManifest};
 use cz_model::{Action, Grant, Hash, Host, Protocol, Rule, Stage, Subject, Time, Vid};
@@ -415,5 +416,16 @@ impl CompiledInputs for PolicyInputs<'_> {
     fn post_admission(&self, store: &OwnerStore, admitted: &AdmittedRecord<'_>) {
         self.inner.post_admission(store, admitted);
         post::run(store, &self.compiled, admitted, self.notifier);
+    }
+    // The inner inputs' grant hooks, shapes and write check pass through, so the policy can be
+    // layered over grant and protocol inputs ([`crate::compose`]).
+    fn grant_hooks(&self) -> Option<&dyn GrantHooks> {
+        self.inner.grant_hooks()
+    }
+    fn shapes(&self, protocol: &str, path: &[String]) -> Option<&dyn ShapeCheck> {
+        self.inner.shapes(protocol, path)
+    }
+    fn write_check(&self) -> Option<&dyn WriteCheck> {
+        self.inner.write_check()
     }
 }

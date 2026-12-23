@@ -61,3 +61,64 @@ export function ownerStoreCase (dir) {
   const refused = store.ingest(Buffer.from('not a message'), inputs, NOW)
   return { imported, admitted, existing, refused }
 }
+
+/** A protocol whose type `note` anyone related may create and `private` only grants open. */
+export const PROTOCOL = JSON.stringify({
+  '@context': 'urn:credenza:context:protocol:v1',
+  type: 'CredenzaProtocol',
+  uri: 'https://example.org/notes',
+  structure: {
+    note: { $actions: [{ who: 'anyone', can: ['create'] }], dataFormats: ['application/json'] },
+    private: { $actions: [], dataFormats: ['application/json'] }
+  }
+})
+
+/**
+ * Protocols, grants and policy (m1-protocols-grants-policy task 5.14): the owner installs
+ * `PROTOCOL` and a related agent writes under it; the owner issues a grant the agent writes under,
+ * then revokes it; the owner's policy refuses the agent's next note.
+ */
+export function protocolGrantCase (dir) {
+  const owner = core.CompositeKey.generate()
+  const agent = core.CompositeKey.generate()
+  const ownerDid = core.peerDid(owner.publicMultikey())
+  const agentDid = core.peerDid(agent.publicMultikey())
+  const store = core.Store.open(dir, ownerDid, 'create')
+  for (const did of [ownerDid, agentDid]) {
+    const source = core.DidSource.peer(did)
+    store.importDid(source, { signer: ownerDid, signature: owner.sign(source.importRequest()) }, NOW)
+  }
+  const related = core.Inputs.fromJson(JSON.stringify({ relationships: [agentDid] }))
+  const hash = core.protocolHash(PROTOCOL)
+  const note = (path, grant, n) => {
+    const data = Buffer.from(JSON.stringify({ n }))
+    const m = {
+      op: 'create',
+      author: agentDid,
+      protocol: { uri: 'https://example.org/notes', hash },
+      path: [path],
+      dateCreated: '2027-01-15T08:00:00Z',
+      dataCid: core.dataCid(data),
+      dataFormat: 'application/json'
+    }
+    if (grant) m.grant = grant
+    const json = JSON.stringify(m)
+    return core.signedMessage(json, agent.signMessage(json), data)
+  }
+  const r = { installed: store.installProtocol(owner, PROTOCOL, NOW + 1) }
+  r.note = store.ingest(note('note', null, 1), related, NOW + 2)
+  r.unrelated = store.ingest(note('note', null, 2), null, NOW + 3)
+  const scope = JSON.stringify({ protocol: hash, protocolPath: ['private'], actions: ['create'], validFrom: '2027-01-01T00:00:00Z' })
+  r.grant = store.issueGrant(owner, { issuer: ownerDid, grantee: agentDid, scopeJson: scope }, null, NOW + 4)
+  r.granted = store.ingest(note('private', r.grant.grantId, 3), related, NOW + 5)
+  r.revoked = store.revokeGrant(ownerDid, owner, r.grant.grantId, null, NOW + 6)
+  r.afterRevoke = store.ingest(note('private', r.grant.grantId, 4), related, NOW + 7)
+  const policy = JSON.stringify({
+    '@context': 'urn:credenza:context:policy:v1',
+    type: 'PolicyDocument',
+    rules: [{ id: 'no-agent', stage: 'admission', deny: { senderIn: [agentDid] } }]
+  })
+  r.policy = store.writePolicy(owner, policy, NOW + 8)
+  r.denied = store.ingest(note('note', null, 5), related, NOW + 9)
+  return r
+}

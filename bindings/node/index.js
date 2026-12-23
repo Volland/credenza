@@ -872,6 +872,7 @@ module.exports.jcs = nativeBinding.jcs
 module.exports.OpenMode = nativeBinding.OpenMode
 module.exports.peerDid = nativeBinding.peerDid
 module.exports.policyWf = nativeBinding.policyWf
+module.exports.protocolHash = nativeBinding.protocolHash
 module.exports.route = nativeBinding.route
 module.exports.seal = nativeBinding.seal
 module.exports.signedMessage = nativeBinding.signedMessage

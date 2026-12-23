@@ -206,3 +206,14 @@ impl From<cz_ingest::IngestError> for CredenzaError {
         }
     }
 }
+
+impl From<cz_core::CoreError> for CredenzaError {
+    fn from(e: cz_core::CoreError) -> Self {
+        use cz_core::CoreError as E;
+        match e {
+            E::Store(s) => s.into(),
+            E::Ingest(i) => i.into(),
+            E::PolicyUnreadable { .. } => Self::StoreFailed(e.to_string()),
+        }
+    }
+}

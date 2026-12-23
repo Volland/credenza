@@ -612,12 +612,32 @@ RustBuffer uniffi_credenza_ffi_fn_method_store_import_did(uint64_t ptr, uint64_t
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_INGEST
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_INGEST
-RustBuffer uniffi_credenza_ffi_fn_method_store_ingest(uint64_t ptr, RustBuffer signed_message, uint64_t inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_credenza_ffi_fn_method_store_ingest(uint64_t ptr, RustBuffer signed_message, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_INSTALL_PROTOCOL
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_INSTALL_PROTOCOL
+RustBuffer uniffi_credenza_ffi_fn_method_store_install_protocol(uint64_t ptr, uint64_t owner_key, RustBuffer document_json, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_ISSUE_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_ISSUE_GRANT
+RustBuffer uniffi_credenza_ffi_fn_method_store_issue_grant(uint64_t ptr, uint64_t issuer_key, RustBuffer spec, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_OWNER_VID
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_OWNER_VID
 RustBuffer uniffi_credenza_ffi_fn_method_store_owner_vid(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_REVOKE_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_REVOKE_GRANT
+RustBuffer uniffi_credenza_ffi_fn_method_store_revoke_grant(uint64_t ptr, RustBuffer revoker, uint64_t revoker_key, RustBuffer grant_id, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_WRITE_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_WRITE_POLICY
+RustBuffer uniffi_credenza_ffi_fn_method_store_write_policy(uint64_t ptr, uint64_t owner_key, RustBuffer policy_json, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_XWINGKEY
@@ -705,6 +725,11 @@ RustBuffer uniffi_credenza_ffi_fn_func_peer_did(RustBuffer public_multikey, Rust
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_POLICY_WF
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_POLICY_WF
 int8_t uniffi_credenza_ffi_fn_func_policy_wf(uint64_t policy, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_PROTOCOL_HASH
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_PROTOCOL_HASH
+RustBuffer uniffi_credenza_ffi_fn_func_protocol_hash(RustBuffer document_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_ROUTE
@@ -1052,6 +1077,12 @@ uint16_t uniffi_credenza_ffi_checksum_func_policy_wf(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_PROTOCOL_HASH
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_PROTOCOL_HASH
+uint16_t uniffi_credenza_ffi_checksum_func_protocol_hash(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_ROUTE
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_ROUTE
 uint16_t uniffi_credenza_ffi_checksum_func_route(void
@@ -1202,9 +1233,33 @@ uint16_t uniffi_credenza_ffi_checksum_method_store_ingest(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_INSTALL_PROTOCOL
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_INSTALL_PROTOCOL
+uint16_t uniffi_credenza_ffi_checksum_method_store_install_protocol(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_ISSUE_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_ISSUE_GRANT
+uint16_t uniffi_credenza_ffi_checksum_method_store_issue_grant(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_OWNER_VID
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_OWNER_VID
 uint16_t uniffi_credenza_ffi_checksum_method_store_owner_vid(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_REVOKE_GRANT
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_REVOKE_GRANT
+uint16_t uniffi_credenza_ffi_checksum_method_store_revoke_grant(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_WRITE_POLICY
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_WRITE_POLICY
+uint16_t uniffi_credenza_ffi_checksum_method_store_write_policy(void
     
 );
 #endif
