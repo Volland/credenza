@@ -15,6 +15,8 @@ export declare class CompositeKey {
   static importWrapped(blob: Buffer, kek: { wrap(dek: Buffer): Buffer; unwrap(wrapped: Buffer): Buffer }): CompositeKey
   publicMultikey(): string
   sign(payloadJson: string): string
+  /** The author signature of a message, for `signedMessage`. */
+  signMessage(messageJson: string): string
   exportWrapped(kek: { wrap(dek: Buffer): Buffer; unwrap(wrapped: Buffer): Buffer }): Buffer
 }
 
@@ -30,10 +32,28 @@ export declare class Decision {
   toJson(): string
 }
 
+/** What an owner imports: a did:webvh log or a `did:peer:2`. */
+export declare class DidSource {
+  /** A did:webvh log (JSON Lines) and its witness file, if any. */
+  static webvh(log: Buffer, witness?: Buffer | undefined | null): DidSource
+  /** A `did:peer:2` identifier. */
+  static peer(did: string): DidSource
+  /** The JSON request the owner signs with `CompositeKey.sign`. */
+  importRequest(): string
+}
+
 export declare class Grant {
   /** Decode from the oracle JSON format. */
   static fromJson(json: string): Grant
   /** The JCS form of the value. */
+  toJson(): string
+}
+
+/** Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest). */
+export declare class Inputs {
+  /** Decode an inputs document (`{}`: no protocol, grant or policy). */
+  static fromJson(json: string): Inputs
+  /** The JCS form of the document, defaults filled in. */
   toJson(): string
 }
 
@@ -79,6 +99,14 @@ export declare class State {
   toJson(): string
 }
 
+/** One owner's store under a directory of the native filesystem. */
+export declare class Store {
+  static open(root: string, ownerVid: string, mode: OpenMode): Store
+  ownerVid(): string
+  ingest(signedMessage: Buffer, inputs: Inputs, nowMs: number): IngestResult
+  importDid(source: DidSource, ownerSignature: OwnerSignature, nowMs: number): ImportResult
+}
+
 /** An X-Wing seal key; its private half never leaves the core. */
 export declare class XWingKey {
   static generate(): XWingKey
@@ -116,8 +144,19 @@ export declare const enum CredenzaError {
   InvalidDocument = 'InvalidDocument',
   DecodeError = 'DecodeError',
   KeyUnwrapFailed = 'KeyUnwrapFailed',
+  OwnerNotFound = 'OwnerNotFound',
+  StoreLocked = 'StoreLocked',
+  UnsupportedLayout = 'UnsupportedLayout',
+  ReadOnly = 'ReadOnly',
+  StorageFull = 'StorageFull',
+  StoreFailed = 'StoreFailed',
+  DidLogInvalid = 'DidLogInvalid',
+  DidLogForked = 'DidLogForked',
+  DidInvalid = 'DidInvalid',
   InternalError = 'InternalError',
 }
+
+export declare function dataCid(data: Buffer): string
 
 export declare function decide(state: State, policy: Policy, message: Message): Decision
 
@@ -137,6 +176,39 @@ export declare const enum Host {
   Core = 'core',
 }
 
+export declare const enum ImportOutcome {
+  Imported = 'imported',
+  Refused = 'refused',
+}
+
+/** The result of `Store.importDid`; fields that do not apply to the outcome are absent. */
+export interface ImportResult {
+  outcome: ImportOutcome
+  did?: string
+  records: Array<string>
+  stage?: string
+  rule?: string
+  receipt?: string
+}
+
+export declare const enum IngestOutcome {
+  Admitted = 'admitted',
+  Existing = 'existing',
+  Refused = 'refused',
+  ReceiptOnly = 'receiptOnly',
+}
+
+/** The result of `Store.ingest`; fields that do not apply to the outcome are absent. */
+export interface IngestResult {
+  outcome: IngestOutcome
+  recordCid?: string
+  witnessJson?: string
+  stage?: string
+  rule?: string
+  receipt?: string
+  error?: string
+}
+
 export declare function jcs(json: string): string
 
 /** Bounds on one document's work. */
@@ -148,11 +220,27 @@ export interface Limits {
   maxHndqCalls: number
 }
 
+export declare const enum OpenMode {
+  Read = 'read',
+  Write = 'write',
+  Create = 'create',
+}
+
+/** The owner's composite signature over `DidSource.importRequest()`, and the signer's VID. */
+export interface OwnerSignature {
+  signer: string
+  signature: string
+}
+
+export declare function peerDid(publicMultikey: string): string
+
 export declare function policyWf(policy: Policy): boolean
 
 export declare function route(host: Host, state: State, policy: Policy, message: Message): Outcome
 
 export declare function seal(recipientPublic: string, aad: Buffer, plaintext: Buffer): Buffer
+
+export declare function signedMessage(messageJson: string, authorSig: string, data?: Buffer | undefined | null): Buffer
 
 export declare const enum Strength {
   Classical = 'classical',

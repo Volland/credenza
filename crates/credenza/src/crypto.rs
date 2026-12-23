@@ -66,6 +66,17 @@ impl CompositeKey {
         Ok(self.key.sign(payload_json.as_bytes(), &mut rng()?)?)
     }
 
+    /// Sign a message as its author (record-ingest, design D9): RFC 10073 over
+    /// `"credenza/message/v1\0" ‖ JCS(message)` with context `credenza/v1`; multibase `u`.
+    pub fn sign_message(&self, message_json: &str) -> Result<String, CredenzaError> {
+        let m = cz_ingest::signing_input(message_json.as_bytes())
+            .map_err(|e| CredenzaError::DecodeError(e.to_string()))?;
+        Ok(self
+            .key
+            .sign_rfc10073(&m, composite::CTX, &mut rng()?)?
+            .encode())
+    }
+
     /// The key sealed for storage; the data-encryption key goes only to `kek.wrap`.
     pub fn export_wrapped(&self, kek: &dyn KeyEncryptionKey) -> Result<Vec<u8>, CredenzaError> {
         keywrap::export(KeyKind::Composite, self.seeds.expose_secret(), kek)

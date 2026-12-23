@@ -6,6 +6,8 @@
 //! - Private keys are opaque handles: no function takes or returns private key bytes. A key is
 //!   persisted only as a blob sealed under a per-key data-encryption key, which crosses to the host
 //!   only into its [`KeyEncryptionKey`].
+//! - Owner storage (m1-storage-ingest): a [`Store`] on the native filesystem, written only through
+//!   [`Store::ingest`] and [`Store::import_did`], under compiled [`Inputs`] given as JSON.
 //! - No transport: party-to-party communication arrives later as TSP operations (adr:0020).
 #![forbid(unsafe_code)]
 
@@ -16,6 +18,7 @@ mod jsonld;
 mod keywrap;
 mod model;
 mod panic;
+mod store;
 
 pub use authz::{accept_composite, decide, policy_wf, route, visible};
 pub use crypto::{CompositeKey, XWingKey, accept_inbound, jcs, seal, verify_composite};
@@ -29,3 +32,7 @@ pub use model::{Decision, Grant, Message, Outcome, Policy, Record, State};
 #[cfg(feature = "test-panic")]
 pub use panic::__panic_for_test;
 pub use panic::contain;
+pub use store::{
+    DidSource, ImportOutcome, ImportResult, IngestOutcome, IngestResult, Inputs, OpenMode,
+    OwnerSignature, Store, data_cid, peer_did, signed_message,
+};

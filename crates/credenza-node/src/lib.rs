@@ -47,6 +47,15 @@ pub enum CredenzaError {
     InvalidDocument,
     DecodeError,
     KeyUnwrapFailed,
+    OwnerNotFound,
+    StoreLocked,
+    UnsupportedLayout,
+    ReadOnly,
+    StorageFull,
+    StoreFailed,
+    DidLogInvalid,
+    DidLogForked,
+    DidInvalid,
     InternalError,
 }
 
@@ -330,6 +339,12 @@ impl CompositeKey {
         contain(env, || self.0.sign(&payload_json))
     }
 
+    /// The author signature of a message, for `signedMessage`.
+    #[napi(catch_unwind)]
+    pub fn sign_message(&self, env: &Env, message_json: String) -> napi::Result<String> {
+        contain(env, || self.0.sign_message(&message_json))
+    }
+
     #[napi(
         catch_unwind,
         ts_args_type = "kek: { wrap(dek: Buffer): Buffer; unwrap(wrapped: Buffer): Buffer }"
@@ -406,9 +421,9 @@ pub fn seal(
 // --- JSON-LD --------------------------------------------------------------------------------------
 
 /// The host context store object: `get(url)` returns the document's bytes, or null.
-struct Store<'a>(&'a Object<'a>);
+struct HostContexts<'a>(&'a Object<'a>);
 
-impl credenza::ContextStore for Store<'_> {
+impl credenza::ContextStore for HostContexts<'_> {
     fn get(&self, url: &str) -> Option<Vec<u8>> {
         let f: Function<String, Option<Buffer>> = self.0.get_named_property("get").ok()?;
         f.apply(self.0, url.to_owned())
@@ -467,7 +482,13 @@ pub fn expand(
 ) -> napi::Result<Dataset> {
     let options = options.into();
     contain(env, || {
-        credenza::expand(&doc, &pins.0, &Store(&store), limits.into(), &options)
+        credenza::expand(
+            &doc,
+            &pins.0,
+            &HostContexts(&store),
+            limits.into(),
+            &options,
+        )
     })
     .map(Dataset)
 }
@@ -482,6 +503,229 @@ pub fn canonicalize(
     contain(env, || {
         credenza::canonicalize(&dataset.0, hash.into(), limits.into())
     })
+}
+
+// --- owner storage and ingest ---------------------------------------------------------------------
+
+#[napi(string_enum = "camelCase")]
+pub enum OpenMode {
+    Read,
+    Write,
+    Create,
+}
+
+impl From<OpenMode> for credenza::OpenMode {
+    fn from(m: OpenMode) -> Self {
+        match m {
+            OpenMode::Read => Self::Read,
+            OpenMode::Write => Self::Write,
+            OpenMode::Create => Self::Create,
+        }
+    }
+}
+
+#[napi(string_enum = "camelCase")]
+pub enum IngestOutcome {
+    Admitted,
+    Existing,
+    Refused,
+    ReceiptOnly,
+}
+
+impl From<credenza::IngestOutcome> for IngestOutcome {
+    fn from(o: credenza::IngestOutcome) -> Self {
+        match o {
+            credenza::IngestOutcome::Admitted => Self::Admitted,
+            credenza::IngestOutcome::Existing => Self::Existing,
+            credenza::IngestOutcome::Refused => Self::Refused,
+            credenza::IngestOutcome::ReceiptOnly => Self::ReceiptOnly,
+        }
+    }
+}
+
+/// The result of `Store.ingest`; fields that do not apply to the outcome are absent.
+#[napi(object)]
+pub struct IngestResult {
+    pub outcome: IngestOutcome,
+    pub record_cid: Option<String>,
+    pub witness_json: Option<String>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+    pub error: Option<String>,
+}
+
+impl From<credenza::IngestResult> for IngestResult {
+    fn from(r: credenza::IngestResult) -> Self {
+        Self {
+            outcome: r.outcome.into(),
+            record_cid: r.record_cid,
+            witness_json: r.witness_json,
+            stage: r.stage,
+            rule: r.rule,
+            receipt: r.receipt,
+            error: r.error,
+        }
+    }
+}
+
+#[napi(string_enum = "camelCase")]
+pub enum ImportOutcome {
+    Imported,
+    Refused,
+}
+
+impl From<credenza::ImportOutcome> for ImportOutcome {
+    fn from(o: credenza::ImportOutcome) -> Self {
+        match o {
+            credenza::ImportOutcome::Imported => Self::Imported,
+            credenza::ImportOutcome::Refused => Self::Refused,
+        }
+    }
+}
+
+/// The result of `Store.importDid`; fields that do not apply to the outcome are absent.
+#[napi(object)]
+pub struct ImportResult {
+    pub outcome: ImportOutcome,
+    pub did: Option<String>,
+    pub records: Vec<String>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+}
+
+impl From<credenza::ImportResult> for ImportResult {
+    fn from(r: credenza::ImportResult) -> Self {
+        Self {
+            outcome: r.outcome.into(),
+            did: r.did,
+            records: r.records,
+            stage: r.stage,
+            rule: r.rule,
+            receipt: r.receipt,
+        }
+    }
+}
+
+/// The owner's composite signature over `DidSource.importRequest()`, and the signer's VID.
+#[napi(object)]
+pub struct OwnerSignature {
+    pub signer: String,
+    pub signature: String,
+}
+
+/// Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+#[napi]
+pub struct Inputs(credenza::Inputs);
+
+#[napi]
+impl Inputs {
+    /// Decode an inputs document (`{}`: no protocol, grant or policy).
+    #[napi(factory, catch_unwind)]
+    pub fn from_json(env: &Env, json: String) -> napi::Result<Self> {
+        contain(env, || credenza::Inputs::from_json(&json)).map(Self)
+    }
+
+    /// The JCS form of the document, defaults filled in.
+    #[napi(catch_unwind)]
+    pub fn to_json(&self, env: &Env) -> napi::Result<String> {
+        contain(env, || Ok(self.0.to_json()))
+    }
+}
+
+/// What an owner imports: a did:webvh log or a `did:peer:2`.
+#[napi]
+pub struct DidSource(credenza::DidSource);
+
+#[napi]
+impl DidSource {
+    /// A did:webvh log (JSON Lines) and its witness file, if any.
+    #[napi(factory, catch_unwind)]
+    pub fn webvh(log: Buffer, witness: Option<Buffer>) -> Self {
+        Self(credenza::DidSource::webvh(&log, witness.as_deref()))
+    }
+
+    /// A `did:peer:2` identifier.
+    #[napi(factory, catch_unwind)]
+    pub fn peer(did: String) -> Self {
+        Self(credenza::DidSource::peer(&did))
+    }
+
+    /// The JSON request the owner signs with `CompositeKey.sign`.
+    #[napi(catch_unwind)]
+    pub fn import_request(&self, env: &Env) -> napi::Result<String> {
+        contain(env, || self.0.import_request())
+    }
+}
+
+/// One owner's store under a directory of the native filesystem.
+#[napi]
+pub struct Store(credenza::Store);
+
+#[napi]
+impl Store {
+    #[napi(factory, catch_unwind)]
+    pub fn open(env: &Env, root: String, owner_vid: String, mode: OpenMode) -> napi::Result<Self> {
+        contain(env, || {
+            credenza::Store::open(&root, &owner_vid, mode.into())
+        })
+        .map(Self)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn owner_vid(&self, env: &Env) -> napi::Result<String> {
+        contain(env, || Ok(self.0.owner_vid()))
+    }
+
+    #[napi(catch_unwind)]
+    pub fn ingest(
+        &self,
+        env: &Env,
+        signed_message: Buffer,
+        inputs: &Inputs,
+        now_ms: i64,
+    ) -> napi::Result<IngestResult> {
+        contain(env, || self.0.ingest(&signed_message, &inputs.0, now_ms)).map(IngestResult::from)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn import_did(
+        &self,
+        env: &Env,
+        source: &DidSource,
+        owner_signature: OwnerSignature,
+        now_ms: i64,
+    ) -> napi::Result<ImportResult> {
+        let sig = credenza::OwnerSignature {
+            signer: owner_signature.signer,
+            signature: owner_signature.signature,
+        };
+        contain(env, || self.0.import_did(&source.0, &sig, now_ms)).map(ImportResult::from)
+    }
+}
+
+#[napi(catch_unwind)]
+pub fn peer_did(env: &Env, public_multikey: String) -> napi::Result<String> {
+    contain(env, || credenza::peer_did(&public_multikey))
+}
+
+#[napi(catch_unwind)]
+pub fn signed_message(
+    env: &Env,
+    message_json: String,
+    author_sig: String,
+    data: Option<Buffer>,
+) -> napi::Result<Buffer> {
+    contain(env, || {
+        credenza::signed_message(&message_json, &author_sig, data.as_deref())
+    })
+    .map(Buffer::from)
+}
+
+#[napi(catch_unwind)]
+pub fn data_cid(env: &Env, data: Buffer) -> napi::Result<String> {
+    contain(env, || Ok(credenza::data_cid(&data)))
 }
 
 // --- test only ------------------------------------------------------------------------------------

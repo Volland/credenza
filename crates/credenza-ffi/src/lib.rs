@@ -6,7 +6,10 @@
 // @tg: implements:: [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]]
 // @tg: implements:: [[openspec:language-bindings#No transport in bindings]]
 
-use credenza::{CanonHash, ExpandOptions, Host, Limits, Strength};
+use credenza::{
+    CanonHash, ExpandOptions, Host, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
+    Limits, OpenMode, OwnerSignature, Strength,
+};
 use std::sync::Arc;
 
 uniffi::setup_scaffolding!();
@@ -31,6 +34,15 @@ pub enum CredenzaError {
     InvalidDocument { code: String, detail: String },
     DecodeError { code: String, detail: String },
     KeyUnwrapFailed { code: String, detail: String },
+    OwnerNotFound { code: String, detail: String },
+    StoreLocked { code: String, detail: String },
+    UnsupportedLayout { code: String, detail: String },
+    ReadOnly { code: String, detail: String },
+    StorageFull { code: String, detail: String },
+    StoreFailed { code: String, detail: String },
+    DidLogInvalid { code: String, detail: String },
+    DidLogForked { code: String, detail: String },
+    DidInvalid { code: String, detail: String },
     InternalError { code: String, detail: String },
 }
 
@@ -48,6 +60,15 @@ impl std::fmt::Display for CredenzaError {
         | Self::InvalidDocument { code, detail }
         | Self::DecodeError { code, detail }
         | Self::KeyUnwrapFailed { code, detail }
+        | Self::OwnerNotFound { code, detail }
+        | Self::StoreLocked { code, detail }
+        | Self::UnsupportedLayout { code, detail }
+        | Self::ReadOnly { code, detail }
+        | Self::StorageFull { code, detail }
+        | Self::StoreFailed { code, detail }
+        | Self::DidLogInvalid { code, detail }
+        | Self::DidLogForked { code, detail }
+        | Self::DidInvalid { code, detail }
         | Self::InternalError { code, detail }) = self;
         write!(f, "{code}: {detail}")
     }
@@ -72,6 +93,15 @@ impl From<credenza::CredenzaError> for CredenzaError {
             E::InvalidDocument(detail) => Self::InvalidDocument { code, detail },
             E::DecodeError(detail) => Self::DecodeError { code, detail },
             E::KeyUnwrapFailed(detail) => Self::KeyUnwrapFailed { code, detail },
+            E::OwnerNotFound(detail) => Self::OwnerNotFound { code, detail },
+            E::StoreLocked(detail) => Self::StoreLocked { code, detail },
+            E::UnsupportedLayout(detail) => Self::UnsupportedLayout { code, detail },
+            E::ReadOnly(detail) => Self::ReadOnly { code, detail },
+            E::StorageFull(detail) => Self::StorageFull { code, detail },
+            E::StoreFailed(detail) => Self::StoreFailed { code, detail },
+            E::DidLogInvalid(detail) => Self::DidLogInvalid { code, detail },
+            E::DidLogForked(detail) => Self::DidLogForked { code, detail },
+            E::DidInvalid(detail) => Self::DidInvalid { code, detail },
             E::InternalError(detail) => Self::InternalError { code, detail },
         }
     }
@@ -273,6 +303,11 @@ impl CompositeKey {
         contain(|| self.0.sign(&payload_json))
     }
 
+    /// The author signature of a message, for `signed_message`.
+    pub fn sign_message(&self, message_json: String) -> Res<String> {
+        contain(|| self.0.sign_message(&message_json))
+    }
+
     pub fn export_wrapped(&self, kek: Arc<dyn KeyEncryptionKey>) -> Res<Vec<u8>> {
         contain(|| self.0.export_wrapped(&Kek(kek)))
     }
@@ -329,9 +364,9 @@ pub trait ContextStore: Send + Sync {
     fn get(&self, url: String) -> Option<Vec<u8>>;
 }
 
-struct Store(Arc<dyn ContextStore>);
+struct HostContexts(Arc<dyn ContextStore>);
 
-impl credenza::ContextStore for Store {
+impl credenza::ContextStore for HostContexts {
     fn get(&self, url: &str) -> Option<Vec<u8>> {
         self.0.get(url.to_owned())
     }
@@ -373,13 +408,158 @@ pub fn expand(
     limits: Limits,
     options: ExpandOptions,
 ) -> Res<Arc<Dataset>> {
-    contain(|| credenza::expand(&doc, &pins.0, &Store(store), limits, &options))
+    contain(|| credenza::expand(&doc, &pins.0, &HostContexts(store), limits, &options))
         .map(|d| Arc::new(Dataset(d)))
 }
 
 #[uniffi::export]
 pub fn canonicalize(dataset: &Dataset, hash: CanonHash, limits: Limits) -> Res<String> {
     contain(|| credenza::canonicalize(&dataset.0, hash, limits))
+}
+
+// --- owner storage and ingest ---------------------------------------------------------------------
+
+#[uniffi::remote(Enum)]
+pub enum OpenMode {
+    Read,
+    Write,
+    Create,
+}
+
+#[uniffi::remote(Enum)]
+pub enum IngestOutcome {
+    Admitted,
+    Existing,
+    Refused,
+    ReceiptOnly,
+}
+
+#[uniffi::remote(Record)]
+pub struct IngestResult {
+    pub outcome: IngestOutcome,
+    pub record_cid: Option<String>,
+    pub witness_json: Option<String>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+    pub error: Option<String>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum ImportOutcome {
+    Imported,
+    Refused,
+}
+
+#[uniffi::remote(Record)]
+pub struct ImportResult {
+    pub outcome: ImportOutcome,
+    pub did: Option<String>,
+    pub records: Vec<String>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+}
+
+#[uniffi::remote(Record)]
+pub struct OwnerSignature {
+    pub signer: String,
+    pub signature: String,
+}
+
+/// Compiled protocol, grant and policy inputs, from JSON (design D18 of m1-storage-ingest).
+#[derive(uniffi::Object)]
+pub struct Inputs(credenza::Inputs);
+
+#[uniffi::export]
+impl Inputs {
+    /// Decode an inputs document (`{}`: no protocol, grant or policy).
+    #[uniffi::constructor]
+    pub fn from_json(json: String) -> Res<Arc<Self>> {
+        contain(|| credenza::Inputs::from_json(&json)).map(|v| Arc::new(Self(v)))
+    }
+
+    /// The JCS form of the document, defaults filled in.
+    pub fn to_json(&self) -> Res<String> {
+        contain(|| Ok(self.0.to_json()))
+    }
+}
+
+/// What an owner imports: a did:webvh log or a `did:peer:2`.
+#[derive(uniffi::Object)]
+pub struct DidSource(credenza::DidSource);
+
+#[uniffi::export]
+impl DidSource {
+    /// A did:webvh log (JSON Lines) and its witness file, if any.
+    #[uniffi::constructor]
+    pub fn webvh(log: Vec<u8>, witness: Option<Vec<u8>>) -> Arc<Self> {
+        Arc::new(Self(credenza::DidSource::webvh(&log, witness.as_deref())))
+    }
+
+    /// A `did:peer:2` identifier.
+    #[uniffi::constructor]
+    pub fn peer(did: String) -> Arc<Self> {
+        Arc::new(Self(credenza::DidSource::peer(&did)))
+    }
+
+    /// The JSON request the owner signs with `CompositeKey.sign`.
+    pub fn import_request(&self) -> Res<String> {
+        contain(|| self.0.import_request())
+    }
+}
+
+/// One owner's store under a directory of the native filesystem.
+#[derive(uniffi::Object)]
+pub struct Store(credenza::Store);
+
+#[uniffi::export]
+impl Store {
+    #[uniffi::constructor]
+    pub fn open(root: String, owner_vid: String, mode: OpenMode) -> Res<Arc<Self>> {
+        contain(|| credenza::Store::open(&root, &owner_vid, mode)).map(|s| Arc::new(Self(s)))
+    }
+
+    pub fn owner_vid(&self) -> Res<String> {
+        contain(|| Ok(self.0.owner_vid()))
+    }
+
+    pub fn ingest(
+        &self,
+        signed_message: Vec<u8>,
+        inputs: &Inputs,
+        now_ms: i64,
+    ) -> Res<IngestResult> {
+        contain(|| self.0.ingest(&signed_message, &inputs.0, now_ms))
+    }
+
+    pub fn import_did(
+        &self,
+        source: &DidSource,
+        owner_signature: OwnerSignature,
+        now_ms: i64,
+    ) -> Res<ImportResult> {
+        contain(|| self.0.import_did(&source.0, &owner_signature, now_ms))
+    }
+}
+
+#[uniffi::export]
+pub fn peer_did(public_multikey: String) -> Res<String> {
+    contain(|| credenza::peer_did(&public_multikey))
+}
+
+#[uniffi::export]
+pub fn signed_message(
+    message_json: String,
+    author_sig: String,
+    data: Option<Vec<u8>>,
+) -> Res<Vec<u8>> {
+    contain(|| credenza::signed_message(&message_json, &author_sig, data.as_deref()))
+}
+
+#[uniffi::export]
+pub fn data_cid(data: Vec<u8>) -> Res<String> {
+    contain(|| Ok(credenza::data_cid(&data)))
 }
 
 // --- test only ------------------------------------------------------------------------------------
