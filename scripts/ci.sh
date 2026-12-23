@@ -134,9 +134,9 @@ step "clippy"
 cargo clippy --workspace --all-targets --locked -- -D warnings
 
 step "cargo test"
-# cz-oracle and cz-ingest's M0 replay need the Lean runner; they run in the oracle step after
-# `lake build`.
-cargo test --workspace --locked --exclude cz-oracle -- --skip replay_m0_corpora_through_ingest
+# cz-oracle, cz-ingest's M0 replay and the policy tests named `*lean_oracle*` need the Lean runner;
+# they run in the oracle step after `lake build`.
+cargo test --workspace --locked --exclude cz-oracle -- --skip replay_m0_corpora_through_ingest --skip lean_oracle
 
 step "cargo deny"
 cargo deny --locked check
@@ -251,6 +251,8 @@ export ORACLE_CASES="${ORACLE_CASES:-100000}"
 cargo test -p cz-oracle --locked
 # m1-storage-ingest task 6.1: the M0 decide, route and accept corpora replayed through `ingest`.
 cargo test -p cz-ingest --locked --test replay
+# m1-protocols-grants-policy tasks 5.3-5.5, 5.8: compiled policies, wf and receipts against Lean.
+cargo test -p cz-policy -p cz-core --locked lean_oracle
 # self-test: a seeded witness-order bug must be reported, shrunk and recorded
 cargo test -p cz-oracle --locked --features seed-bug --test seed_bug runner_reports_disagreement
 

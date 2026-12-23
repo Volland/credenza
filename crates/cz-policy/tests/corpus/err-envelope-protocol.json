@@ -1,0 +1,10 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "sealed-protocol", "stage": "envelope", "deny": {"protocolIs": "P1"}}
+    ]
+  },
+  "error": {"rule": "sealed-protocol", "reason": "not-envelope-observable"}
+}

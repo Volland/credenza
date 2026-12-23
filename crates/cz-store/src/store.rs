@@ -597,6 +597,65 @@ impl OwnerStore {
         })
     }
 
+    /// Shortens an item's retention (a post-admission retention override, policy-records "Retention
+    /// overrides only shorten"): `forever` becomes a TTL or `until-ack`, a TTL a TTL that expires
+    /// earlier. The previous retention statements are retracted, never deleted. False, with
+    /// nothing written, when `to` would not shorten the item's retention or its content is already
+    /// gone.
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, `ItemNotFound`, or a graph failure.
+    pub fn shorten_retention(&self, item_iri: &str, to: Retention) -> Result<bool, StoreError> {
+        let _w = self.writable()?;
+        let info = graph::item_info(&self.db.now(), item_iri)?.ok_or_else(|| {
+            StoreError::ItemNotFound {
+                iri: item_iri.to_string(),
+            }
+        })?;
+        if info.expired_at.is_some() || info.erased_at.is_some() {
+            return Ok(false);
+        }
+        let received = info.received_at.unwrap_or(NodeTime(0));
+        let shorter = match (info.retention.as_deref(), to) {
+            (Some("forever"), Retention::Ttl(_) | Retention::UntilAck) => true,
+            (Some("ttl"), Retention::Ttl(d)) => {
+                info.expires_at.is_none_or(|old| received.plus(d) < old)
+            }
+            _ => false,
+        };
+        if !shorter {
+            return Ok(false);
+        }
+        self.db.transact(TxOptions::default(), |tx| {
+            let s = iri(item_iri);
+            let Some(sid) = tx.lookup(&s)? else {
+                return Err(tiramemsu::Error::custom("item vanished"));
+            };
+            for p in [vocab::RETENTION, vocab::EXPIRES_AT] {
+                if let Some(pid) = tx.lookup(&iri(p))? {
+                    tx.retract_matching(Some(sid), Some(pid), None)?;
+                }
+            }
+            tx.assert(
+                &s,
+                iri(vocab::RETENTION),
+                Value::str(to.label()),
+                Valid::ALWAYS,
+            )?;
+            if let Retention::Ttl(d) = to {
+                tx.assert(
+                    &s,
+                    iri(vocab::EXPIRES_AT),
+                    Value::Int(received.plus(d).0),
+                    Valid::ALWAYS,
+                )?;
+            }
+            Ok(())
+        })?;
+        Ok(true)
+    }
+
     /// Acknowledges an `until-ack` item: its content expires now (`ackedAt`, `expiredAt`, key
     /// shredded, blob deleted). False when the item is not `until-ack` or already expired.
     ///

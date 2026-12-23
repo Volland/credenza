@@ -10,7 +10,10 @@ use cz_model::{
     ActionRule, Custody, Grant, Hash, Host, Policy, Protocol, Rule, State, Strength, Time,
     TypeRule, Vid,
 };
-use cz_store::Retention;
+use cz_store::{Cid, NodeTime, OwnerStore, Retention};
+
+use crate::proofs::ProofCheck;
+use crate::rules::Refusal;
 
 /// The default `maxSize` of a type's data: 1 MiB (design D11).
 pub const DEFAULT_MAX_SIZE: u64 = 1 << 20;
@@ -118,6 +121,104 @@ pub trait CompiledInputs {
     fn contexts(&self) -> &dyn ContextStore;
     /// The SHA-256 pins the context bytes must match.
     fn pins(&self) -> &PinManifest;
+
+    /// Facts of envelope predicates for this message (policy-records "Named predicates are
+    /// computed by the core"), added to [`CompiledInputs::facts`] before `decide`. Default: none.
+    ///
+    /// # Errors
+    ///
+    /// A predicate that cannot be evaluated: the message is refused by the rule that uses it, with
+    /// reason `predicate-error`.
+    fn envelope_facts(
+        &self,
+        _store: &OwnerStore,
+        _envelope: &Envelope<'_>,
+    ) -> Result<Vec<(String, Vid)>, FactError> {
+        Ok(Vec::new())
+    }
+
+    /// The predicates whose facts come from the verified payload. Admission rules naming one are
+    /// decided after the issuer proofs, under [`CompiledInputs::payload_facts`]. Default: none.
+    fn payload_predicates(&self) -> &[String] {
+        &[]
+    }
+
+    /// Facts of admission predicates, from the message and its verified payload (policy-records
+    /// "Admission rules see the verified payload"). Default: none.
+    ///
+    /// # Errors
+    ///
+    /// As [`CompiledInputs::envelope_facts`].
+    fn payload_facts(
+        &self,
+        _store: &OwnerStore,
+        _verified: &Verified<'_>,
+    ) -> Result<Vec<(String, Vid)>, FactError> {
+        Ok(Vec::new())
+    }
+
+    /// Rules of system records checked once the message is admitted and its payload verified,
+    /// before commit (e.g. `policy-owner-only`, `policy-invalid`). Default: none.
+    ///
+    /// # Errors
+    ///
+    /// The refusal, written as a receipt like any other.
+    fn check_record(&self, _store: &OwnerStore, _verified: &Verified<'_>) -> Result<(), Refusal> {
+        Ok(())
+    }
+
+    /// Post-admission effects, run after the admission committed (policy-records "Post-admission
+    /// effects never refuse"): they cannot change the outcome. Default: none.
+    fn post_admission(&self, _store: &OwnerStore, _admitted: &AdmittedRecord<'_>) {}
+}
+
+/// What envelope predicates see: the sender, the author, the envelope's size and node time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Envelope<'a> {
+    pub sender: &'a str,
+    pub author: &'a str,
+    /// The size of the signed form, in bytes.
+    pub size: u64,
+    /// Node time of receipt.
+    pub at: Time,
+}
+
+/// A message after its issuer proofs: what admission predicates and record rules see.
+#[derive(Debug, Clone, Copy)]
+pub struct Verified<'a> {
+    pub message: &'a cz_model::Message,
+    /// The URI of the message's protocol (the model message carries only its hash).
+    pub protocol_uri: &'a str,
+    pub data_format: Option<&'a str>,
+    /// The data, when it is JSON-LD.
+    pub document: Option<&'a serde_json::Value>,
+    /// Every issuer proof checked, as stored in `proofResult` layers.
+    pub proofs: &'a [ProofCheck],
+    /// The strength `acceptInbound` gave the proofs of a credential or presentation.
+    pub strength: Option<Strength>,
+    /// A credential admitted with no verified proof (`verification: unverified`).
+    pub unverified: bool,
+    pub envelope: Envelope<'a>,
+}
+
+/// A predicate that could not be evaluated (fail closed).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("predicate {predicate}: {reason}")]
+pub struct FactError {
+    pub predicate: String,
+    pub reason: String,
+}
+
+/// An admitted, committed message, as post-admission effects see it.
+#[derive(Debug, Clone, Copy)]
+pub struct AdmittedRecord<'a> {
+    pub record: Cid,
+    pub message: &'a cz_model::Message,
+    /// The signed form as received (receipts of failed effects name its CID and size).
+    pub payload: &'a [u8],
+    /// Every fact the decision used.
+    pub facts: &'a [(String, Vid)],
+    pub now: NodeTime,
 }
 
 /// Why compiled inputs were refused.

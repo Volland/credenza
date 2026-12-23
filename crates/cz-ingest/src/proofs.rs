@@ -33,6 +33,9 @@ pub const MLDSA65_RDFC_2024: &str = "mldsa65-rdfc-2024";
 pub struct ProofCheck {
     /// The proof's position among all proofs checked for the data.
     pub index: usize,
+    /// The document the proof belongs to: 0 for the data itself, `n` for the `n`th credential a
+    /// presentation embeds.
+    pub document: usize,
     /// The `cryptosuite` (or the proof `type` when it has none).
     pub suite: String,
     pub cls: PqClass,
@@ -217,12 +220,13 @@ pub(crate) fn verify_proofs(
     doc: &Value,
 ) -> Result<Vec<ProofCheck>, IngestError> {
     let mut out = Vec::new();
-    for d in documents(doc) {
+    for (document, d) in documents(doc).into_iter().enumerate() {
         for p in proofs_of(d) {
             let index = out.len();
             let Value::Object(proof) = p else {
                 out.push(ProofCheck {
                     index,
+                    document,
                     suite: String::new(),
                     cls: PqClass::Classical,
                     check: Check::Failed,
@@ -251,6 +255,7 @@ pub(crate) fn verify_proofs(
             let issuer_bound = bound_to(d, method.as_deref());
             out.push(ProofCheck {
                 index,
+                document,
                 suite,
                 cls,
                 check,

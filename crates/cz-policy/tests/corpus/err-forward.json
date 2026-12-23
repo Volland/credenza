@@ -1,0 +1,10 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "copy-to-x", "stage": "post", "when": "always", "effect": {"forward": {"to": "did:example:x"}}}
+    ]
+  },
+  "error": {"rule": "copy-to-x", "reason": "unsupported-effect"}
+}

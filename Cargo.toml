@@ -15,6 +15,8 @@ members = [
     "crates/cz-store-native",
     "crates/cz-store-opfs",
     "crates/cz-ingest",
+    "crates/cz-policy",
+    "crates/cz-core",
 ]
 
 [workspace.package]
@@ -64,6 +66,10 @@ web-sys = { version = "=0.3.105", default-features = false }
 getrandom-03 = { package = "getrandom", version = "=0.3.4", default-features = false }
 # The ingest pipeline (m1-storage-ingest group 5): the only write path into an owner store.
 cz-ingest = { path = "crates/cz-ingest" }
+# Policy records (m1-protocols-grants-policy group 5): documents and compiler (pure), and the core's
+# facts, post effects and policy-in-force over the owner store.
+cz-policy = { path = "crates/cz-policy" }
+cz-core = { path = "crates/cz-core" }
 # cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
 # triggers (the same rusqlite tiramemsu links, bundled SQLite).
 tempfile = "=3.27.0"

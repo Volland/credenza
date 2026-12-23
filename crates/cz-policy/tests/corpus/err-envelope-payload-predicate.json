@@ -1,0 +1,10 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "issuer-at-envelope", "stage": "envelope", "deny": {"fact": {"pred": "issuer-untrusted", "who": "author"}}}
+    ]
+  },
+  "error": {"rule": "issuer-at-envelope", "reason": "not-envelope-observable"}
+}

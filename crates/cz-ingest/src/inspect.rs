@@ -104,6 +104,61 @@ pub fn record(store: &OwnerStore, cid: &Cid) -> Result<Option<StoredRecord>, Ing
     }))
 }
 
+/// A receipt, as stored: who sent what, when, and the stage and rule that refused it. A receipt
+/// holds no payload field, only the payload's CID and size.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct StoredReceipt {
+    pub iri: String,
+    pub sender: Option<String>,
+    pub payload_cid: Option<String>,
+    pub payload_size: Option<i64>,
+    pub received_at: Option<i64>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    /// Every predicate of the receipt node, for checking that nothing else is stored.
+    pub predicates: Vec<String>,
+}
+
+/// The stored receipt `iri` (as [`crate::IngestOutcome::Refused`] names it), read now.
+///
+/// # Errors
+///
+/// A store failure.
+pub fn receipt(
+    store: &OwnerStore,
+    receipt_iri: &str,
+) -> Result<Option<StoredReceipt>, IngestError> {
+    let view = store.db().now();
+    let Some(s) = read::id(&view, &iri(receipt_iri))? else {
+        return Ok(None);
+    };
+    let one = |p: &str| -> Result<Option<Value>, IngestError> { read::one(&view, s, p) };
+    let Some(Value::Iri(kind)) = one(cz_store::vocab::KIND)? else {
+        return Ok(None);
+    };
+    if kind != cz_store::vocab::KIND_RECEIPT {
+        return Ok(None);
+    }
+    let mut predicates = Vec::new();
+    for t in view.triples(Some(s), None, None)? {
+        if let Value::Iri(p) = view.decode(t.p)?
+            && !predicates.contains(&p)
+        {
+            predicates.push(p);
+        }
+    }
+    Ok(Some(StoredReceipt {
+        iri: receipt_iri.to_string(),
+        sender: read::string(one(cz_store::vocab::SENDER)?),
+        payload_cid: read::string(one(cz_store::vocab::PAYLOAD_CID)?),
+        payload_size: read::int(one(cz_store::vocab::PAYLOAD_SIZE)?),
+        received_at: read::int(one(cz_store::vocab::RECEIVED_AT)?),
+        stage: read::string(one(cz_store::vocab::STAGE)?),
+        rule: read::string(one(cz_store::vocab::RULE)?),
+        predicates,
+    }))
+}
+
 /// A projected statement of a record's graph: subject, predicate, object (literals as `Value::Str`
 /// of the JSON `[lex, datatype, lang]`, or `Value::Erased` after erasure), valid-time bounds.
 #[derive(Debug, Clone, PartialEq)]

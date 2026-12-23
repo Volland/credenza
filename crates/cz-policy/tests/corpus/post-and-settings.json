@@ -1,0 +1,20 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "short-for-x", "stage": "post", "when": {"senderIn": ["did:example:x"]}, "effect": {"retention": {"protocol": "P1", "ttl": "P7D"}}},
+      {"id": "wake-owner", "stage": "post", "when": "always", "effect": {"notify": {}}},
+      {"id": "blocked-author", "stage": "admission", "deny": {"fact": {"pred": "blocked", "who": "author"}}}
+    ],
+    "blocked": ["did:example:troll"],
+    "relationships": {"mode": {"vpGated": "issuer-untrusted"}, "nodeMayAccept": true, "cooldown": 3600000},
+    "delegation": {"maxDepth": 2}
+  },
+  "policy": [
+    {"id": "short-for-x", "stage": "post", "deny": {"t": "senderIn", "vs": ["did:example:x"]}},
+    {"id": "wake-owner", "stage": "post", "deny": {"t": "always"}},
+    {"id": "blocked-author", "stage": "admission", "deny": {"t": "fact", "pred": "blocked", "who": "author"}}
+  ],
+  "settings": {"mode": {"t": "vpGated", "predicate": "issuer-untrusted"}, "nodeMayAccept": true, "cooldown": 3600000, "maxDepth": 2}
+}

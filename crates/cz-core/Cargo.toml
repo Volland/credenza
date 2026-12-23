@@ -1,0 +1,39 @@
+[package]
+name = "cz-core"
+description = "The owner core around ingest: policy in force, facts before decide, post-admission effects."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+cz-policy.workspace = true
+cz-ingest.workspace = true
+cz-store.workspace = true
+cz-jsonld.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+thiserror = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+# The ingest suite's fixtures (crates/cz-ingest/tests/common) are reused as they are.
+cz-store-native.workspace = true
+cz-crypto.workspace = true
+cz-identity.workspace = true
+cz-oracle.workspace = true
+tempfile.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
+ml-dsa.workspace = true
+sha2.workspace = true
+ed25519-dalek.workspace = true
+bs58.workspace = true

@@ -1,0 +1,10 @@
+{
+  "document": {
+    "@context": "urn:credenza:context:policy:v1",
+    "type": "PolicyDocument",
+    "rules": [
+      {"id": "late", "stage": "commit", "deny": "always"}
+    ]
+  },
+  "error": {"rule": "late", "reason": "unknown-stage"}
+}

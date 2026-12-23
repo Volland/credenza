@@ -1,0 +1,57 @@
+# The predicate catalogue of policy rules (m1-protocols-grants-policy design D18, D19).
+#
+# Closed and versioned: a rule may name only these predicates. `stage` says what the core evaluates
+# a predicate from (`envelope`: the envelope and node time; `admission`: the verified message and
+# payload), `subject` the VID a fact is normally about. Envelope rules may use only envelope
+# predicates (`not-envelope-observable` otherwise). `Catalogue::builtin()` in `src/catalogue.rs`
+# must equal this file (test `catalogue_file_matches_builtin`).
+
+version = 1
+
+[[predicate]]
+name = "blocked"
+stage = "envelope"
+subject = "sender"
+version = 1
+
+[[predicate]]
+name = "rate-exceeded"
+stage = "envelope"
+subject = "sender"
+version = 1
+
+[[predicate]]
+name = "size-exceeded"
+stage = "envelope"
+subject = "sender"
+version = 1
+
+[[predicate]]
+name = "quota-exceeded"
+stage = "envelope"
+subject = "sender"
+version = 1
+
+[[predicate]]
+name = "issuer-untrusted"
+stage = "admission"
+subject = "author"
+version = 1
+
+[[predicate]]
+name = "no-presented-vc"
+stage = "admission"
+subject = "author"
+version = 1
+
+[[predicate]]
+name = "proof-below-postQuantum"
+stage = "admission"
+subject = "author"
+version = 1
+
+[[predicate]]
+name = "proof-below-hybrid"
+stage = "admission"
+subject = "author"
+version = 1
