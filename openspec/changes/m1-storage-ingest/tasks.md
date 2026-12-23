@@ -1,14 +1,14 @@
 ## 1. Prerequisites and pins
 
-- [ ] 1.1 PREREQUISITE, owner tiramemsu maintainers, outside this repository: P11 (shredding half). Pin tiramemsu in the workspace `Cargo.toml` at an exact revision containing the archived `2026-12-11-add-crypto-shredding`. That is commit `dc6914b914c5d00cc3ba921093bdafd96e55e24b`, or a later main-line commit; record the revision here.
+- [x] 1.1 PREREQUISITE, owner tiramemsu maintainers, outside this repository: P11 (shredding half). Pin tiramemsu in the workspace `Cargo.toml` at an exact revision containing the archived `2026-12-11-add-crypto-shredding`. That is commit `dc6914b914c5d00cc3ba921093bdafd96e55e24b`, or a later main-line commit; record the revision here. As built: `360167bdefeef4e3ec09ac24ab767bf859dca5dd` (notes N2).
   - **Spec:** proposal P11; design D16 and "Pins".
   - **Proof:** n/a (prerequisite). Evidence: the recorded revision.
   - **Verify:** `grep -E 'tiramemsu.*rev *= *"[0-9a-f]{40}"' Cargo.toml` → one match, and `git -C ../tiramemsu merge-base --is-ancestor dc6914b914c5d00cc3ba921093bdafd96e55e24b <rev>` → exit 0.
-- [ ] 1.2 Vendor the did:webvh v1.0 test vectors from `decentralized-identity/didwebvh` at commit `b471e09b` under `crates/cz-identity/tests/vectors/`, with a `PINS` file naming the commit.
+- [x] 1.2 Vendor the did:webvh v1.0 test vectors from `decentralized-identity/didwebvh` at commit `b471e09b` under `crates/cz-identity/tests/vectors/`, with a `PINS` file naming the commit. As built: that commit has no vectors; they come from `didwebvh-test-suite` at `4351390`, and `PINS` names both (notes N1).
   - **Spec:** proposal P12; design D17 and "Pins".
   - **Proof:** n/a. Evidence: `PINS`.
   - **Verify:** `grep -c b471e09b crates/cz-identity/tests/vectors/PINS` → 1.
-- [ ] 1.3 Confirm that the M0 changes this change depends on are archived.
+- [x] 1.3 Confirm that the M0 changes this change depends on are archived.
   - **Spec:** proposal "M1 sequence".
   - **Proof:** n/a.
   - **Verify:** `ls -d openspec/changes/archive/*-m0-{toolchain,authz-model,hybrid-crypto,pinned-jsonld,bindings}` → five directories.

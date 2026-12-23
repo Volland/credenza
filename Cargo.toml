@@ -35,6 +35,9 @@ print_stdout = "deny"
 generated-unsafe = ["credenza-ffi", "credenza-node"]
 
 [workspace.dependencies]
+# Owner stores (m1-storage-ingest task 1.1, design D16): tiramemsu pinned at a main-line revision
+# that contains the archived 2026-12-11-add-crypto-shredding (dc6914b914c5d00cc3ba921093bdafd96e55e24b).
+tiramemsu = { git = "https://github.com/Volland/tiramemsu", rev = "360167bdefeef4e3ec09ac24ab767bf859dca5dd", default-features = false }
 cz-model = { path = "crates/cz-model" }
 proptest = "=1.11.0"
 serde = { version = "=1.0.230", default-features = false, features = ["derive", "alloc"] }
