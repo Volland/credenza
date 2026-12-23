@@ -66,11 +66,11 @@
 
 ## 3. wasm32 host (`cz-store-opfs`)
 
-- [ ] 3.1 Add the OPFS host: `FileSystemSyncAccessHandle` as the exclusive lock, and a blob directory in OPFS.
+- [x] 3.1 Add the OPFS host: `FileSystemSyncAccessHandle` as the exclusive lock, and a blob directory in OPFS.
   - **Spec:** [[openspec:owner-storage#Same storage behaviour on native and wasm32]]; design D6; [[constraints#WebAssembly host limits]].
   - **Proof:** n/a. Evidence: the crate builds for `wasm32-unknown-unknown`.
   - **Verify:** `cargo build --locked --target wasm32-unknown-unknown -p cz-store-opfs` → exit 0.
-- [ ] 3.2 Run the `cz-store` suite under `wasm-bindgen-test` in headless Chromium, and add it to `scripts/ci.sh`.
+- [x] 3.2 Run the `cz-store` suite under `wasm-bindgen-test` in headless Chromium, and add it to `scripts/ci.sh`.
   - **Spec:** [[openspec:owner-storage#Same storage behaviour on native and wasm32]].
   - **Proof:** n/a. Evidence: the same test names pass on both hosts.
   - **Verify:** `wasm-pack test --headless --chrome crates/cz-store-opfs` → all passed.

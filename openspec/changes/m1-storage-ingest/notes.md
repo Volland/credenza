@@ -100,3 +100,31 @@ SQLite 3.53.2 (`libsqlite3-sys 0.38.2`). The fix is `rusqlite 0.41`, which needs
 Exposure needs a crafted `-wal` file beside an owner file; only `cz-store` writes owner files, and
 restore installs the main file only after removing any `-wal`/`-shm`. No ignore entry has been added:
 that is the owner's decision.
+
+## N8. cz-store-opfs as built (group 3)
+
+wasm32 needed no tiramemsu change: `cz-store` (tiramemsu `exec`) builds for
+`wasm32-unknown-unknown` once each getrandom version gets its browser feature, set only in
+`cz-store-opfs`; rusqlite links SQLite through `sqlite-wasm-rs` there. One test list
+(`suite_tests!`) runs 33 shared scenarios natively against `cz-store-native` and in headless
+Chromium against OPFS (35 there, with two browser-only tests). Deviations:
+
+- OPFS creates files and handles only asynchronously while `StoreHost` is synchronous, so blobs and
+  erasure logs live in a pool of pre-opened `FileSystemSyncAccessHandle` files, each with a header
+  naming its path; `OpfsHost::reserve(..).await` grows the pool, and an empty pool is `Full`.
+- tm-wasm keeps one OPFS VFS per worker: `OpfsHost::install` runs once per worker; `scoped(root)`
+  separates roots.
+- A `LOCK` sync access handle locks the host directory against other workers and tabs; one writer
+  per owner is enforced in memory inside the worker, and `lock()` refuses at once (a
+  single-threaded worker could never see the lock released while waiting).
+- The OPFS pool VFS allows one SQLite connection per file, so a reader beside a writer is refused
+  with `StoreLocked` (the writer serves reads). Reader-beside-writer stays tested natively.
+- The VFS has no rename: `rename_store` copies the graph (main file last) and deletes the source.
+- Thread-, child-process-, raw-SQLite- and failpoint-based tests stay native-only in `cz-store`.
+- The quota scenario uses a configured byte quota (`with_quota`); a real `QuotaExceededError` maps
+  to `Full` but cannot be provoked in a test.
+- The browser build bundles SQLite 3.53.0 through `sqlite-wasm-rs =0.5.5`, the same pre-3.54
+  family as RUSTSEC-2026-0459 (N7), though no advisory names that crate.
+- Local toolchain: Homebrew LLVM 20 here is broken (missing `libz3`), so building SQLite for wasm32
+  needs `CC_wasm32_unknown_unknown=/usr/bin/clang` and the `llvm-tools` `llvm-ar`;
+  `scripts/ci.sh` falls back to these when the defaults fail.
