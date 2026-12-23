@@ -195,7 +195,7 @@
 
 ## 6. Annotations
 
-- [ ] 6.1 Annotate the code implementing each `protocol-definitions` requirement with `@tg: implements:: [[openspec:protocol-definitions#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:protocol-definitions#<Requirement>#<Scenario>]]` directly above it.
+- [x] 6.1 Annotate the code implementing each `protocol-definitions` requirement with `@tg: implements:: [[openspec:protocol-definitions#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:protocol-definitions#<Requirement>#<Scenario>]]` directly above it.
   - **Spec:** the 13 `protocol-definitions` requirements and their scenarios.
   - **Proof:** n/a.
   - **Verify:** `tg trace protocol-definitions --gaps` → 13/13 implemented and verified.
@@ -203,7 +203,7 @@
   - **Spec:** the 15 `grant-lifecycle` requirements and their scenarios.
   - **Proof:** n/a.
   - **Verify:** `tg trace grant-lifecycle --gaps` → 15/15 implemented and verified.
-- [ ] 6.3 Annotate the code implementing each `policy-records` requirement with `@tg: implements:: [[openspec:policy-records#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:policy-records#<Requirement>#<Scenario>]]` directly above it.
+- [x] 6.3 Annotate the code implementing each `policy-records` requirement with `@tg: implements:: [[openspec:policy-records#<Requirement>]]`, adding `{confidence: partial}` where it applies. Annotate each scenario's test with `@tg: verifies:: [[openspec:policy-records#<Requirement>#<Scenario>]]` directly above it.
   - **Spec:** the 12 `policy-records` requirements and their scenarios.
   - **Proof:** n/a.
   - **Verify:** `tg trace policy-records --gaps` → 12/12 implemented and verified.
@@ -214,7 +214,7 @@
   - **Spec:** design "Decisions".
   - **Proof:** n/a.
   - **Verify:** `tg cypher "MATCH (d:Decision) WHERE d.file CONTAINS 'decisions-protocols' RETURN count(d)"` → 28.
-- [ ] 7.2 Add `protocol-definitions`, `grant-lifecycle` and `policy-records` sections to `tg.md/architecture.md`, and list the three capabilities in its `openspec:` frontmatter.
+- [x] 7.2 Add `protocol-definitions`, `grant-lifecycle` and `policy-records` sections to `tg.md/architecture.md`, and list the three capabilities in its `openspec:` frontmatter.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a.
   - **Verify:** `tg check` → all checks passed.

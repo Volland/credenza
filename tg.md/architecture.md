@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records]
 ---
 # Architecture
 
@@ -144,3 +144,44 @@ Steps run decode, data binding, format and context checks, author signature, aut
 - cites:: [[decisions-storage#Logs only grow]] {intent: usesMethodIn}
 
 `WebvhLog::verify` checks the SCID, the entry-hash chain, entry and witness proofs, `versionTime` order and pre-rotation; `check_extends` refuses a rewritten or shortened log as `LogForked`; `key_at` gives the assertion key valid at a time. It passes all 106 logs of the vendored `didwebvh-test-suite`, and the `webvh_log` fuzz target covers the parser.
+
+## Protocol definitions
+
+`crates/cz-protocol` turns an owner-signed protocol document into the M0 `Protocol` actions, custody, retention, shapes and named predicates that ingest enforces; its identity is the hash of the document's JCS.
+
+- cites:: [[decisions-protocols#Identity = URI + hash of JCS(document − proof)]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Layers, each compiled separately]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Custody defaults to owner]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Versions retire forward]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#System protocols are built in]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Install is an owner-signed record]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Custody downgrade needs an owner override]] {intent: usesMethodIn}
+
+Install is an ordinary ingest of a `credenza:protocols` record. Shapes are a closed SHACL subset evaluated with a step budget and checked against the vendored W3C cases; named predicates are typed, non-recursive and bounded. System protocols are compiled into the release with fixed hashes. Generated protocol documents compile to `decide` cases on which Rust and the Lean oracle agree.
+
+## Grant lifecycle
+
+`crates/cz-grants` keeps grant credentials as the source of truth and derives exactly one M0 `Grant` from each, checks attenuation at write and decision time, and revokes whole subtrees.
+
+- cites:: [[adr:0011]] {intent: citesAsSourceDocument}
+- cites:: [[decisions-protocols#The grant credential is the source; the model Grant is derived]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Attenuation is checked twice: at write time and at decision time]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Inline chain presentation by VP, cached as records]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Revocation writes (id, tr) for the whole subtree in one transaction]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Relay grants arrive as holder-signed evidence]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Unresolvable issuers are refused, not held]] {intent: usesMethodIn}
+
+Grants, revocations and grant requests are records under `credenza:grants`, written through ingest; cz-grants decides through hooks and ingest writes. Revocation records `(id, tr)` and `revokedBy` for every descendant in one transaction and flags, never retracts, what was admitted under a revoked grant. Node delegation and relay grants are ordinary grants with fixed shapes.
+
+## Policy records
+
+`crates/cz-policy` compiles the owner's JSON-LD policy into the M0 `Policy` (deny-only, closed predicate catalogue), and `crates/cz-core` computes facts before `decide` and runs post-admission effects.
+
+- cites:: [[decisions-protocols#One compiler, deny-only language, closed predicate catalogue]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Facts are computed before decide and passed in State.facts]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Policy version in force is the one current at m.at]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Policy documents are JSON-LD]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#Relationship and delegation settings default closed]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#No new oracle kind for Policy.wf]] {intent: usesMethodIn}
+
+The policy in force is the version current at the message's node time; with no policy record the empty policy applies and the relationship requirement stays. Admission rules that need the verified payload run in a second `decide` after issuer proofs; because rules only restrict, the result equals one decision over all facts. Post-admission effects (retention shortening, content-free notifications) never refuse.
