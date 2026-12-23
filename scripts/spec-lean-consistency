@@ -135,6 +135,14 @@ def check(change_dir: Path, label: str) -> int:
     for cap in sorted(caps):
         spec_file = change_dir / "specs" / cap / "spec.md"
         if not spec_file.exists():
+            # A capability carved out whole into another open change is checked there, against
+            # that change's own copy of the model; the source design keeps its section for history.
+            carved = [d.name for d in sorted((ROOT / "openspec" / "changes").iterdir())
+                      if d != change_dir and (d / "specs" / cap / "spec.md").exists()
+                      and cap in design_sections((d / "design.md").read_text() if (d / "design.md").exists() else "")]
+            if carved:
+                print(f"carved: {cap}: checked in {', '.join(carved)}")
+                continue
             report("missing", f"{cap}: design has a Lean model but specs/{cap}/spec.md is absent")
             continue
         for req, scenarios in requirements(spec_file.read_text()):

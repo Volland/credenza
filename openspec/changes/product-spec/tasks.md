@@ -64,10 +64,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map".
   - **Proof:** n/a.
   - **Verify:** as 3.1. As built (2026-12-22): the owner settled the six questions first. Grants verify at their proof's `created` time, bounded by receipt (I3 revised; adr:0011 holds, no amendment). Witnesses are optional and off by default. Route entries use the Credenza-defined `CredenzaTSPRoute`. Browser carriers resume with a streaming `fetch` and a `Last-Event-ID` header (new requirement). Push lives in a third allowlisted crate, `cz-push`. The chunk window is a relay setting (1–60 min). 24 requirements carved (9 identity-resolution, 15 tsp-messaging); 73 remain.
-- [ ] 3.5 Carve `m2-relay-relationships` (`relay-host`, `relationships`, `policy-records` stage 1). Critical path for `relationships`.
+- [x] 3.5 Carve `m2-relay-relationships` (`relay-host`, `relationships`, `policy-records` stage 1). Critical path for `relationships`.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3 for `relationships`.
-  - **Verify:** as 3.3.
+  - **Verify:** as 3.3. As built (2026-12-23): four questions settled with the owner, and one by an accepted requirement (`credenza:relationships` is a built-in system protocol). New requirements: an offboarded owner leaves only a keyed HMAC tombstone, recorded as a known conflict with the right to erasure; a message refused after decryption still counts toward the quota; node acceptance forms a node-VID relationship that the owner's core nests later. Failed VP-gated requests write a receipt only. 32 requirements carved (16 relay-host, 14 relationships, 2 policy-records stage 1); 44 remain. The relationships Lean model (21 theorems) moved into the new design. spec-lean-consistency now treats a capability carved out whole as checked in its new change.
 - [ ] 3.6 Carve `m2-mailbox` (`mailbox`). Critical path.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3.

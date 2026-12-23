@@ -12,7 +12,7 @@
 - **THEN** they are applied in one order by the owner's single writer, and each gets a distinct, increasing node time
 
 ### Requirement: The system file holds only routing, quotas and registry
-The relay SHALL keep a separate system file containing the owner registry (owner VID, file location, node delegation grant id, onboarding and offboarding times), per-owner quota settings and counters, and the routing table from receiver VID to owner. It SHALL NOT contain record content, projections, receipts or any owner-custody bytes. Milestone: M2.
+The relay SHALL keep a separate system file containing the owner registry (owner VID, file location, node delegation grant id, onboarding and offboarding times), tombstones of offboarded owners, per-owner quota settings and counters, and the routing table from receiver VID to owner. It SHALL NOT contain record content, projections, receipts or any owner-custody bytes. Milestone: M2.
 
 #### Scenario: System file contents
 - **WHEN** the system file is dumped after 1000 messages for 10 owners
@@ -157,4 +157,33 @@ An owner SHALL be able to request, over TSP, an export of its relay-held partiti
 
 #### Scenario: Offboarding grace period
 - **WHEN** an owner offboards at node time `t` and a message for it arrives during the grace period
-- **THEN** it is refused with `(envelope, "unknown-owner")`, and after 30 days the files, blobs and backups are deleted and the deletion is logged in the system file
+- **THEN** it is refused with `(envelope, "unknown-owner")`, and after 30 days the files, blobs and backups are deleted and the system file keeps only the owner's tombstone, which no routing or refusal reads
+
+### Requirement: Node acceptance forms a node-VID relationship
+When the node accepts a relationship for the owner (`nodeMayAccept`), the relay SHALL form the TSP relationship between the peer and the node VID, never using an owner key, and record `accepted` in the owner's book; the owner's core SHALL form the nested owner-to-peer relationship over it the next time it is online. Until then the peer SHALL be able to send node-custody types only. Milestone: M2.
+
+#### Scenario: Node accepts while the owner is offline
+- **WHEN** the policy sets `nodeMayAccept` with mode `auto`, the owner is offline, and Bob sends a relationship request
+- **THEN** the relay forms a Bob-to-node-VID relationship, Bob is `accepted` in the owner's book, and Bob's node-custody writes are admitted
+
+#### Scenario: Owner completes the nested relationship
+- **WHEN** the owner's core next comes online
+- **THEN** it forms the nested owner-to-Bob relationship over the node relationship, after which Bob can send owner-custody messages
+
+### Requirement: Refused messages count toward the message quota
+A message that passes the envelope stage SHALL count toward the owner's rolling message quota whether or not it is admitted; the counter SHALL live in the system file, outside the owner transaction, so a rolled-back admission does not undo it. Milestone: M2.
+
+#### Scenario: Refused after decryption still counts
+- **WHEN** a node-custody message passes the envelope stage and is refused at admission with `no-authority`
+- **THEN** the owner's rolling message count increases by one, and the counter in the system file is unaffected by the rolled-back owner transaction
+
+### Requirement: Offboarded owners leave only a tombstone
+After the grace period, the system file SHALL keep for an offboarded owner only a tombstone `HMAC-SHA-256(relay tombstone key, owner VID)` with the offboarding and deletion node times. No routing, refusal or quota decision SHALL read tombstones, so an unknown-owner refusal stays identical for never-hosted and offboarded VIDs. Milestone: M2.
+
+#### Scenario: Tombstone after deletion
+- **WHEN** an owner's 30-day grace period ends
+- **THEN** the system file holds exactly one tombstone for it, containing no VID in clear, and no registry or routing entry
+
+#### Scenario: Operator checks a departure
+- **WHEN** the operator computes the HMAC of a VID with the tombstone key
+- **THEN** it can confirm whether and when that VID offboarded, and a message for that VID is still refused exactly as for a never-hosted VID

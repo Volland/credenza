@@ -467,6 +467,10 @@ Custody never changes across versions. A deliberate move would need a new protoc
 
 </option>
 
+**`credenza:relationships` is a system protocol.** Relationship state and its receipts live under the built-in system protocol `credenza:relationships`, like the other system protocols ("System protocols are built in", carved into `m1-protocols-grants-policy`), not in a separate system graph. Settled on 2026-12-23 by that accepted requirement.
+
+- motivated_by:: [[decisions#Record plus projection]]
+
 #### Rust shape
 
 - Crate `cz-protocol`:
@@ -522,7 +526,6 @@ Feeds M0 oracle kinds `decide` and `route`. The compiler is checked differential
 
 - **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
 - **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
-- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph. Coordinate with the `relationships` capability.
 
 ### grant-lifecycle
 
@@ -1308,6 +1311,49 @@ A web sign-up form. It is a second, non-TSP API, and it would leave no signed ev
 - motivated_by:: [[decisions#Receipts and blobs]] {weight: primary}
 - motivated_by:: [[constraints#Right to erasure]]
 
+**Offboarded owners leave a keyed tombstone.** After the grace period the system file keeps `HMAC-SHA-256(relay tombstone key, owner VID)` with the offboarding and deletion times, so the operator can confirm when an owner left (disputes, abuse reports). No routing or refusal reads it, so unknown-owner refusals stay identical. The tombstone is pseudonymous, not erased: it remains personal data while the relay holds the key. Settled with the owner on 2026-12-23.
+
+- motivated_by:: [[decisions#Node VID and custody]]
+- -contradicts:: [[constraints#Right to erasure]] {reason: "a keyed tombstone of the owner VID outlives deletion; accepted for operator accountability"}
+
+<option id="hmac-tombstone" outcome="chosen">
+
+Keep a keyed hash and the times, indefinitely.
+
+</option>
+
+<option id="no-tombstone" outcome="rejected">
+
+Delete everything and log an anonymous deletion event. Full erasure, but the operator cannot show when an owner left.
+
+</option>
+
+<option id="tombstone-ttl" outcome="rejected">
+
+Keep the tombstone for a fixed period, then delete it. Needs a second deletion job.
+
+</option>
+
+**Refused messages count toward the message quota.** Every message that passes the envelope stage counts, admitted or not: decryption and checks cost the relay the same, and refusal must not be a free way to spend relay CPU. The counter lives in the system file, outside the owner transaction. Settled with the owner on 2026-12-23.
+
+- motivated_by:: [[decisions#File per owner VID]]
+
+**Node acceptance forms a node-VID relationship.** Under `nodeMayAccept`, the relay forms the TSP relationship between the peer and the node VID and records `accepted` in the owner's book; the owner's core nests the owner-to-peer relationship over it when next online. It works with standard TSP and never needs an owner key on the relay (adr:0010). Until the nested relationship exists, the peer can send node-custody types only. Settled with the owner on 2026-12-23.
+
+- motivated_by:: [[decisions#Node VID and custody]] {weight: primary}
+
+<option id="node-vid-then-nest" outcome="chosen">
+
+Standard TSP, no owner key on the relay.
+
+</option>
+
+<option id="intermediary-accept" outcome="rejected">
+
+The relay sends the accept for the owner VID as its intermediary. Needs an SDK feature that may not exist.
+
+</option>
+
 #### Rust shape
 
 - **`credenza-relay`** (binary):
@@ -1351,11 +1397,13 @@ A web sign-up form. It is a second, non-TSP API, and it would leave no signed ev
 | Per-owner backups are consistent | m2-relay-relationships |
 | Crash recovery keeps write order | m2-relay-relationships |
 | Owners can export and leave | m2-relay-relationships |
+| Node acceptance forms a node-VID relationship | m2-relay-relationships |
+| Refused messages count toward the message quota | m2-relay-relationships |
+| Offboarded owners leave only a tombstone | m2-relay-relationships |
 
 #### Open questions
 
-- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). **Erasure versus "never forget":** should the system file keep a tombstone (a hash of the owner VID and the offboarding time) after deletion? This bears on the right-to-erasure constraint.
-- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). **Quota counters on rolled-back transactions:** should a refused-after-decrypt message count toward the rolling message quota? The current answer is yes.
+None left for this capability's carving changes.
 
 ### relationships
 
@@ -1422,6 +1470,10 @@ A decline that lasts forever turns a mistaken click into a permanent block; the 
 **Nested (pairwise) relationships hang off an accepted outer relationship.** A `did:peer:2` pairwise VID formed in TSP nested mode is accepted only under an accepted outer VID and is cancelled with it.
 
 - motivated_by:: [[decisions#VID methods and TSP stack]]
+
+**Failed VP-gated requests write a receipt only.** A request refused under `vpGated` leaves an `ignored` receipt in `credenza:relationships` and does not notify the owner, so strangers cannot make the owner's device buzz. An owner who wants a notification adds a post-stage effect in policy. Settled with the owner on 2026-12-23.
+
+- motivated_by:: [[decisions#Restrict-only policy]]
 
 #### Lean model
 
@@ -1585,8 +1637,7 @@ Generators: proptest over four peers plus two pairwise VIDs, all modes, both hos
 
 #### Open questions
 
-- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later. The machine is the same either way; only the `tsp` module changes.
-- **→ m2-relay-relationships** (owner: Volodymyr Pavlyshyn). Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
+None left for this capability's carving changes.
 
 ### mailbox
 
@@ -2561,6 +2612,9 @@ Authoritative assignment of every requirement to the change that implements it (
 | m2-relay-relationships | relay-host | Per-owner backups are consistent |
 | m2-relay-relationships | relay-host | Crash recovery keeps write order |
 | m2-relay-relationships | relay-host | Owners can export and leave |
+| m2-relay-relationships | relay-host | Node acceptance forms a node-VID relationship |
+| m2-relay-relationships | relay-host | Refused messages count toward the message quota |
+| m2-relay-relationships | relay-host | Offboarded owners leave only a tombstone |
 | m2-relay-relationships | relationships | Relationship state is a closed machine per peer |
 | m2-relay-relationships | relationships | Control messages must be authenticated |
 | m2-relay-relationships | relationships | An event moves only its own peer |
@@ -2645,14 +2699,7 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions. The six `m2-tsp-identity` questions were settled the same day; grants moved to the credential clock, so adr:0011 needs no amendment.
-
-**m2-relay-relationships** (5)
-- protocol-definitions: Whether `credenza:relationships` is a system protocol or relationship state lives in a separate system graph.
-- relay-host: **Erasure versus "never forget":** should the system file keep a tombstone (a hash of the owner VID and the offboarding time) after deletion?
-- relay-host: **Quota counters on rolled-back transactions:** should a refused-after-decrypt message count toward the rolling message quota?
-- relationships: Whether TSP (and `tsp_sdk`, P10) lets the relay send an accept for the owner VID as its intermediary, or whether node acceptance must form the relationship with the node VID and nest the owner relationship later.
-- relationships: Whether a VP-gated request that fails should notify the owner (currently: a receipt only).
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions. The six `m2-tsp-identity` questions were settled the same day; grants moved to the credential clock, so adr:0011 needs no amendment. The five `m2-relay-relationships` questions were settled on 2026-12-23; the keyed offboarding tombstone is recorded as a known conflict with the right to erasure.
 
 **m2-mailbox** (8)
 - owner-storage: `until-ack` expiry depends on acks from the mailbox capability.
