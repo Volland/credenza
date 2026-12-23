@@ -118,6 +118,10 @@ pub trait CompiledInputs {
     fn contexts(&self) -> &dyn ContextStore;
     /// The SHA-256 pins the context bytes must match.
     fn pins(&self) -> &PinManifest;
+    /// Grant handling (presentations, the `credenza:grants` rules), when the provider has it.
+    fn grant_hooks(&self) -> Option<&dyn crate::grants::GrantHooks> {
+        None
+    }
 }
 
 /// Why compiled inputs were refused.

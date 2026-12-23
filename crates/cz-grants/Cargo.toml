@@ -1,0 +1,37 @@
+[package]
+name = "cz-grants"
+description = "The grant lifecycle: CredenzaGrant credentials, the credenza:grants rules, attenuation at write, revocation, presentations and traceability."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+cz-crypto.workspace = true
+cz-identity.workspace = true
+cz-ingest.workspace = true
+cz-jsonld.workspace = true
+cz-store.workspace = true
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true, features = ["std"] }
+sha2.workspace = true
+bs58.workspace = true
+rand_core.workspace = true
+thiserror = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+cz-store-native.workspace = true
+cz-oracle.workspace = true
+tempfile.workspace = true
+chacha20.workspace = true
+proptest.workspace = true

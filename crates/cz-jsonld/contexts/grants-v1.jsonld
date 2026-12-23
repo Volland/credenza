@@ -1,0 +1,46 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "CredenzaGrant": "urn:credenza:grants#CredenzaGrant",
+    "CredenzaGrantRequest": "urn:credenza:grants#CredenzaGrantRequest",
+    "CredenzaRevocation": "urn:credenza:grants#CredenzaRevocation",
+    "kind": "urn:credenza:grants#kind",
+    "parent": "urn:credenza:grants#parent",
+    "scope": "urn:credenza:grants#scope",
+    "protocol": "urn:credenza:grants#protocol",
+    "protocolPath": {
+      "@id": "urn:credenza:grants#protocolPath",
+      "@container": "@list"
+    },
+    "actions": {
+      "@id": "urn:credenza:grants#actions",
+      "@container": "@set"
+    },
+    "filter": {
+      "@id": "urn:credenza:grants#filter",
+      "@type": "@json"
+    },
+    "conditions": {
+      "@id": "urn:credenza:grants#conditions",
+      "@type": "@json"
+    },
+    "mayDelegate": {
+      "@id": "urn:credenza:grants#mayDelegate",
+      "@type": "http://www.w3.org/2001/XMLSchema#nonNegativeInteger"
+    },
+    "history": {
+      "@id": "urn:credenza:grants#history",
+      "@type": "http://www.w3.org/2001/XMLSchema#boolean"
+    },
+    "revokes": "urn:credenza:grants#revokes",
+    "revokedBy": {
+      "@id": "urn:credenza:grants#revokedBy",
+      "@type": "@id"
+    },
+    "requestTtl": {
+      "@id": "urn:credenza:grants#requestTtl",
+      "@type": "http://www.w3.org/2001/XMLSchema#nonNegativeInteger"
+    }
+  }
+}

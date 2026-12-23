@@ -12,6 +12,7 @@
 
 mod decode;
 mod did;
+pub mod grants;
 pub mod inputs;
 pub mod inspect;
 mod pipeline;
@@ -31,7 +32,11 @@ pub use decode::{
     encode_base64url, signed_form, signing_input,
 };
 pub use did::{
-    DidSource, IMPORT_TYPE, ImportOutcome, OwnerSignature, import_did, import_request, peer_did,
+    DidSource, IMPORT_TYPE, ImportOutcome, OwnerSignature, did_known, import_did, import_request,
+    peer_did, verification_method_at,
+};
+pub use grants::{
+    Effect, GrantEntry, GrantHooks, HookHalt, HookMessage, StoredGrant, grant_iri, stored_grants,
 };
 pub use inputs::{
     CompiledInputs, DEFAULT_MAX_SIZE, InputsBuilder, InputsError, MAX_SIZE_CEILING, MapContexts,
@@ -54,6 +59,9 @@ pub struct SignedMessage {
     pub sender: Option<String>,
     /// The custody of the envelope's receiver VID (local entry: `node`).
     pub sealed_to: Custody,
+    /// A presentation attached to the message: the grant chain on first contact, or a relay
+    /// grant held by the sender (grant-lifecycle). `None` when nothing is attached.
+    pub presentation: Option<Vec<u8>>,
 }
 
 impl SignedMessage {
@@ -63,6 +71,7 @@ impl SignedMessage {
             payload,
             sender: None,
             sealed_to: Custody::Node,
+            presentation: None,
         }
     }
 
@@ -72,7 +81,15 @@ impl SignedMessage {
             payload,
             sender: Some(sender.to_string()),
             sealed_to,
+            presentation: None,
         }
+    }
+
+    /// The same message with a presentation attached (JSON bytes of a verifiable presentation).
+    #[must_use]
+    pub fn with_presentation(mut self, presentation: Vec<u8>) -> Self {
+        self.presentation = Some(presentation);
+        self
     }
 }
 

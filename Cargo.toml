@@ -15,6 +15,7 @@ members = [
     "crates/cz-store-native",
     "crates/cz-store-opfs",
     "crates/cz-ingest",
+    "crates/cz-grants",
 ]
 
 [workspace.package]
@@ -64,6 +65,8 @@ web-sys = { version = "=0.3.105", default-features = false }
 getrandom-03 = { package = "getrandom", version = "=0.3.4", default-features = false }
 # The ingest pipeline (m1-storage-ingest group 5): the only write path into an owner store.
 cz-ingest = { path = "crates/cz-ingest" }
+# The grant lifecycle (m1-protocols-grants-policy group 4): credentials, rules, revocation.
+cz-grants = { path = "crates/cz-grants" }
 # cz-store tests: temporary store roots, and SQLite opened directly to prove the never-forget
 # triggers (the same rusqlite tiramemsu links, bundled SQLite).
 tempfile = "=3.27.0"
