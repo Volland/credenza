@@ -169,7 +169,7 @@
   - **Proof:** all 19 theorems of design D9.
   - **Verify:** exit 0 with `0 pending` for record-queries.
   - **As built:** 0 violations; the three pending record-queries entries are product-spec's named-query and budget requirements (carved to `m3-named-queries`), none of this change's.
-- [ ] 10.3 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64, and the GitHub `ci` run on the final commit succeeds.
+- [x] 10.3 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64, and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a.
   - **Verify:** local `ci: all gates passed`; GitHub `ci` → `success`.
