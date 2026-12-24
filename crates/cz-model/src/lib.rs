@@ -12,6 +12,7 @@
 extern crate alloc;
 
 pub mod query;
+pub mod wire;
 
 use alloc::boxed::Box;
 use alloc::string::String;

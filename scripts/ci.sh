@@ -248,6 +248,12 @@ wasm32_c_toolchain
 cargo build --locked --target wasm32-unknown-unknown -p cz-store-opfs
 wasm-pack test --headless --chrome crates/cz-store-opfs
 
+step "wasm32 TSP core"
+# cz-tsp (m2-tsp-identity tasks 1.2, 3.1, 3.12): the TSP core over tsp_sdk without `async`, and the
+# browser carrier's streaming-fetch glue, build for wasm32; the native carriers are target-gated.
+wasm32_c_toolchain
+cargo build --locked --target wasm32-unknown-unknown -p cz-tsp
+
 wasm_query_gate
 
 step "lake build"
