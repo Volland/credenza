@@ -158,7 +158,7 @@
   - **Spec:** design "Decisions", D20.
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg check` → all checks passed; `tg ontology check` → agree.
-- [ ] 7.2 Accept adr:0022 (ML-DSA-65 envelope signature) with the decision-maker, or record why it stays proposed.
+- [x] 7.2 Accept adr:0022 (ML-DSA-65 envelope signature) with the decision-maker, or record why it stays proposed.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a (ordinary).
   - **Verify:** `grep -c '^status: accepted' docs/adr/0022-*.md` → 1, or a note in this task.

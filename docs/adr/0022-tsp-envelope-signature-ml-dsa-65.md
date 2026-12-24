@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-12-20
+status: accepted
+date: 2026-12-24
 decision-makers: [Volodymyr Pavlyshyn]
 ---
 # TSP envelopes signed with ML-DSA-65 until TSP has a composite signature

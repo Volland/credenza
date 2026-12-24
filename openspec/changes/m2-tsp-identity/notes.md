@@ -16,3 +16,10 @@ tiramemsu prerequisites P1 and P2 and is not started.
 and accept control messages (`make_nested_relationship_request`, `make_nested_relationship_accept`),
 nested mode and routed forwarding (`forward_routed_message`), so task 1.2 pins it rather than
 waiting on the TSP maintainers.
+
+## N3. ADR 0022 accepted (task 7.2)
+
+The owner, as ADR 0022's decision-maker, accepted it on 2026-12-24: TSP envelopes are sealed with
+X-Wing and signed with ML-DSA-65 alone, because `tsp_sdk` 0.16.0 signs an envelope with one key;
+the composite signature stays on the author-signed inner message, and a composite envelope type is
+proposed upstream for later.
