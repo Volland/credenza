@@ -2,3 +2,4 @@
 m1-storage-ingest
 m1-protocols-grants-policy
 m1-records-api
+m2-tsp-identity

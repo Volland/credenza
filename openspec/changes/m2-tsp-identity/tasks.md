@@ -1,6 +1,6 @@
 ## 1. Prerequisites and pins
 
-- [ ] 1.1 Confirm `m1-storage-ingest`, `m1-protocols-grants-policy` and `m1-records-api` are archived.
+- [x] 1.1 Confirm `m1-storage-ingest`, `m1-protocols-grants-policy` and `m1-records-api` are archived.
   - **Spec:** proposal "M2 sequence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m1-*` → three directories.
