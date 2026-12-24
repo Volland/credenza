@@ -67,6 +67,19 @@ pub fn method_at(
         .ok_or(IdentityError::KeyNotValidAtTime)
 }
 
+/// The verification method `id` (absolute, or relative `#frag`) that a DID document lists under
+/// `verificationMethod`: for documents without history (`did:web`, `did:peer:2`).
+pub fn document_method(document: &Value, id: &str) -> Option<VerificationMethod> {
+    let did = document.get("id")?.as_str()?;
+    let wanted = absolute(did, id);
+    document
+        .get("verificationMethod")
+        .and_then(Value::as_array)?
+        .iter()
+        .filter_map(|m| embedded(did, m))
+        .find(|m| m.id == wanted)
+}
+
 fn absolute(did: &str, id: &str) -> String {
     if id.starts_with('#') {
         let mut s = String::from(did);

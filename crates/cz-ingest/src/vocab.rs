@@ -37,6 +37,10 @@ pub const AUTHOR_SIG: &str = "urn:cz:p:authorSig";
 pub const AUTHOR_SIGNATURE: &str = "urn:cz:p:authorSignature";
 /// `(record, verificationMethod, "did:…#key-1")`: the method the author signature verified with.
 pub const VERIFICATION_METHOD: &str = "urn:cz:p:verificationMethod";
+/// `(record, signatureVerifiedAt, ms)`: the node time of receipt the author signature was verified
+/// at, against the key valid then (identity-resolution "Messages verify against the key valid at
+/// receipt"); later rotations never change it.
+pub const SIGNATURE_VERIFIED_AT: &str = "urn:cz:p:signatureVerifiedAt";
 /// `(record, admittedUnder, JCS(witness))`: the `decide` witness.
 pub const ADMITTED_UNDER: &str = "urn:cz:p:admittedUnder";
 /// `(record, admittedProtocol, hash)`: the protocol hash the record was admitted under.

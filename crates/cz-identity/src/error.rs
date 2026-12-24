@@ -1,4 +1,8 @@
-//! The errors of DID log verification (design "Rust shape", M1 subset of `IdentityError`).
+//! The errors of DID resolution and log verification (design "Rust shape": the M1 subset of
+//! `IdentityError`, completed in m2-tsp-identity with the role, resolution, clock and hybrid-key
+//! failures).
+
+use alloc::string::String;
 
 /// Why a DID log, a DID or a key lookup was refused. Variants carry no key material.
 ///
@@ -28,4 +32,29 @@ pub enum IdentityError {
     /// Added beside the M1 subset for [`crate::OwnerLog`].
     #[error("log creation failed: {reason}")]
     CreateFailed { reason: &'static str },
+    /// The DID's method is not allowed for the role it is used in (design D1): owners use
+    /// `did:webvh`, nodes `did:web` or `did:webvh`, agents and pairwise VIDs `did:peer:2`.
+    /// `method` is the DID method name (`"key"`, `"peer:0"`), `role` the [`crate::Role`] name.
+    #[error("unsupported DID method {method} for role {role}")]
+    UnsupportedDidMethod { method: String, role: &'static str },
+    /// A node VID whose domain is not the relay's configured domain.
+    #[error("node VID is on another domain: {domain}")]
+    NodeVidOffDomain { domain: String },
+    /// The DID host answered that the document or log does not exist (HTTP 404 or 410).
+    #[error("DID document not found")]
+    NotFound,
+    /// Resolution failed for a reason other than size, time or absence; `reason` is one of the
+    /// stable strings of [`crate::resolution`], such as `"insecure-transport"`.
+    #[error("DID resolution failed: {reason}")]
+    ResolutionFailed { reason: &'static str },
+    /// One fetch did not finish within its time bound (10 s by default).
+    #[error("DID resolution timed out")]
+    Timeout,
+    /// A credential or grant proof's `created` is later than the node time of receipt.
+    #[error("proof created after the node time of receipt")]
+    ProofCreatedInFuture,
+    /// The document lacks a composite Ed25519+ML-DSA-65 authentication key or an X-Wing
+    /// `keyAgreement` key, so no TSP relationship can be formed with it.
+    #[error("DID document has no hybrid keys")]
+    NoHybridKeys,
 }

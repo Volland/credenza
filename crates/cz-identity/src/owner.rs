@@ -10,6 +10,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 use cz_crypto::composite::{CompositePublicKey, CompositeSigningKey};
+use cz_crypto::seal::SealPublicKey;
 use rand_core::CryptoRng;
 use serde_json::{Map, Value, json};
 
@@ -88,6 +89,26 @@ impl OwnerLog {
         input: &OwnerLogInput<'_>,
         rng: &mut R,
     ) -> Result<(Self, NextKeys), IdentityError> {
+        Self::create_with(input, None, rng)
+    }
+
+    /// [`OwnerLog::create`] with the hybrid document Credenza creates for owners (design D1):
+    /// the composite assertion key as `#key-1` under `authentication` and `assertionMethod`, and
+    /// `key_agreement`, an X-Wing key, as `#key-2` under `keyAgreement`.
+    // @tg: implements:: [[openspec:identity-resolution#Verification methods are hybrid]] {note: "owner documents"}
+    pub fn create_hybrid<R: CryptoRng + ?Sized>(
+        input: &OwnerLogInput<'_>,
+        key_agreement: &SealPublicKey,
+        rng: &mut R,
+    ) -> Result<(Self, NextKeys), IdentityError> {
+        Self::create_with(input, Some(key_agreement), rng)
+    }
+
+    fn create_with<R: CryptoRng + ?Sized>(
+        input: &OwnerLogInput<'_>,
+        key_agreement: Option<&SealPublicKey>,
+        rng: &mut R,
+    ) -> Result<(Self, NextKeys), IdentityError> {
         let did = alloc::format!("did:webvh:{{SCID}}:{}", input.location);
         // Check the location with a placeholder SCID of the right shape before signing anything.
         let probe = alloc::format!("did:webvh:{}:{}", "Q".repeat(46), input.location);
@@ -97,19 +118,24 @@ impl OwnerLog {
         let assertion_mk = multi::composite_multikey(input.assertion_key);
         let mut params = parameters(&update_mk, next.hashes());
         params.insert(String::from("portable"), Value::Bool(false));
-        let key_id = alloc::format!("{did}#key-1");
-        let state = json!({
-            "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
-            "id": did,
-            "verificationMethod": [{
-                "id": key_id,
-                "type": "Multikey",
-                "controller": did,
-                "publicKeyMultibase": assertion_mk,
-            }],
-            "authentication": [key_id],
-            "assertionMethod": [key_id],
-        });
+        let state = match key_agreement {
+            Some(ka) => crate::hybrid::hybrid_document(&did, input.assertion_key, ka),
+            None => {
+                let key_id = alloc::format!("{did}#key-1");
+                json!({
+                    "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
+                    "id": did,
+                    "verificationMethod": [{
+                        "id": key_id,
+                        "type": "Multikey",
+                        "controller": did,
+                        "publicKeyMultibase": assertion_mk,
+                    }],
+                    "authentication": [key_id],
+                    "assertionMethod": [key_id],
+                })
+            }
+        };
         let writer = LogWriter::create(
             LogMethod::Composite,
             input.version_time,
@@ -131,14 +157,64 @@ impl OwnerLog {
         version_time: Timestamp,
         rng: &mut R,
     ) -> Result<NextKeys, IdentityError> {
+        self.update(current, version_time, |_| {}, rng)
+    }
+
+    /// Publish the owner's TSP route (design D7): a new version, signed by the committed next key
+    /// as every update under pre-rotation is, whose document has one `CredenzaTSPRoute` service
+    /// with `route` as its intermediaries (the relay's node VID). An earlier route is replaced.
+    // @tg: implements:: [[openspec:identity-resolution#Routes are published in the owner document]]
+    pub fn publish_route<R: CryptoRng + ?Sized>(
+        &mut self,
+        current: &NextKeys,
+        route: &[&str],
+        version_time: Timestamp,
+        rng: &mut R,
+    ) -> Result<NextKeys, IdentityError> {
+        let did = String::from(self.did());
+        self.update(
+            current,
+            version_time,
+            |state| crate::route::set_route(state, &did, Some(route)),
+            rng,
+        )
+    }
+
+    /// Drop the owner's TSP route (the owner moves away from its relay): a new version without a
+    /// `CredenzaTSPRoute` service.
+    pub fn drop_route<R: CryptoRng + ?Sized>(
+        &mut self,
+        current: &NextKeys,
+        version_time: Timestamp,
+        rng: &mut R,
+    ) -> Result<NextKeys, IdentityError> {
+        let did = String::from(self.did());
+        self.update(
+            current,
+            version_time,
+            |state| crate::route::set_route(state, &did, None),
+            rng,
+        )
+    }
+
+    /// A new version: `edit` applied to the last document, `updateKeys` the key `current`
+    /// committed to, signed by it, committing in turn to fresh next keys (which are returned).
+    fn update<R: CryptoRng + ?Sized>(
+        &mut self,
+        current: &NextKeys,
+        version_time: Timestamp,
+        edit: impl FnOnce(&mut Value),
+        rng: &mut R,
+    ) -> Result<NextKeys, IdentityError> {
         let key = current.keys.first().ok_or(failed("no committed key"))?;
         let next = NextKeys::generate(rng);
         let mk = multi::composite_multikey(&key.public_key());
-        let state = self
+        let mut state = self
             .writer
             .last_state()
             .cloned()
             .ok_or(failed("empty log"))?;
+        edit(&mut state);
         self.writer.append(
             version_time,
             parameters(&mk, next.hashes()),

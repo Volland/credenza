@@ -80,6 +80,17 @@ pub fn sign_document<R: CryptoRng + ?Sized>(
     Ok(out)
 }
 
+/// The malformed-proof reason of a proof whose `created` is later than the node time of receipt.
+pub const PROOF_CREATED_IN_FUTURE: &str = "ProofCreatedInFuture";
+
+/// Node time (epoch ms) as a timestamp.
+fn timestamp(ms: i64) -> cz_identity::Timestamp {
+    let secs = ms.div_euclid(1000);
+    let nanos = u32::try_from(ms.rem_euclid(1000) * 1_000_000).unwrap_or(0);
+    cz_identity::Timestamp::from_unix(secs, nanos)
+        .unwrap_or(cz_identity::Timestamp::from_unix_secs(secs))
+}
+
 /// Why a proof did not verify, beside a plain signature failure.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProofFailure {
@@ -90,13 +101,15 @@ pub enum ProofFailure {
 }
 
 /// Verifies the composite proof of `doc` as a proof by `controller`: the verification method must
-/// belong to `controller` and resolve at `min(created, now)` (no later than receipt). `Ok(false)`
-/// when it does not verify (a signature half fails, or the method is another party's).
+/// belong to `controller` and resolve at the proof's `created` (the creation clock of
+/// m2-tsp-identity D3), which may not be later than receipt `now`. `Ok(false)` when it does not
+/// verify (a signature half fails, or the method is another party's).
 ///
 /// # Errors
 ///
-/// `Malformed` for a proof of the wrong shape, suite or purpose; `Unresolvable` when the method
-/// has no key at that time.
+/// `Malformed` for a proof of the wrong shape, suite or purpose, or whose `created` is later than
+/// receipt (`ProofCreatedInFuture`); `Unresolvable` when the method has no key at that time.
+// @tg: implements:: [[openspec:identity-resolution#Credential proofs verify against the key valid at creation]] {note: "grants and presentations"}
 pub fn verify_document(
     doc: &Value,
     controller: &str,
@@ -124,9 +137,14 @@ pub fn verify_document(
     let Some(sig) = field("proofValue") else {
         return bad("proofValue missing");
     };
+    // The creation clock (m2-tsp-identity D3): the key valid at `created`, which may not be later
+    // than receipt (`ProofCreatedInFuture`, reported as the malformed-proof reason).
     let at = match proof.get("created") {
         Some(Value::String(c)) => match instant_ms(c).and_then(|t| i64::try_from(t).ok()) {
-            Some(t) => NodeTime(t.min(now.0)),
+            Some(t) => match cz_identity::proof_time(timestamp(t), timestamp(now.0)) {
+                Ok(_) => NodeTime(t),
+                Err(_) => return bad(PROOF_CREATED_IN_FUTURE),
+            },
             None => return bad("created is not an RFC 3339 instant"),
         },
         Some(_) => return bad("created is not a string"),

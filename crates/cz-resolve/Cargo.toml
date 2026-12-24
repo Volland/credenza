@@ -1,0 +1,38 @@
+[package]
+name = "cz-resolve"
+description = "DID resolution over HTTPS GET: the one network exception besides push (m2-tsp-identity D2, D14)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# The native HTTPS client (ureq over rustls with the ring provider and the OS root store). Without
+# it, the crate is the resolver logic over the `Fetch` trait only, which wasm32 hosts implement.
+default = ["https"]
+https = ["dep:ureq", "dep:rustls", "dep:rustls-native-certs", "dep:http"]
+
+[dependencies]
+cz-identity.workspace = true
+cz-model.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+thiserror.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
+rustls-native-certs = { workspace = true, optional = true }
+http = { workspace = true, optional = true }
+
+[dev-dependencies]
+cz-crypto.workspace = true
+ed25519-dalek.workspace = true
+http.workspace = true
+serde_json.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true

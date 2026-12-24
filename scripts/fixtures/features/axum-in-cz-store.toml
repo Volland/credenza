@@ -1,0 +1,5 @@
+# crate: cz-store
+# Seeded violation: an HTTP server in the store, outside cz-tsp, cz-resolve and cz-push
+# (m2-tsp-identity task 1.4).
+[dependencies]
+axum = { version = "=0.8.4", default-features = false }

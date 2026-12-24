@@ -1,0 +1,30 @@
+# HTTP, gRPC and socket crates (any feature) or crate/feature pairs that only cz-tsp, cz-resolve
+# and cz-push may reach (m2-tsp-identity design D14, D16; tsp-messaging "TSP is the only
+# party-to-party protocol"). Every other workspace member is checked with its default features,
+# with those three crates pruned. One per line.
+# HTTP clients
+reqwest
+ureq
+hyper
+hyper-util
+h2
+h3
+isahc
+curl
+surf
+attohttpc
+minreq
+# HTTP servers and gRPC
+axum
+actix-web
+warp
+tiny_http
+tonic
+# Sockets and async I/O with networking
+socket2
+quinn
+tungstenite
+tokio-tungstenite
+tokio/net
+async-std/net
+mio/net

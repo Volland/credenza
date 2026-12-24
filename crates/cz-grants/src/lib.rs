@@ -37,7 +37,7 @@ pub use credential::{
 pub use inputs::{GrantInputs, LoadedGrant, load_grants};
 pub use node::{node_delegations, node_may_process};
 pub use presentation::{Presentation, VerifiedGrant, present};
-pub use proof::{KeyResolver, StoreKeys, issuer_proof_ok, sign_document};
+pub use proof::{KeyResolver, PROOF_CREATED_IN_FUTURE, StoreKeys, issuer_proof_ok, sign_document};
 pub use protocol::{
     GRANTS_MEDIA_TYPE, GRANTS_PROTOCOL, GRANTS_PROTOCOL_HASH, GrantRequestDoc, RevocationDoc,
     model_protocol, record_message,
