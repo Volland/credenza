@@ -30,6 +30,16 @@ impl<F: Fetch> DidResolver<F> {
     pub fn resolver(&self) -> &cz_resolve::Resolver<F> {
         &self.inner
     }
+
+    /// A seam over an existing `cz-resolve` resolver, keeping its cache.
+    pub fn from_resolver(inner: cz_resolve::Resolver<F>) -> Self {
+        DidResolver { inner }
+    }
+
+    /// The `cz-resolve` resolver underneath, with its cache.
+    pub fn into_resolver(self) -> cz_resolve::Resolver<F> {
+        self.inner
+    }
 }
 
 /// The role a TSP counterparty's DID is resolved in. A TSP sender or recipient may hold any role,

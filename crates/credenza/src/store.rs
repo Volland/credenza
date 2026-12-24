@@ -342,6 +342,8 @@ fn node_time(now_ms: i64) -> NodeTime {
 // @tg: implements:: [[openspec:language-bindings#Same API in every language]] {note: "Store, ingest and import_did (m1-storage-ingest 5.17)"}
 pub struct Store {
     inner: OwnerStore,
+    /// Chunked uploads received over TSP, assembled per (sender, CID) (`crate::tsp`).
+    assembler: std::sync::Mutex<cz_tsp::chunk::Assembler>,
 }
 
 impl core::fmt::Debug for Store {
@@ -358,6 +360,7 @@ impl Store {
         let host: Arc<dyn StoreHost> = Arc::new(NativeHost::new(root));
         Ok(Self {
             inner: OwnerStore::open(host, owner_vid, mode.into())?,
+            assembler: std::sync::Mutex::new(crate::tsp::assembler()),
         })
     }
 
@@ -369,6 +372,11 @@ impl Store {
     /// The owner store, for the records API (`crate::records`).
     pub(crate) fn owner_store(&self) -> &OwnerStore {
         &self.inner
+    }
+
+    /// The chunk assembler of TSP receipt (`crate::tsp`).
+    pub(crate) fn assembler(&self) -> &std::sync::Mutex<cz_tsp::chunk::Assembler> {
+        &self.assembler
     }
 
     /// Ingest a signed message (`{"type":"credenza/message/v1","message":M,"authorSig":S,"data"?}`,
@@ -633,7 +641,7 @@ pub fn protocol_hash(document_json: &str) -> Result<String, CredenzaError> {
         .ok_or_else(|| CredenzaError::DecodeError("document has no canonical form".into()))
 }
 
-fn result_of(out: cz_ingest::IngestOutcome) -> IngestResult {
+pub(crate) fn result_of(out: cz_ingest::IngestOutcome) -> IngestResult {
     let none = IngestResult {
         outcome: IngestOutcome::Existing,
         record_cid: None,

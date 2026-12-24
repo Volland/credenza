@@ -74,6 +74,16 @@ export declare class Outcome {
   toJson(): string
 }
 
+/** An owner's did:webvh DID; its next update key stays inside the handle. */
+export declare class OwnerDid {
+  static create(location: string, assertionKey: CompositeKey, updateKey: CompositeKey, keyAgreement: XWingKey, nowMs: number): OwnerDid
+  did(): string
+  /** The log as `did.jsonl`. */
+  log(): Buffer
+  /** Publish `party`'s TSP methods and the route in a new version; the new log. */
+  onboard(party: TspParty, route: Array<string>, nowMs: number): Buffer
+}
+
 export declare class PinManifest {
   /** The pins of the compiled-in contexts. */
   static builtin(): PinManifest
@@ -93,6 +103,12 @@ export declare class Record {
   static fromJson(json: string): Record
   /** The JCS form of the value. */
   toJson(): string
+}
+
+/** DID resolution for TSP, with a node-time cache; the host lends its fetch per call. */
+export declare class Resolver {
+  static new(): Resolver
+  resolve(fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, vid: string, atMs: number, refresh: boolean): ResolvedVid
 }
 
 export declare class State {
@@ -117,6 +133,10 @@ export declare class Store {
   read(recordId: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
   subscribe(filterJson: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): Subscription
   poll(subscription: Subscription, inputs: Inputs | undefined | null, nowMs: number): Array<string>
+  /** Receive a TSP message sealed to the owner (`owner` is the store owner's party). */
+  receive(owner: TspParty, envelope: Buffer, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): ReceiveResult
+  /** Expire chunked uploads whose window ended; the receipts written. */
+  expireUploads(nowMs: number): Array<string>
 }
 
 /**
@@ -126,6 +146,18 @@ export declare class Store {
 export declare class Subscription {
   /** Whether the subscription has ended: no later poll delivers anything. */
   isEnded(): boolean
+}
+
+/** A TSP party: a VID whose envelope keys stay in the core. */
+export declare class TspParty {
+  /** A fresh pairwise (or agent) `did:peer:2` party for the author key. */
+  static pairwise(authorKey: CompositeKey, endpoint: string): TspParty
+  /** A fresh party for an owner's did:webvh or a node's did:web. */
+  static named(vid: string, endpoint: string): TspParty
+  vid(): string
+  endpoint(): string
+  /** The JCS of the DID document this party publishes, `authorKey` as `#key-1`. */
+  documentJson(authorKey: CompositeKey): string
 }
 
 /** An X-Wing seal key; its private half never leaves the core. */
@@ -147,6 +179,9 @@ export declare const enum CanonHash {
 }
 
 export declare function canonicalize(dataset: Dataset, hash: CanonHash, limits: Limits): string
+
+/** The chunk payloads of data above the inline limit (empty when it travels inline). */
+export declare function chunkData(data: Buffer): Array<Buffer>
 
 /**
  * The `code` of every error a call can throw: the facade's `CredenzaError` variant names.
@@ -174,7 +209,15 @@ export declare const enum CredenzaError {
   DidLogInvalid = 'DidLogInvalid',
   DidLogForked = 'DidLogForked',
   DidInvalid = 'DidInvalid',
+  Unresolvable = 'Unresolvable',
+  NoRoute = 'NoRoute',
+  NotPostQuantum = 'NotPostQuantum',
   InternalError = 'InternalError',
+}
+
+export declare const enum Custody {
+  Node = 'node',
+  Owner = 'owner',
 }
 
 export declare function dataCid(data: Buffer): string
@@ -190,6 +233,23 @@ export interface ExpandOptions {
   base?: string
   expandContext?: string
   jsonLd10: boolean
+}
+
+export declare const enum FetchFailure {
+  Timeout = 'timeout',
+  Tls = 'tls',
+  Transport = 'transport',
+}
+
+/**
+ * The host's answer to a DID-resolution GET: the HTTP status, a redirect's `location`, the body,
+ * or a failure that produced no response.
+ */
+export interface FetchResponse {
+  status: number
+  location?: string
+  body: Buffer
+  failure?: FetchFailure
 }
 
 /** The result of `Store.issueGrant`: the grant id and the ingest result of its record. */
@@ -276,6 +336,25 @@ export declare function policyWf(policy: Policy): boolean
 
 export declare function protocolHash(documentJson: string): string
 
+export declare const enum ReceiveOutcome {
+  Admitted = 'admitted',
+  Existing = 'existing',
+  Refused = 'refused',
+  ReceiptOnly = 'receiptOnly',
+  Pending = 'pending',
+}
+
+export interface ReceiveResult {
+  outcome: ReceiveOutcome
+  sender?: string
+  recordCid?: string
+  witnessJson?: string
+  stage?: string
+  rule?: string
+  receipt?: string
+  error?: string
+}
+
 export declare const enum RecordOp {
   Create = 'create',
   Update = 'update',
@@ -299,9 +378,25 @@ export interface RecordWrite {
   dataFormat?: string
 }
 
+export interface ResolvedVid {
+  vid: string
+  endpoint: string
+  route: Array<string>
+}
+
 export declare function route(host: Host, state: State, policy: Policy, message: Message): Outcome
 
 export declare function seal(recipientPublic: string, aad: Buffer, plaintext: Buffer): Buffer
+
+/** A sealed TSP message: the host sends `bytes` to `endpoint`, the transport of `to`. */
+export interface Sealed {
+  to: string
+  endpoint: string
+  bytes: Buffer
+}
+
+/** Seal `payload` for the owner by custody along its published route; the host sends the bytes. */
+export declare function sealToOwner(custody: Custody, sender: TspParty, ownerVid: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, atMs: number, refresh: boolean, payload: Buffer): Sealed
 
 export declare function signedMessage(messageJson: string, authorSig: string, data?: Buffer | undefined | null): Buffer
 

@@ -156,3 +156,53 @@ As built:
   - `did:peer:2` as pairwise.
 
   The role a relationship requires is checked where it is known, when the relationship is formed.
+
+## N9. TSP through the facade and the bindings (tasks 4.1, 5.1)
+
+The `credenza` facade now offers send, receive, resolve and onboarding, and the bindings wrap
+them. All logic stays in the facade; the binding crates convert. The facade opens no sockets: the
+host lends an HTTPS GET for DID resolution and moves the envelope bytes itself.
+
+As built:
+- Resolution:
+  - `DidFetch` is the host's GET. It answers a `FetchResponse` (status, `location`, body, or a
+    `FetchFailure` for timeout, TLS or transport), which the facade maps onto `cz_resolve::Fetch`
+    with its semantics: 404 and 410 are not found, a 3xx is a redirect (never followed), a body
+    over the limit is too large, a slow answer is a timeout.
+  - `Resolver` keeps the `cz_resolve` node-time cache between calls. The fetch is lent per call,
+    because a Node callback object lives only for the call it is passed to; the cache moves
+    between fetchers through `cz_resolve::Resolver::with_fetch` and
+    `cz_tsp::DidResolver::{from_resolver, into_resolver}`. The lock is held across the host's
+    fetch, so a fetch that calls back into the same resolver would deadlock.
+- Parties:
+  - `TspParty::pairwise(author_key, endpoint)` makes a pairwise or agent `did:peer:2` for a
+    composite key the host holds (`Party::generate_peer`); the party's author signatures go
+    through the existing `CompositeKey::sign_message`, so no key bytes are exported.
+  - `TspParty::named` makes a party for an owner's `did:webvh` or a node's `did:web`.
+  - Parties live in memory, in the SDK's secure area. Persisting them is open: the SDK holds the
+    private keys and `cz-crypto` cannot wrap them (adr:0014).
+- Onboarding: `OwnerDid` holds an owner's `did:webvh` log and its next update keys in memory.
+  `create` takes the composite assertion key, the update key and an X-Wing key for `#key-2`;
+  `onboard(party, route)` publishes a new version with the party's TSP methods (N8; the SDK's
+  X-Wing key replaces `#key-2`) and the `CredenzaTSPRoute` service, through
+  `cz_identity::OwnerLog::onboard` and `set_tsp`. Persisting the next keys is open.
+- Send: `seal_to_owner(custody, sender, owner, resolver, fetch, at, refresh, payload)` seals by
+  custody along the published route and returns `Sealed { to, endpoint, bytes }`.
+  `chunk_data` splits data above the inline limit into chunk payloads, sealed the same way.
+- Receive: `Store::receive(owner, envelope, resolver, fetch, inputs, now)` opens a message sealed
+  to the store's owner (a held inner message, or one sent directly) and admits it with
+  `cz_tsp::admit::Admission`; refusals are recorded as receipts. The store keeps the chunk
+  assembler; `Store::expire_uploads` ends uploads whose window passed. Node custody and holding
+  are the relay's (m2-relay-relationships); the tests stand in for it with a fixture over
+  `cz-tsp`.
+- Errors: `Unresolvable`, `NoRoute` and `NotPostQuantum` are new `CredenzaError` codes.
+- `did:peer:2` import (`cz-ingest`) accepts a `V` ML-DSA-65 key, a TSP party's envelope key, as
+  an authentication method only. Before, such an identifier was refused, so a pairwise party
+  could not be imported as a sender.
+- `tsp_sdk` is vendored as `third_party/tsp_sdk` (PATCHES.md): the published 0.16.0 turns on
+  `chrono/clock` unconditionally, which `scripts/feature-check` forbids in the binding crates.
+  The fork enables it only with the SDK's `resolve` feature, which Credenza does not use. The
+  workspace depends on `cz-tsp` without its native carriers by default.
+- Tests: `crates/credenza/tests/tsp_e2e.rs` covers direct, nested and routed delivery, a stale
+  route, chunk assembly, timeout and mixing, replay before and after revocation, onboarding, and a
+  local app writing as its agent VID, on an in-memory DID host and a relay fixture.

@@ -163,6 +163,72 @@ pub fn with_tsp(
     Ok(())
 }
 
+/// The TSP methods a party publishes: its X-Wing sealing key, its ML-DSA-65 envelope key and its
+/// TSP endpoint (what [`set_tsp`] writes).
+#[derive(Debug, Clone, Copy)]
+pub struct TspPublication<'a> {
+    pub seal_key: &'a SealPublicKey,
+    pub envelope_key: &'a [u8],
+    pub endpoint: &'a str,
+}
+
+/// The fragment of the sealing key in a Credenza-created document.
+pub const SEAL_KEY_FRAGMENT: &str = "#key-2";
+
+/// Sets a Credenza-created document's TSP methods to a party's (onboarding, notes N8 and N9):
+/// `#key-2`, the SDK's X-Wing sealing key, first under `keyAgreement`; `#key-3`, the ML-DSA-65
+/// envelope key, under `authentication`; and the `TSPTransport` endpoint. Methods of an earlier
+/// onboarding (or the M1 `#key-2` that `cz-crypto` holds) are replaced; `#key-1` and other
+/// services are kept.
+///
+/// # Errors
+///
+/// `NoTspMethods` when `envelope_key` is not an ML-DSA-65 verifying key or the document has no
+/// `id`; the document is then unchanged.
+pub fn set_tsp(
+    document: &mut Value,
+    seal_key: &SealPublicKey,
+    envelope_key: &[u8],
+    endpoint: &str,
+) -> Result<(), IdentityError> {
+    let did = document
+        .get("id")
+        .and_then(Value::as_str)
+        .map(String::from)
+        .ok_or(IdentityError::NoTspMethods)?;
+    multi::mldsa65_multikey(envelope_key).ok_or(IdentityError::NoTspMethods)?;
+    let obj = document
+        .as_object_mut()
+        .ok_or(IdentityError::NoTspMethods)?;
+    let key2 = alloc::format!("{did}{SEAL_KEY_FRAGMENT}");
+    let key3 = alloc::format!("{did}{ENVELOPE_KEY_FRAGMENT}");
+    let replaced = |id: &str| {
+        let abs = absolute(&did, id);
+        abs == key2 || abs == key3
+    };
+    if let Some(Value::Array(list)) = obj.get_mut("verificationMethod") {
+        list.retain(|m| !m.get("id").and_then(Value::as_str).is_some_and(replaced));
+    }
+    for rel in ["authentication", "assertionMethod", "keyAgreement"] {
+        if let Some(Value::Array(list)) = obj.get_mut(rel) {
+            list.retain(|r| {
+                let id = r.as_str().or_else(|| r.get("id").and_then(Value::as_str));
+                !id.is_some_and(replaced)
+            });
+        }
+    }
+    let vm = json!({"id": key2, "type": "Multikey", "controller": did,
+                    "publicKeyMultibase": multi::xwing_multikey(seal_key)});
+    push(obj, "verificationMethod", vm);
+    let agreement = obj
+        .entry("keyAgreement")
+        .or_insert_with(|| Value::Array(Vec::new()));
+    if let Value::Array(list) = agreement {
+        list.insert(0, Value::String(key2));
+    }
+    with_tsp(document, envelope_key, endpoint)
+}
+
 fn push(obj: &mut serde_json::Map<String, Value>, key: &str, v: Value) {
     let entry = obj.entry(key).or_insert_with(|| Value::Array(Vec::new()));
     if let Value::Array(list) = entry {

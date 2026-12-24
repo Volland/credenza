@@ -121,10 +121,11 @@
 
 ## 4. Integration and differential
 
-- [ ] 4.1 Integration tests on two in-process cores and a relay fixture: direct, nested and routed delivery, a stale route, chunk assembly, timeout and mixing, and replay before and after revocation.
+- [x] 4.1 Integration tests on two in-process cores and a relay fixture: direct, nested and routed delivery, a stale route, chunk assembly, timeout and mixing, and replay before and after revocation.
   - **Spec:** design "Evidence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza --test tsp_e2e` → ok.
+  - **As built:** `crates/credenza/tests/tsp_e2e.rs`, 10 tests through the facade (owner core `Store.receive`, senders sealing with `seal_to_owner` over an in-memory DID host) and a relay fixture over `cz_tsp::receive::Node` and `cz_tsp::admit::Admission`; it also covers onboarding and "A local app is an agent VID" (notes N9).
 - [ ] 4.2 Differential: run corpus messages through `cz-tsp` decode and then `decide`/`route`, and compare with the Lean model through `cz-oracle`.
   - **Spec:** [[openspec:differential-oracle#Generated coverage]].
   - **Proof:** agreement with the proven M0 `decide` and `route`.
@@ -136,10 +137,11 @@
 
 ## 5. API and bindings
 
-- [ ] 5.1 Expose send, receive, resolve and onboarding (route publication) through the `credenza` facade; regenerate the bindings and the API manifest.
+- [x] 5.1 Expose send, receive, resolve and onboarding (route publication) through the `credenza` facade; regenerate the bindings and the API manifest.
   - **Spec:** [[openspec:language-bindings#Same API in every language]].
   - **Proof:** n/a (ordinary).
   - **Verify:** `scripts/ci.sh --bindings` → `ci: all gates passed`.
+  - **As built:** `TspParty`, `OwnerDid`, `Resolver`, `seal_to_owner`, `chunk_data`, `Store.receive` and `Store.expire_uploads` in `crates/credenza/src/tsp.rs`, wrapped in `credenza-ffi` and `credenza-node` with a host `DidFetch` lent per call; new codes `Unresolvable`, `NoRoute`, `NotPostQuantum`; `tsp_sdk` vendored without `chrono/clock` (notes N9).
 
 ## 6. Annotations
 

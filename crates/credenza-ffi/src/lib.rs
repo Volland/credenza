@@ -7,8 +7,9 @@
 // @tg: implements:: [[openspec:language-bindings#No transport in bindings]]
 
 use credenza::{
-    CanonHash, ExpandOptions, GrantResult, GrantSpec, Host, ImportOutcome, ImportResult,
-    IngestOutcome, IngestResult, Limits, OpenMode, OwnerSignature, RecordOp, RecordWrite, Strength,
+    CanonHash, Custody, ExpandOptions, FetchFailure, FetchResponse, GrantResult, GrantSpec, Host,
+    ImportOutcome, ImportResult, IngestOutcome, IngestResult, Limits, OpenMode, OwnerSignature,
+    ReceiveOutcome, ReceiveResult, RecordOp, RecordWrite, ResolvedVid, Sealed, Strength,
 };
 use std::sync::Arc;
 
@@ -43,6 +44,9 @@ pub enum CredenzaError {
     DidLogInvalid { code: String, detail: String },
     DidLogForked { code: String, detail: String },
     DidInvalid { code: String, detail: String },
+    Unresolvable { code: String, detail: String },
+    NoRoute { code: String, detail: String },
+    NotPostQuantum { code: String, detail: String },
     InternalError { code: String, detail: String },
 }
 
@@ -69,6 +73,9 @@ impl std::fmt::Display for CredenzaError {
         | Self::DidLogInvalid { code, detail }
         | Self::DidLogForked { code, detail }
         | Self::DidInvalid { code, detail }
+        | Self::Unresolvable { code, detail }
+        | Self::NoRoute { code, detail }
+        | Self::NotPostQuantum { code, detail }
         | Self::InternalError { code, detail }) = self;
         write!(f, "{code}: {detail}")
     }
@@ -102,6 +109,9 @@ impl From<credenza::CredenzaError> for CredenzaError {
             E::DidLogInvalid(detail) => Self::DidLogInvalid { code, detail },
             E::DidLogForked(detail) => Self::DidLogForked { code, detail },
             E::DidInvalid(detail) => Self::DidInvalid { code, detail },
+            E::Unresolvable(detail) => Self::Unresolvable { code, detail },
+            E::NoRoute(detail) => Self::NoRoute { code, detail },
+            E::NotPostQuantum(detail) => Self::NotPostQuantum { code, detail },
             E::InternalError(detail) => Self::InternalError { code, detail },
         }
     }
@@ -731,6 +741,33 @@ impl Store {
                 .poll(&subscription.0, inputs.as_deref().map(|i| &i.0), now_ms)
         })
     }
+
+    /// Receive a TSP message sealed to the owner (`owner` is the store owner's party).
+    pub fn receive(
+        &self,
+        owner: &TspParty,
+        envelope: Vec<u8>,
+        resolver: &Resolver,
+        fetch: Arc<dyn DidFetch>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<ReceiveResult> {
+        contain(|| {
+            self.0.receive(
+                &owner.0,
+                &envelope,
+                &resolver.0,
+                &HostFetch(fetch),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Expire chunked uploads whose window ended; the receipts written.
+    pub fn expire_uploads(&self, now_ms: i64) -> Res<Vec<String>> {
+        contain(|| self.0.expire_uploads(now_ms))
+    }
 }
 
 #[uniffi::export]
@@ -755,6 +792,215 @@ pub fn data_cid(data: Vec<u8>) -> Res<String> {
 #[uniffi::export]
 pub fn protocol_hash(document_json: String) -> Res<String> {
     contain(|| credenza::protocol_hash(&document_json))
+}
+
+// --- TSP -----------------------------------------------------------------------------------------
+
+#[uniffi::remote(Enum)]
+pub enum Custody {
+    Node,
+    Owner,
+}
+
+#[uniffi::remote(Enum)]
+pub enum FetchFailure {
+    Timeout,
+    Tls,
+    Transport,
+}
+
+#[uniffi::remote(Record)]
+pub struct FetchResponse {
+    pub status: u16,
+    pub location: Option<String>,
+    pub body: Vec<u8>,
+    pub failure: Option<FetchFailure>,
+}
+
+#[uniffi::remote(Record)]
+pub struct ResolvedVid {
+    pub vid: String,
+    pub endpoint: String,
+    pub route: Vec<String>,
+}
+
+#[uniffi::remote(Record)]
+pub struct Sealed {
+    pub to: String,
+    pub endpoint: String,
+    pub bytes: Vec<u8>,
+}
+
+#[uniffi::remote(Enum)]
+pub enum ReceiveOutcome {
+    Admitted,
+    Existing,
+    Refused,
+    ReceiptOnly,
+    Pending,
+}
+
+#[uniffi::remote(Record)]
+pub struct ReceiveResult {
+    pub outcome: ReceiveOutcome,
+    pub sender: Option<String>,
+    pub record_cid: Option<String>,
+    pub witness_json: Option<String>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+    pub error: Option<String>,
+}
+
+/// The host's HTTPS GET for DID resolution (the one network exception besides push): no
+/// cookies, credentials or body, redirects not followed, at most `limit` bytes, `timeout_ms`.
+#[uniffi::export(with_foreign)]
+pub trait DidFetch: Send + Sync {
+    fn get(&self, url: String, limit: u64, timeout_ms: u64) -> Result<FetchResponse, HostError>;
+}
+
+struct HostFetch(Arc<dyn DidFetch>);
+
+impl credenza::DidFetch for HostFetch {
+    fn get(
+        &self,
+        url: &str,
+        limit: u64,
+        timeout_ms: u64,
+    ) -> Result<FetchResponse, credenza::HostError> {
+        self.0
+            .get(url.to_owned(), limit, timeout_ms)
+            .map_err(|e| credenza::HostError(e.to_string()))
+    }
+}
+
+/// A TSP party: a VID whose envelope keys stay in the core.
+#[derive(uniffi::Object)]
+pub struct TspParty(credenza::TspParty);
+
+#[uniffi::export]
+impl TspParty {
+    /// A fresh pairwise (or agent) `did:peer:2` party for the author key.
+    #[uniffi::constructor]
+    pub fn pairwise(author_key: &CompositeKey, endpoint: String) -> Res<Arc<Self>> {
+        contain(|| credenza::TspParty::pairwise(&author_key.0, &endpoint))
+            .map(|p| Arc::new(Self(p)))
+    }
+
+    /// A fresh party for an owner's did:webvh or a node's did:web.
+    #[uniffi::constructor]
+    pub fn named(vid: String, endpoint: String) -> Res<Arc<Self>> {
+        contain(|| credenza::TspParty::named(&vid, &endpoint)).map(|p| Arc::new(Self(p)))
+    }
+
+    pub fn vid(&self) -> Res<String> {
+        contain(|| Ok(self.0.vid()))
+    }
+
+    pub fn endpoint(&self) -> Res<String> {
+        contain(|| Ok(self.0.endpoint()))
+    }
+
+    /// The JCS of the DID document this party publishes, `author_key` as `#key-1`.
+    pub fn document_json(&self, author_key: &CompositeKey) -> Res<String> {
+        contain(|| self.0.document_json(&author_key.0))
+    }
+}
+
+/// DID resolution for TSP, with a node-time cache; the host lends its fetch per call.
+#[derive(uniffi::Object)]
+pub struct Resolver(credenza::Resolver);
+
+#[uniffi::export]
+impl Resolver {
+    #[uniffi::constructor]
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self(credenza::Resolver::new()))
+    }
+
+    pub fn resolve(
+        &self,
+        fetch: Arc<dyn DidFetch>,
+        vid: String,
+        at_ms: u64,
+        refresh: bool,
+    ) -> Res<ResolvedVid> {
+        contain(|| self.0.resolve(&HostFetch(fetch), &vid, at_ms, refresh))
+    }
+}
+
+/// An owner's did:webvh DID; its next update key stays inside the handle.
+#[derive(uniffi::Object)]
+pub struct OwnerDid(credenza::OwnerDid);
+
+#[uniffi::export]
+impl OwnerDid {
+    #[uniffi::constructor]
+    pub fn create(
+        location: String,
+        assertion_key: &CompositeKey,
+        update_key: &CompositeKey,
+        key_agreement: &XWingKey,
+        now_ms: i64,
+    ) -> Res<Arc<Self>> {
+        contain(|| {
+            credenza::OwnerDid::create(
+                &location,
+                &assertion_key.0,
+                &update_key.0,
+                &key_agreement.0,
+                now_ms,
+            )
+        })
+        .map(|d| Arc::new(Self(d)))
+    }
+
+    pub fn did(&self) -> Res<String> {
+        contain(|| Ok(self.0.did()))
+    }
+
+    /// The log as `did.jsonl`.
+    pub fn log(&self) -> Res<Vec<u8>> {
+        contain(|| Ok(self.0.log()))
+    }
+
+    /// Publish `party`'s TSP methods and the route in a new version; the new log.
+    pub fn onboard(&self, party: &TspParty, route: Vec<String>, now_ms: i64) -> Res<Vec<u8>> {
+        contain(|| self.0.onboard(&party.0, &route, now_ms))
+    }
+}
+
+/// Seal `payload` for the owner by custody along its published route; the host sends the bytes.
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn seal_to_owner(
+    custody: Custody,
+    sender: &TspParty,
+    owner_vid: String,
+    resolver: &Resolver,
+    fetch: Arc<dyn DidFetch>,
+    at_ms: u64,
+    refresh: bool,
+    payload: Vec<u8>,
+) -> Res<Sealed> {
+    contain(|| {
+        credenza::seal_to_owner(
+            custody,
+            &sender.0,
+            &owner_vid,
+            &resolver.0,
+            &HostFetch(fetch),
+            at_ms,
+            refresh,
+            &payload,
+        )
+    })
+}
+
+/// The chunk payloads of data above the inline limit (empty when it travels inline).
+#[uniffi::export]
+pub fn chunk_data(data: Vec<u8>) -> Res<Vec<Vec<u8>>> {
+    contain(|| credenza::chunk_data(&data))
 }
 
 // --- test only ------------------------------------------------------------------------------------

@@ -7,7 +7,7 @@
 // @tg: implements:: [[openspec:language-bindings#Binding crates are thin and unsafe only by generation]]
 // @tg: implements:: [[openspec:language-bindings#No transport in bindings]]
 
-use napi::bindgen_prelude::{Buffer, Function, JsObjectValue as _, Object};
+use napi::bindgen_prelude::{Buffer, FnArgs, Function, JsObjectValue as _, Object};
 use napi::{Env, Status};
 use napi_derive::napi;
 
@@ -56,6 +56,9 @@ pub enum CredenzaError {
     DidLogInvalid,
     DidLogForked,
     DidInvalid,
+    Unresolvable,
+    NoRoute,
+    NotPostQuantum,
     InternalError,
 }
 
@@ -956,6 +959,41 @@ impl Store {
             self.0.poll(&subscription.0, inputs.map(|i| &i.0), now_ms)
         })
     }
+
+    /// Receive a TSP message sealed to the owner (`owner` is the store owner's party).
+    #[napi(
+        catch_unwind,
+        ts_args_type = "owner: TspParty, envelope: Buffer, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number"
+    )]
+    #[allow(clippy::too_many_arguments)]
+    pub fn receive(
+        &self,
+        env: &Env,
+        owner: &TspParty,
+        envelope: Buffer,
+        resolver: &Resolver,
+        fetch: Object,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<ReceiveResult> {
+        contain(env, || {
+            self.0.receive(
+                &owner.0,
+                &envelope,
+                &resolver.0,
+                &HostFetch(&fetch),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(ReceiveResult::from)
+    }
+
+    /// Expire chunked uploads whose window ended; the receipts written.
+    #[napi(catch_unwind)]
+    pub fn expire_uploads(&self, env: &Env, now_ms: i64) -> napi::Result<Vec<String>> {
+        contain(env, || self.0.expire_uploads(now_ms))
+    }
 }
 
 #[napi(catch_unwind)]
@@ -984,6 +1022,325 @@ pub fn data_cid(env: &Env, data: Buffer) -> napi::Result<String> {
 #[napi(catch_unwind)]
 pub fn protocol_hash(env: &Env, document_json: String) -> napi::Result<String> {
     contain(env, || credenza::protocol_hash(&document_json))
+}
+
+// --- TSP -----------------------------------------------------------------------------------------
+
+#[napi(string_enum = "camelCase")]
+pub enum Custody {
+    Node,
+    Owner,
+}
+
+impl From<Custody> for credenza::Custody {
+    fn from(c: Custody) -> Self {
+        match c {
+            Custody::Node => Self::Node,
+            Custody::Owner => Self::Owner,
+        }
+    }
+}
+
+#[napi(string_enum = "camelCase")]
+pub enum FetchFailure {
+    Timeout,
+    Tls,
+    Transport,
+}
+
+impl From<FetchFailure> for credenza::FetchFailure {
+    fn from(f: FetchFailure) -> Self {
+        match f {
+            FetchFailure::Timeout => Self::Timeout,
+            FetchFailure::Tls => Self::Tls,
+            FetchFailure::Transport => Self::Transport,
+        }
+    }
+}
+
+/// The host's answer to a DID-resolution GET: the HTTP status, a redirect's `location`, the body,
+/// or a failure that produced no response.
+#[napi(object)]
+pub struct FetchResponse {
+    pub status: u32,
+    pub location: Option<String>,
+    pub body: Buffer,
+    pub failure: Option<FetchFailure>,
+}
+
+/// The host fetch object: `get(url, limit, timeoutMs)`, called synchronously on the calling
+/// thread, lent for one call.
+struct HostFetch<'a>(&'a Object<'a>);
+
+impl credenza::DidFetch for HostFetch<'_> {
+    fn get(
+        &self,
+        url: &str,
+        limit: u64,
+        timeout_ms: u64,
+    ) -> Result<credenza::FetchResponse, credenza::HostError> {
+        let host = |e: napi::Error| credenza::HostError(e.reason.clone());
+        let f: Function<FnArgs<(String, u32, u32)>, FetchResponse> =
+            self.0.get_named_property("get").map_err(host)?;
+        let limit = u32::try_from(limit).unwrap_or(u32::MAX);
+        let timeout = u32::try_from(timeout_ms).unwrap_or(u32::MAX);
+        let r = f
+            .apply(self.0, (url.to_owned(), limit, timeout).into())
+            .map_err(host)?;
+        Ok(credenza::FetchResponse {
+            status: u16::try_from(r.status).unwrap_or(u16::MAX),
+            location: r.location,
+            body: r.body.to_vec(),
+            failure: r.failure.map(Into::into),
+        })
+    }
+}
+
+#[napi(object)]
+pub struct ResolvedVid {
+    pub vid: String,
+    pub endpoint: String,
+    pub route: Vec<String>,
+}
+
+impl From<credenza::ResolvedVid> for ResolvedVid {
+    fn from(r: credenza::ResolvedVid) -> Self {
+        Self {
+            vid: r.vid,
+            endpoint: r.endpoint,
+            route: r.route,
+        }
+    }
+}
+
+/// A sealed TSP message: the host sends `bytes` to `endpoint`, the transport of `to`.
+#[napi(object)]
+pub struct Sealed {
+    pub to: String,
+    pub endpoint: String,
+    pub bytes: Buffer,
+}
+
+impl From<credenza::Sealed> for Sealed {
+    fn from(s: credenza::Sealed) -> Self {
+        Self {
+            to: s.to,
+            endpoint: s.endpoint,
+            bytes: s.bytes.into(),
+        }
+    }
+}
+
+#[napi(string_enum = "camelCase")]
+pub enum ReceiveOutcome {
+    Admitted,
+    Existing,
+    Refused,
+    ReceiptOnly,
+    Pending,
+}
+
+impl From<credenza::ReceiveOutcome> for ReceiveOutcome {
+    fn from(o: credenza::ReceiveOutcome) -> Self {
+        match o {
+            credenza::ReceiveOutcome::Admitted => Self::Admitted,
+            credenza::ReceiveOutcome::Existing => Self::Existing,
+            credenza::ReceiveOutcome::Refused => Self::Refused,
+            credenza::ReceiveOutcome::ReceiptOnly => Self::ReceiptOnly,
+            credenza::ReceiveOutcome::Pending => Self::Pending,
+        }
+    }
+}
+
+#[napi(object)]
+pub struct ReceiveResult {
+    pub outcome: ReceiveOutcome,
+    pub sender: Option<String>,
+    pub record_cid: Option<String>,
+    pub witness_json: Option<String>,
+    pub stage: Option<String>,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+    pub error: Option<String>,
+}
+
+impl From<credenza::ReceiveResult> for ReceiveResult {
+    fn from(r: credenza::ReceiveResult) -> Self {
+        Self {
+            outcome: r.outcome.into(),
+            sender: r.sender,
+            record_cid: r.record_cid,
+            witness_json: r.witness_json,
+            stage: r.stage,
+            rule: r.rule,
+            receipt: r.receipt,
+            error: r.error,
+        }
+    }
+}
+
+/// A TSP party: a VID whose envelope keys stay in the core.
+#[napi]
+pub struct TspParty(credenza::TspParty);
+
+#[napi]
+impl TspParty {
+    /// A fresh pairwise (or agent) `did:peer:2` party for the author key.
+    #[napi(factory, catch_unwind)]
+    pub fn pairwise(env: &Env, author_key: &CompositeKey, endpoint: String) -> napi::Result<Self> {
+        contain(env, || {
+            credenza::TspParty::pairwise(&author_key.0, &endpoint)
+        })
+        .map(Self)
+    }
+
+    /// A fresh party for an owner's did:webvh or a node's did:web.
+    #[napi(factory, catch_unwind)]
+    pub fn named(env: &Env, vid: String, endpoint: String) -> napi::Result<Self> {
+        contain(env, || credenza::TspParty::named(&vid, &endpoint)).map(Self)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn vid(&self, env: &Env) -> napi::Result<String> {
+        contain(env, || Ok(self.0.vid()))
+    }
+
+    #[napi(catch_unwind)]
+    pub fn endpoint(&self, env: &Env) -> napi::Result<String> {
+        contain(env, || Ok(self.0.endpoint()))
+    }
+
+    /// The JCS of the DID document this party publishes, `authorKey` as `#key-1`.
+    #[napi(catch_unwind)]
+    pub fn document_json(&self, env: &Env, author_key: &CompositeKey) -> napi::Result<String> {
+        contain(env, || self.0.document_json(&author_key.0))
+    }
+}
+
+/// DID resolution for TSP, with a node-time cache; the host lends its fetch per call.
+#[napi]
+pub struct Resolver(credenza::Resolver);
+
+#[napi]
+impl Resolver {
+    #[napi(factory, catch_unwind)]
+    pub fn new(env: &Env) -> napi::Result<Self> {
+        contain(env, || Ok(credenza::Resolver::new())).map(Self)
+    }
+
+    #[napi(
+        catch_unwind,
+        ts_args_type = "fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, vid: string, atMs: number, refresh: boolean"
+    )]
+    pub fn resolve(
+        &self,
+        env: &Env,
+        fetch: Object,
+        vid: String,
+        at_ms: i64,
+        refresh: bool,
+    ) -> napi::Result<ResolvedVid> {
+        contain(env, || {
+            self.0
+                .resolve(&HostFetch(&fetch), &vid, node_ms(at_ms)?, refresh)
+        })
+        .map(ResolvedVid::from)
+    }
+}
+
+/// A node-time instant for TSP: milliseconds since the epoch, never negative.
+fn node_ms(ms: i64) -> Result<u64, credenza::CredenzaError> {
+    u64::try_from(ms).map_err(|_| credenza::CredenzaError::InvalidDocument("negative time".into()))
+}
+
+/// An owner's did:webvh DID; its next update key stays inside the handle.
+#[napi]
+pub struct OwnerDid(credenza::OwnerDid);
+
+#[napi]
+impl OwnerDid {
+    #[napi(factory, catch_unwind)]
+    pub fn create(
+        env: &Env,
+        location: String,
+        assertion_key: &CompositeKey,
+        update_key: &CompositeKey,
+        key_agreement: &XWingKey,
+        now_ms: i64,
+    ) -> napi::Result<Self> {
+        contain(env, || {
+            credenza::OwnerDid::create(
+                &location,
+                &assertion_key.0,
+                &update_key.0,
+                &key_agreement.0,
+                now_ms,
+            )
+        })
+        .map(Self)
+    }
+
+    #[napi(catch_unwind)]
+    pub fn did(&self, env: &Env) -> napi::Result<String> {
+        contain(env, || Ok(self.0.did()))
+    }
+
+    /// The log as `did.jsonl`.
+    #[napi(catch_unwind)]
+    pub fn log(&self, env: &Env) -> napi::Result<Buffer> {
+        contain(env, || Ok(self.0.log())).map(Buffer::from)
+    }
+
+    /// Publish `party`'s TSP methods and the route in a new version; the new log.
+    #[napi(catch_unwind)]
+    pub fn onboard(
+        &self,
+        env: &Env,
+        party: &TspParty,
+        route: Vec<String>,
+        now_ms: i64,
+    ) -> napi::Result<Buffer> {
+        contain(env, || self.0.onboard(&party.0, &route, now_ms)).map(Buffer::from)
+    }
+}
+
+/// Seal `payload` for the owner by custody along its published route; the host sends the bytes.
+#[napi(
+    catch_unwind,
+    ts_args_type = "custody: Custody, sender: TspParty, ownerVid: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, atMs: number, refresh: boolean, payload: Buffer"
+)]
+#[allow(clippy::too_many_arguments)]
+pub fn seal_to_owner(
+    env: &Env,
+    custody: Custody,
+    sender: &TspParty,
+    owner_vid: String,
+    resolver: &Resolver,
+    fetch: Object,
+    at_ms: i64,
+    refresh: bool,
+    payload: Buffer,
+) -> napi::Result<Sealed> {
+    contain(env, || {
+        credenza::seal_to_owner(
+            custody.into(),
+            &sender.0,
+            &owner_vid,
+            &resolver.0,
+            &HostFetch(&fetch),
+            node_ms(at_ms)?,
+            refresh,
+            &payload,
+        )
+    })
+    .map(Sealed::from)
+}
+
+/// The chunk payloads of data above the inline limit (empty when it travels inline).
+#[napi(catch_unwind)]
+pub fn chunk_data(env: &Env, data: Buffer) -> napi::Result<Vec<Buffer>> {
+    contain(env, || credenza::chunk_data(&data))
+        .map(|chunks| chunks.into_iter().map(Buffer::from).collect())
 }
 
 // --- test only ------------------------------------------------------------------------------------

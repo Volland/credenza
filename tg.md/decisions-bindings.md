@@ -167,6 +167,16 @@ Node exports are synchronous: errors are thrown as JS `Error`s whose `code` is t
 
 napi-rs turns only its own status codes into error codes, so `credenza-node` throws through `env.throw_error(message, code)` and returns `PendingException`. A host callback that throws propagates its own exception unchanged: napi-rs has no safe call that clears it, and hand-written `unsafe` is not allowed in a binding crate. UniFFI hosts get `InternalError` in that case. Because napi-rs's registration macro emits `allow(unsafe_code)`, `credenza-node` restates the workspace lints with `unsafe_code = "deny"`; `scripts/pin-check` accepts exactly that table for a generated-unsafe crate.
 
+## TSP through the facade with a lent host fetch
+
+TSP send, receive, resolution and onboarding are facade calls; the host lends its DID fetch per call and moves the sealed bytes, so the bindings open no sockets.
+
+- motivated_by:: [[decisions#Language bindings]]
+- motivated_by:: [[decisions-bindings#Node errors and host callbacks]]
+- motivated_by:: [[decisions-tsp#TSP envelope keys sit beside the hybrid keys]]
+
+A Node callback object lives only for the call it is passed to, so neither binding stores the host's `DidFetch`: `Resolver`, `seal_to_owner` and `Store.receive` take it as an argument, and the facade `Resolver` keeps the node-time cache while swapping fetchers. The fetch answers a status, a redirect location, a body or a failure, and the facade maps it onto `cz_resolve::Fetch`, so not-found, redirects, size and timeout keep the resolver's meaning. `TspParty`, `Resolver` and `OwnerDid` are opaque objects: the SDK's envelope keys and the owner's next update keys never cross the boundary, and a pairwise party author-signs with the host's existing `CompositeKey`. Notes N9 of m2-tsp-identity records what is still kept only in memory.
+
 ## API manifest comparison
 
 The UniFFI and Node APIs are reduced to one manifest shape and compared with names folded to lowercase without underscores, which is exactly the two naming conventions (`json_ld_1_0` and `jsonLd10`); any other rename fails.

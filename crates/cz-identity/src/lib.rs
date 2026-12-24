@@ -60,8 +60,8 @@ pub use route::{
     CREDENZA_TSP_ROUTE, ROUTE_FRAGMENT, ROUTE_NOT_CURRENT, route_names, route_of, route_service,
 };
 pub use tsp::{
-    ENVELOPE_KEY_FRAGMENT, TSP_TRANSPORT, TSP_TRANSPORT_FRAGMENT, TspMethods, tsp_endpoint,
-    tsp_methods, tsp_service, with_tsp,
+    ENVELOPE_KEY_FRAGMENT, SEAL_KEY_FRAGMENT, TSP_TRANSPORT, TSP_TRANSPORT_FRAGMENT, TspMethods,
+    TspPublication, set_tsp, tsp_endpoint, tsp_methods, tsp_service, with_tsp,
 };
 pub use web::WebDid;
 

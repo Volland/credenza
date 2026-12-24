@@ -13,7 +13,10 @@
 //! - Records API (m1-records-api): [`Store::write_record`], [`Store::read`], [`Store::query`] and
 //!   pull-based [`Store::subscribe`] / [`Store::poll`], JSON in and JCS JSON out, refusals as
 //!   results.
-//! - No transport: party-to-party communication arrives later as TSP operations (adr:0020).
+//! - TSP (m2-tsp-identity task 5.1): [`TspParty`] (pairwise or named), [`Resolver`] over a host
+//!   [`DidFetch`], [`seal_to_owner`] and [`chunk_data`] to send, [`Store::receive`] and
+//!   [`Store::expire_uploads`] to receive, and [`OwnerDid`] to create and onboard an owner DID.
+//! - No transport: the facade opens no socket; the host moves TSP envelope bytes (adr:0020).
 #![forbid(unsafe_code)]
 
 mod authz;
@@ -25,10 +28,11 @@ mod model;
 mod panic;
 mod records;
 mod store;
+mod tsp;
 
 pub use authz::{accept_composite, decide, policy_wf, route, visible};
 pub use crypto::{CompositeKey, XWingKey, accept_inbound, jcs, seal, verify_composite};
-pub use cz_model::{Host, Strength};
+pub use cz_model::{Custody, Host, Strength};
 pub use error::{CredenzaError, HostError};
 pub use jsonld::{
     CanonHash, ContextStore, Dataset, ExpandOptions, Limits, PinManifest, canonicalize, expand,
@@ -42,4 +46,8 @@ pub use records::{RecordOp, RecordWrite, Subscription};
 pub use store::{
     DidSource, GrantResult, GrantSpec, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
     Inputs, OpenMode, OwnerSignature, Store, data_cid, peer_did, protocol_hash, signed_message,
+};
+pub use tsp::{
+    DidFetch, FetchFailure, FetchResponse, OwnerDid, ReceiveOutcome, ReceiveResult, ResolvedVid,
+    Resolver, Sealed, TspParty, chunk_data, seal_to_owner,
 };

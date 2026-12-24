@@ -160,8 +160,9 @@ pub(crate) fn assertion_methods(doc: &Json) -> Vec<VerificationMethod> {
 // --- did:peer:2 -----------------------------------------------------------------------------------
 
 /// The DID document of a `did:peer:2` (numalgo 2): keys numbered `#key-1`, `#key-2`, … in order;
-/// `A` (assertion) and `V` (verification) keys are assertion methods, `E`, `I` and `D` keys are
-/// numbered but not used for signatures, `S` services are skipped.
+/// `A` (assertion) and `V` (verification) keys are assertion methods, except a `V` ML-DSA-65 key,
+/// a TSP party's envelope key (authentication only); `E`, `I` and `D` keys are numbered but not
+/// used for signatures, `S` services are skipped.
 pub(crate) fn peer_document(did: &str) -> Result<Json, &'static str> {
     let rest = did.strip_prefix("did:peer:2").ok_or("not a did:peer:2")?;
     if rest.is_empty() || did.len() > 64 * 1024 {
@@ -172,6 +173,7 @@ pub(crate) fn peer_document(did: &str) -> Result<Json, &'static str> {
         .ok_or("did:peer:2 element without '.'")?;
     let mut vms = Vec::new();
     let mut assertion = Vec::new();
+    let mut envelope = Vec::new();
     let mut n = 0usize;
     for el in body.split('.') {
         let mut chars = el.chars();
@@ -185,8 +187,16 @@ pub(crate) fn peer_document(did: &str) -> Result<Json, &'static str> {
                 n += 1;
                 let id = format!("{did}#key-{n}");
                 if matches!(purpose, 'A' | 'V') {
-                    multikey(value).ok_or("did:peer:2 signing key is not Ed25519 or composite")?;
-                    assertion.push(Json::String(id.clone()));
+                    if multikey(value).is_some() {
+                        assertion.push(Json::String(id.clone()));
+                    } else if purpose == 'V' && cz_identity::mldsa65_from_multikey(value).is_some()
+                    {
+                        // A TSP party's ML-DSA-65 envelope key (m2-tsp-identity notes N8): it
+                        // authenticates envelopes, never a Credenza message.
+                        envelope.push(Json::String(id.clone()));
+                    } else {
+                        return Err("did:peer:2 signing key is not Ed25519 or composite");
+                    }
                 }
                 vms.push(json!({
                     "id": id, "type": "Multikey", "controller": did, "publicKeyMultibase": value,
@@ -202,11 +212,13 @@ pub(crate) fn peer_document(did: &str) -> Result<Json, &'static str> {
     if assertion.is_empty() {
         return Err("did:peer:2 without a signing key");
     }
+    let mut authentication = assertion.clone();
+    authentication.extend(envelope);
     Ok(json!({
         "id": did,
         "verificationMethod": vms,
-        "assertionMethod": assertion.clone(),
-        "authentication": assertion,
+        "assertionMethod": assertion,
+        "authentication": authentication,
     }))
 }
 
