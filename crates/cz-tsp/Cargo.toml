@@ -53,20 +53,27 @@ hyper-util = { workspace = true, optional = true }
 http-body-util = { workspace = true, optional = true }
 
 [dev-dependencies]
-# The ingest suite's fixtures (crates/cz-ingest/tests/common) and loopback certificates.
-rcgen.workspace = true
 cz-identity.workspace = true
-cz-store-native.workspace = true
 cz-jsonld.workspace = true
-tempfile.workspace = true
 chacha20.workspace = true
 ml-dsa.workspace = true
 ed25519-dalek.workspace = true
 sha2.workspace = true
 bs58.workspace = true
-rustls.workspace = true
 rand_core.workspace = true
+
+# The native suites: the ingest suite's fixtures (crates/cz-ingest/tests/common, over the native
+# store), loopback certificates, and push for the exceptions test.
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+rcgen.workspace = true
+cz-store-native.workspace = true
+tempfile.workspace = true
+rustls.workspace = true
 cz-push.workspace = true
+
+# tests/wasm.rs (task 4.3), run by wasm-bindgen-test-runner (.cargo/config.toml).
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dev-dependencies]
+wasm-bindgen-test.workspace = true
 
 [features]
 default = ["native"]

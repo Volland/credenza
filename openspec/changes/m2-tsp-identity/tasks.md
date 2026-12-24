@@ -130,10 +130,11 @@
   - **Proof:** agreement with the proven M0 `decide` and `route`.
   - **Verify:** `cargo test --locked -p cz-oracle --test tsp` → every case agrees.
   - **As built:** `corpus_through_tsp_agrees_lean_oracle` seals each of the 74 `decide`/`route` cases of `authorization-model.jsonl` by its `sealedTo`, signs it (by another key when `authorSigOk` is false), receives it at a relay `Node` (and `open_held` for owner custody), rebuilds the model message from the envelope, the author-signature check and the decoded payload, asserts it is unchanged, and runs it through `cz-authz` and Lean: 74 cases, 0 failures. It runs in CI's `cargo test -p cz-oracle` step.
-- [ ] 4.3 wasm32: `cz-tsp` builds for `wasm32-unknown-unknown` without the SDK's `async` feature; a direct and a nested round trip and the resume test pass under `wasm-bindgen-test` over an in-memory carrier.
+- [x] 4.3 wasm32: `cz-tsp` builds for `wasm32-unknown-unknown` without the SDK's `async` feature; a direct and a nested round trip and the resume test pass under `wasm-bindgen-test` over an in-memory carrier.
   - **Spec:** design D13, D15.
   - **Proof:** n/a (ordinary).
   - **Verify:** `scripts/ci.sh --wasm` → ok.
+  - **As built:** `crates/cz-tsp/tests/wasm.rs` (wasm32 only): `direct_round_trip` and `nested_round_trip` over `MemoryCarrier` through a relay `Node` (and `open_held`), and `resume_from_persisted_cursor` over `BrowserCarrier` and `Mailbox`. `scripts/ci.sh --wasm` (new; the same `wasm_tsp_gate` runs in the full run) builds `cz-tsp` for wasm32 and runs them under `wasm-bindgen-test-runner`: 3 passed. The native-only dev-dependencies (rcgen, rustls, the native store, cz-push) moved to a non-wasm target table.
 
 ## 5. API and bindings
 

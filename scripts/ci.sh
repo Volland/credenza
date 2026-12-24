@@ -5,6 +5,7 @@
 #   scripts/ci.sh --bindings           every gate, then the language-binding gates (m0-bindings)
 #   scripts/ci.sh --bindings-only      only the language-binding gates
 #   scripts/ci.sh --wasm-query         only the query suite, native against wasm32 (m1-records-api)
+#   scripts/ci.sh --wasm               only the wasm32 TSP core: build and round trips (m2-tsp-identity)
 #   scripts/ci.sh --deps               only the dependency gates: feature and network check, binding
 #                                      deps, each with its seeded fixtures (m2-tsp-identity)
 # @tg: implements:: [[openspec:build-toolchain#Single CI entry point]]
@@ -16,12 +17,14 @@ cd "$ROOT"
 FIXTURE=""
 BINDINGS=""
 WASM_QUERY=""
+WASM_TSP=""
 DEPS=""
 case "${1:-}" in
   --fixture) FIXTURE="${2:?fixture name}" ;;
   --bindings) BINDINGS="after" ;;
   --bindings-only) BINDINGS="only" ;;
   --wasm-query) WASM_QUERY="only" ;;
+  --wasm) WASM_TSP="only" ;;
   --deps) DEPS="only" ;;
   "") ;;
   *) echo "unknown argument: $1"; exit 2 ;;
@@ -189,6 +192,27 @@ if [[ "$DEPS" == "only" ]]; then
   exit 0
 fi
 
+# The wasm32 TSP core (m2-tsp-identity tasks 1.2, 3.1, 3.12, 4.3): cz-tsp over tsp_sdk without
+# `async` builds for wasm32 (the native carriers are target-gated), and a direct and a nested round
+# trip over the in-memory carrier and the browser carrier's resume run under wasm-bindgen-test.
+wasm_tsp_gate() {
+  step "wasm32 TSP core"
+  wasm32_c_toolchain
+  cargo build --locked --target wasm32-unknown-unknown -p cz-tsp
+  local out
+  out="$(cargo test --locked --target wasm32-unknown-unknown -p cz-tsp --test wasm 2>&1)" \
+    || { echo "$out" | tail -40; exit 1; }
+  grep -q "test result: ok. 3 passed" <<<"$out" || { echo "$out" | tail -40; exit 1; }
+  echo "wasm32 TSP core: direct, nested and resume round trips passed"
+}
+
+if [[ "$WASM_TSP" == "only" ]]; then
+  wasm_tsp_gate
+  STEP=""
+  echo "ci: wasm32 TSP core passed"
+  exit 0
+fi
+
 if [[ "$WASM_QUERY" == "only" ]]; then
   wasm_query_gate
   STEP=""
@@ -271,11 +295,7 @@ wasm32_c_toolchain
 cargo build --locked --target wasm32-unknown-unknown -p cz-store-opfs
 wasm-pack test --headless --chrome crates/cz-store-opfs
 
-step "wasm32 TSP core"
-# cz-tsp (m2-tsp-identity tasks 1.2, 3.1, 3.12): the TSP core over tsp_sdk without `async`, and the
-# browser carrier's streaming-fetch glue, build for wasm32; the native carriers are target-gated.
-wasm32_c_toolchain
-cargo build --locked --target wasm32-unknown-unknown -p cz-tsp
+wasm_tsp_gate
 
 wasm_query_gate
 
