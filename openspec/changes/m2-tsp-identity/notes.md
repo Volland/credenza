@@ -52,3 +52,54 @@ proposed upstream for later.
 - `did:peer:2` pairwise identifiers (2.9) are `PeerDid::generate`, which the TSP handshake calls.
 - The feature check reads `scripts/network-denylist.txt`; crates below `cz-tsp`, `cz-resolve` and
   `cz-push` are allowed, and any member but `credenza-relay` that depends on `cz-push` fails.
+
+## N5. TSP messaging as built (tasks 1.2, 1.3 push part, 3.1–3.15)
+
+- `tsp_sdk =0.16.0` with `pq` only (no default features, no `async`). `crates/cz-tsp/PINS` records
+  the wire version it implements, TSP 1.0 (`YTSP-BAA`, CESR genus AAA 2.00); the SDK's README still
+  says "Revision 3", and PINS explains the mismatch. Seal: HPKE-Base with X-Wing (0x647a);
+  envelope signature ML-DSA-65 (ADR 0022).
+- The SDK's `async` feature cannot be used: aries-askar's `libsqlite3-sys` 0.30 clashes with
+  tiramemsu's 0.38. `cz-tsp`'s `native` carriers are its own, matching the SDK's wire for tcp/tls
+  (length frames), quic (uni-stream, ALPN `hq-29`) and http(s) (POST plus SSE).
+- Push client (`cz-push`): hyper 1.13.1 over tokio-rustls 0.26.6 and rustls 0.23.49 (ring), ALPN
+  h2, platform roots, all licenses already allowed. APNs `/3/device/<token>`, FCM
+  `/v1/projects/<p>/messages:send`, recorded in `crates/cz-push/PINS`.
+- rustls' ring provider is deprecated (no post-quantum TLS groups). It is allowed in `cz-tsp`,
+  `cz-push` and `cz-resolve` with a justification: TLS is only a carrier, the envelope is X-Wing and
+  ML-DSA-65, and did:webvh logs are authenticated by the log. A hybrid TLS group is a follow-up.
+- Seal suite is inferred, because TSP has no KEM code point: a non-HPKE crypto type, a non-X-Wing
+  receiver key or a ciphertext shorter than 1136 bytes is `seal-suite` before decryption, as is an
+  HPKE open failure after the signature verifies; any other open failure, a bad outer signature
+  included, is `envelope-malformed`; an unresolvable sender is `author-unresolvable`.
+- cz-ingest: the replay check by message hash runs only after the author signature verifies, so the
+  same message under a new signature is `Existing`; `hold_opaque` (`HeldEnvelope`, vocab
+  `INNER_RECEIVER`, `HELD`) keeps the held-receipt write inside cz-ingest, as the single-write-path
+  test requires.
+- There is no `credenza-relay` crate yet; task 3.2 enumerates the sockets of a relay fixture in its
+  own test binary (`lsof` on macOS, `/proc` on Linux, loopback only), with resolution and push
+  through their seams. `cz_tsp::admit` is native-only, because cz-core's compose and ingest are
+  gated off wasm.
+- Chunks are binary: a JCS header, `\n`, then the raw bytes, so a 1 MiB chunk fits the envelope
+  bound (inline limit 1 MiB by default, 4 MiB at most, plus 64 KiB framing).
+- In the tests the relay and the core share one store fixture.
+- A `fuzz_payload` target joins `fuzz_envelope` for the new `cz-model::wire` parsers (60 s and 30 s
+  runs, no crash).
+
+## N6. Advisory RUSTSEC-2026-0620 ignored until 2027-06-30 (task 1.3)
+
+`cargo deny` reports RUSTSEC-2026-0620 (curve25519-dalek AVX-512 scalar multiplication) for
+curve25519-dalek 4.1.3, which reaches the build only through `tsp_sdk` 0.16.0 (ed25519-dalek 2,
+x25519-dalek 2, crypto_box 0.9). Credenza's own crates use the fixed 5.1.0. In 4.1.3 the affected
+backend is selected only under a nightly compiler on x86_64 CPUs with AVX-512, and the toolchain is
+pinned to stable. The owner approved an ignore on 2026-12-24, expiring 2027-06-30 (pin-checked).
+Drop it when `tsp_sdk` moves to curve25519-dalek 5.
+
+## N7. The cz-push rule counts shipped edges only
+
+`scripts/feature-check` allows only `credenza-relay` to depend on `cz-push` (D16). Until now it
+counted every dependency kind. The network check counts only normal and build edges
+(`-e features,normal,build`). `cz-tsp` uses `cz-push` only as a dev-dependency, for the
+`exceptions` socket-enumeration test (3.2), which stands in for the relay until `credenza-relay`
+exists in m2-relay-relationships. The push rule now counts the same edges as the network check, so
+that test passes and a shipped dependency on `cz-push` from any other crate still fails.

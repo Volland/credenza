@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging]
 ---
 # Architecture
 
@@ -145,6 +145,13 @@ Steps run decode, data binding, format and context checks, author signature, aut
 
 `WebvhLog::verify` checks the SCID, the entry-hash chain, entry and witness proofs, `versionTime` order and pre-rotation; `check_extends` refuses a rewritten or shortened log as `LogForked`; `key_at` gives the assertion key valid at a time. It passes all 106 logs of the vendored `didwebvh-test-suite`, and the `webvh_log` fuzz target covers the parser.
 
+In M2, `cz-identity` enforces per-role DID methods (`check_role`), requires hybrid verification methods (`NoHybridKeys`), publishes the owner's `CredenzaTSPRoute` and creates `did:peer:2` pairwise identifiers. `crates/cz-resolve` is the only HTTP client: GET only over validated TLS, bounded in size and time, with a node-time cache. Messages are verified with the key valid at receipt, credentials and grants with the key valid at proof `created`.
+
+- cites:: [[decisions-tsp#Per-role DID methods, enforced]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#HTTPS resolution is the single network exception]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Two verification clocks: receipt time for messages, proof creation time for credentials]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Route entries use a Credenza-defined service type]] {intent: usesMethodIn}
+
 ## Protocol definitions
 
 `crates/cz-protocol` turns an owner-signed protocol document into the M0 `Protocol` actions, custody, retention, shapes and named predicates that ingest enforces; its identity is the hash of the document's JCS.
@@ -199,3 +206,18 @@ The policy in force is the version current at the message's node time; with no p
 - cites:: [[decisions-queries#Watchdog outside the model in M1 too]] {intent: usesMethodIn}
 
 Visibility is the M0 `visible` function over the grants and revocations of the owner store. Reads of missing, invisible, retracted and out-of-window records give one byte-identical `NotFound`. Pages are ordered by `(addedAt, id)` with key cursors that stay stable as records are added, and budgets count rows, steps and bindings so that `BudgetExceeded` depends only on the view. Subscriptions deliver each visible admission once and end with `grant-revoked` at the first revocation of a chain link. The Lean model `Credenza.Query` proves these properties, and the oracle kinds `query-view`, `query-noninterference` and `query-subscribe` check the Rust side against it.
+
+## TSP messaging
+
+`crates/cz-tsp` is the only party-to-party path: TSP envelopes over the pinned `tsp_sdk` post-quantum suites, sealed by custody, carrying the strictly decoded Credenza payload from `cz-model::wire`.
+
+- cites:: [[adr:0022]] {intent: citesAsSourceDocument}
+- cites:: [[decisions-tsp#Payload is JCS JSON with a type tag]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Custody decides sealing; the envelope decides sealedTo]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Data by CID, chunked above the inline limit]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Envelopes use tsp_sdk's post-quantum suites]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Replay protection is idempotency by message hash]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Transport is a byte carrier the host can supply]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#Push lives in cz-push]] {intent: usesMethodIn}
+
+Envelopes are sealed with X-Wing and signed with ML-DSA-65; the composite author signature covers `credenza/message/v1\0 ‖ JCS(message)` inside. Data travels by CID and is chunked above the inline limit, with a per-relay assembly window. Nested mode lets the relay open only the outer layer, and routed mode follows the `CredenzaTSPRoute` intermediaries. Stage-1 policy sees only an `EnvelopeView`, and replays are idempotent by message hash. Carriers are a byte-carrier trait: native tcp, tls, quic and http(s) carriers of its own (the SDK's `async` feature clashes with tiramemsu's SQLite), and on wasm32 a host-injected streaming `fetch` that resumes from a persisted cursor. `crates/cz-push` sends content-free wake tokens to APNs and FCM over HTTP/2.

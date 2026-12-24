@@ -172,9 +172,11 @@ What the relay holds of an owner: system protocols, `custody: node` record graph
 
 ## Wake token
 
-The opaque, content-free push payload (APNs or FCM) that tells a device to pull its mail over TSP.
+The opaque, content-free push payload (APNs or FCM) that tells a device to pull its mail over TSP: 16 random bytes, redeemable once.
 
 - defines:: [[adr:0020]]
+- defines:: [[openspec:tsp-messaging#Push wake tokens carry no content]]
+- cites:: [[decisions-tsp#Push lives in cz-push]] {intent: citesAsSourceDocument}
 
 ## System file
 

@@ -119,6 +119,13 @@ pub const PRESENTED_IN: &str = "urn:cz:p:presentedIn";
 /// `(receipt, outcome, "receiptOnly")`: a relay kept only a receipt of an owner-custody message.
 pub const OUTCOME: &str = "urn:cz:p:outcome";
 
+/// `(receipt, innerReceiver, vid)`: the inner receiver VID of an owner-custody message a relay
+/// holds opaque (m2-tsp-identity task 3.10).
+pub const INNER_RECEIVER: &str = "urn:cz:p:innerReceiver";
+
+/// The outcome of an owner-custody message a relay holds opaque for the owner's mailbox.
+pub const HELD: &str = "held";
+
 /// The record id of a record IRI (`urn:cz:record:<cid>` → `<cid>`).
 pub fn record_id(iri: &str) -> Option<&str> {
     iri.strip_prefix("urn:cz:record:")

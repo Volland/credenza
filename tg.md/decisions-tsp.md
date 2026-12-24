@@ -287,6 +287,8 @@ The APNs/FCM sender is its own crate, `cz-push`, used only by `credenza-relay` a
 
 Its API takes only an opaque wake token and a device token, so no message content can reach it by type. Settled with the owner on 2026-12-22.
 
+The dependency check counts normal and build edges only, so a test may use `cz-push` as a dev-dependency: the `exceptions` socket test in `cz-tsp` does, standing in for the relay (`network_check` in `scripts/feature-check`).
+
 <option id="cz-push" outcome="chosen">
 
 A third allowlisted crate with a content-free API.

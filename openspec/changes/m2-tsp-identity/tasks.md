@@ -4,11 +4,11 @@
   - **Spec:** proposal "M2 sequence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m1-*` → three directories.
-- [ ] 1.2 PREREQUISITE P10, owner OpenWallet Foundation TSP maintainers, outside this repository: pin `tsp_sdk =0.16.0` with the `pq` feature, and record in `crates/cz-tsp/PINS` the TSP specification revision it implements.
+- [x] 1.2 PREREQUISITE P10, owner OpenWallet Foundation TSP maintainers, outside this repository: pin `tsp_sdk =0.16.0` with the `pq` feature, and record in `crates/cz-tsp/PINS` the TSP specification revision it implements.
   - **Spec:** design "Pins"; proposal P10.
   - **Proof:** n/a (ordinary).
   - **Verify:** `grep -c 'tsp_sdk = { version = "=0.16.0"' Cargo.toml` → 1; `crates/cz-tsp/PINS` names a revision.
-- [ ] 1.3 Choose and pin the HTTP client for `cz-resolve` and the HTTP/2 client for `cz-push`; `cargo deny check` passes.
+- [x] 1.3 Choose and pin the HTTP client for `cz-resolve` and the HTTP/2 client for `cz-push`; `cargo deny check` passes.
   - **Spec:** design D14, D16.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo deny --locked check` → ok.
@@ -58,63 +58,63 @@
 
 ## 3. TSP messaging (`cz-tsp`, `cz-model::wire`, `cz-push`)
 
-- [ ] 3.1 Create the crate `cz-tsp` over the pinned SDK, with the `Transport` byte-carrier trait and native carriers wrapping `tcp`, `tls`, `quic` and `http(s)`.
+- [x] 3.1 Create the crate `cz-tsp` over the pinned SDK, with the `Transport` byte-carrier trait and native carriers wrapping `tcp`, `tls`, `quic` and `http(s)`.
   - **Spec:** [[openspec:tsp-messaging#TSP is the only party-to-party protocol]]; design D13.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push carrier` → ok.
-- [ ] 3.2 Add a socket-enumeration test of `credenza-relay`: only TSP endpoints, resolution and push connections.
+- [x] 3.2 Add a socket-enumeration test of `credenza-relay`: only TSP endpoints, resolution and push connections.
   - **Spec:** [[openspec:tsp-messaging#Only two exceptions use other transports]]; design D14.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push exceptions` → ok.
-- [ ] 3.3 Create the crate `cz-push` (`send(device, wake)`), with 16-byte single-use tokens and the exact APNs JSON against a mock provider.
+- [x] 3.3 Create the crate `cz-push` (`send(device, wake)`), with 16-byte single-use tokens and the exact APNs JSON against a mock provider.
   - **Spec:** [[openspec:tsp-messaging#Push wake tokens carry no content]]; design D16.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push push` → ok.
-- [ ] 3.4 Add `cz-model::wire` `Payload` and `MessageBody` (`deny_unknown_fields`), decoded strictly and compared as JCS; refuse with `payload-malformed` and `malformed-message`.
+- [x] 3.4 Add `cz-model::wire` `Payload` and `MessageBody` (`deny_unknown_fields`), decoded strictly and compared as JCS; refuse with `payload-malformed` and `malformed-message`.
   - **Spec:** [[openspec:tsp-messaging#Payload is a canonical Credenza message]]; design D8.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push payload` → ok.
-- [ ] 3.5 Add the detached composite author signature over `credenza/message/v1\0 ‖ JCS(message)`.
+- [x] 3.5 Add the detached composite author signature over `credenza/message/v1\0 ‖ JCS(message)`.
   - **Spec:** [[openspec:tsp-messaging#Messages carry a detached composite author signature]]; design D8.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push author_signature` → ok.
-- [ ] 3.6 Reference data by CID and refuse with `data-cid-mismatch`.
+- [x] 3.6 Reference data by CID and refuse with `data-cid-mismatch`.
   - **Spec:** [[openspec:tsp-messaging#Payload data is referenced by CID]]; design D10.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push data_cid` → ok.
-- [ ] 3.7 Add `Chunker` and `Assembler`, keyed by sender and CID, with the relay's assembly window (default 10 min, 1–60).
+- [x] 3.7 Add `Chunker` and `Assembler`, keyed by sender and CID, with the relay's assembly window (default 10 min, 1–60).
   - **Spec:** [[openspec:tsp-messaging#Large data travels in CID-addressed chunks]]; design D10, D17.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push chunks` → ok.
-- [ ] 3.8 Add `seal_for(custody, …)` with an ML-DSA-65 envelope signature, refusing `signature-suite` and `seal-suite`.
+- [x] 3.8 Add `seal_for(custody, …)` with an ML-DSA-65 envelope signature, refusing `signature-suite` and `seal-suite`.
   - **Spec:** [[openspec:tsp-messaging#Sealing follows custody]]; design D9, D11.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push sealing` → ok.
-- [ ] 3.9 Derive `sealedTo` from the envelope only, and feed it to `decide`.
+- [x] 3.9 Derive `sealedTo` from the envelope only, and feed it to `decide`.
   - **Spec:** [[openspec:tsp-messaging#sealedTo comes from the envelope]]; design D9.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push sealed_to` → ok.
-- [ ] 3.10 Add nested mode: the relay opens only the outer layer and keeps an envelope-only receipt.
+- [x] 3.10 Add nested mode: the relay opens only the outer layer and keeps an envelope-only receipt.
   - **Spec:** [[openspec:tsp-messaging#Owner-custody messages travel nested through the relay]]; design D9.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push nested` → ok.
-- [ ] 3.11 Add routed mode through the `CredenzaTSPRoute` intermediaries, refusing `route-mismatch`.
+- [x] 3.11 Add routed mode through the `CredenzaTSPRoute` intermediaries, refusing `route-mismatch`.
   - **Spec:** [[openspec:tsp-messaging#Routes come from the owner's DID document]]; design D7.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push routed` → ok.
-- [ ] 3.12 Write the wasm32 carrier glue: streaming `fetch` with `Last-Event-ID` from the persisted cursor; the relay ignores cursors in the URL.
+- [x] 3.12 Write the wasm32 carrier glue: streaming `fetch` with `Last-Event-ID` from the persisted cursor; the relay ignores cursors in the URL.
   - **Spec:** [[openspec:tsp-messaging#Browser carriers resume from a stored cursor]]; design D15.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push browser_resume` → ok.
-- [ ] 3.13 Bound envelopes (`envelope-too-large` before decryption, `envelope-malformed`) and add the fuzz target `fuzz_envelope`.
+- [x] 3.13 Bound envelopes (`envelope-too-large` before decryption, `envelope-malformed`) and add the fuzz target `fuzz_envelope`.
   - **Spec:** [[openspec:tsp-messaging#Envelopes are bounded]]; design D11.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push bounds` → ok.
-- [ ] 3.14 Make replays idempotent by message hash: no write on replay.
+- [x] 3.14 Make replays idempotent by message hash: no write on replay.
   - **Spec:** [[openspec:tsp-messaging#Replays are idempotent]]; design D12.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push replay` → ok.
-- [ ] 3.15 Pass only `EnvelopeView` to stage-1 policy, by type.
+- [x] 3.15 Pass only `EnvelopeView` to stage-1 policy, by type.
   - **Spec:** [[openspec:tsp-messaging#Stage-one policy sees only envelope fields]]; design D9.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-tsp -p cz-model -p cz-push envelope_view` → ok.

@@ -57,3 +57,18 @@ target = "fuzz_message_decode"
 crate = "cz-protocol"
 function = "parse_protocol_doc"
 target = "fuzz_protocol_doc"
+
+[[parser]]
+crate = "cz-model"
+function = "decode_payload"
+target = "fuzz_payload"
+
+[[parser]]
+crate = "cz-model"
+function = "decode_chunk"
+target = "fuzz_payload"
+
+[[parser]]
+crate = "cz-tsp"
+function = "probe"
+target = "fuzz_envelope"

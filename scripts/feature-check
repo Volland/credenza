@@ -107,7 +107,7 @@ def members(root: Path) -> list[dict]:
 
 def network_check(root: Path) -> list[str]:
     """No workspace member reaches the network except through the allowlisted crates, and only
-    credenza-relay depends on cz-push."""
+    credenza-relay depends on cz-push outside tests."""
     deny = denylist("network-denylist.txt")
     errors: list[str] = []
     pkgs = members(root)
@@ -124,7 +124,10 @@ def network_check(root: Path) -> list[str]:
     for pkg in pkgs:
         if pkg["name"] in ("cz-push", PUSH_USER):
             continue
-        if any(d["name"] == "cz-push" for d in pkg["dependencies"]):
+        # Normal and build edges only, as in the network check above: a dev-dependency (the
+        # exceptions test in cz-tsp) never reaches a shipped artifact (m2-tsp-identity notes N7).
+        if any(d["name"] == "cz-push" and d.get("kind") in (None, "build")
+               for d in pkg["dependencies"]):
             errors.append(f"cz-push is only for {PUSH_USER}: {pkg['name']} -> cz-push")
     return errors
 

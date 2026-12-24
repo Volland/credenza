@@ -146,14 +146,18 @@ fn run(
         *sender = Some(d.message.author.clone());
     }
     let sender = sender.clone().unwrap_or_default();
-    let record_iri = cz_store::vocab::record_iri(&d.signed_cid);
-    if existing(store, &record_iri)? {
+    if existing(store, &cz_store::vocab::record_iri(&d.signed_cid))? {
         return Ok(IngestOutcome::Existing {
             record: d.signed_cid,
         });
     }
     bind_data(&d)?;
     let author = author_signature(store, &d, now)?;
+    if author.ok
+        && let Some(record) = same_message(store, &d)?
+    {
+        return Ok(IngestOutcome::Existing { record });
+    }
     let m = model_message(&d, signed, &sender, now, author.ok);
     let envelope = Envelope {
         sender: &sender,
@@ -406,6 +410,34 @@ fn existing(store: &OwnerStore, record_iri: &str) -> Result<bool, IngestError> {
     Ok(store
         .item(record_iri)?
         .is_some_and(|i| i.kind == ItemKind::Record))
+}
+
+/// The record already admitted for the same `M` under another signature (m2-tsp-identity D8): a
+/// message is identified by `messageHash = sha2-256(JCS(M))`, and composite signing is
+/// randomized, so a fresh signature over a recorded `M` is a duplicate, found by the stored
+/// `JCS(M)`. Asked only once the new signature verifies: a signature that does not is evaluated
+/// (and refused) like any other.
+// @tg: implements:: [[openspec:tsp-messaging#Replays are idempotent]]
+fn same_message(store: &OwnerStore, d: &Decoded) -> Result<Option<Cid>, IngestError> {
+    let Ok(jcs) = std::str::from_utf8(&d.message_jcs) else {
+        return Ok(None);
+    };
+    let view = store.db().now();
+    for s in read::subjects(&view, vocab::SIGNED_MESSAGE, &Value::str(jcs))? {
+        let Value::Iri(rec) = view.decode(s)? else {
+            continue;
+        };
+        let Some(cid) = rec
+            .strip_prefix("urn:cz:record:")
+            .and_then(|c| Cid::parse(c).ok())
+        else {
+            continue;
+        };
+        if existing(store, &rec)? {
+            return Ok(Some(cid));
+        }
+    }
+    Ok(None)
 }
 
 /// Step 2, bind data: the data hashes to `dataCid` and stays under the 64 MiB ceiling.
@@ -739,6 +771,77 @@ fn receipt_only(
         Ok(_) | Err(cz_store::StoreError::ItemExists { .. }) => {
             Ok(IngestOutcome::ReceiptOnly { receipt })
         }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// What a relay keeps of a nested owner-custody message it cannot open (m2-tsp-identity task 3.10,
+/// tsp-messaging "Owner-custody messages travel nested through the relay"): envelope fields only.
+#[derive(Debug, Clone, Copy)]
+pub struct HeldEnvelope<'a> {
+    /// The sender VID of the outer envelope.
+    pub sender: &'a str,
+    /// The receiver VID of the inner message (the owner).
+    pub inner_receiver: &'a str,
+    /// The size in bytes of the envelope as received.
+    pub size: u64,
+    /// The opaque inner TSP message, kept as the receipt's blob for the owner's mailbox.
+    pub inner: &'a [u8],
+}
+
+/// Writes the receipt of a held owner-custody message: sender VID, inner receiver VID, envelope
+/// size, CID of the opaque inner bytes and node time, with the inner bytes as its blob, and
+/// nothing from the inner payload. A receipt, not a record: ingest stays the only record write
+/// path. Idempotent per sender, inner bytes and node time. Returns the receipt IRI.
+///
+/// # Errors
+///
+/// A store failure.
+// @tg: implements:: [[openspec:tsp-messaging#Owner-custody messages travel nested through the relay]] {note: "envelope-only receipt"}
+pub fn hold_opaque(
+    store: &OwnerStore,
+    held: &HeldEnvelope<'_>,
+    now: NodeTime,
+) -> Result<String, IngestError> {
+    let inner = Cid::of(held.inner);
+    let mut id = b"credenza/held/v1\0".to_vec();
+    id.extend_from_slice(held.sender.as_bytes());
+    id.push(0);
+    id.extend_from_slice(&inner.to_bytes());
+    id.extend_from_slice(&now.0.to_be_bytes());
+    let receipt = cz_store::vocab::receipt_iri(&Cid::of(&id));
+    let s = iri(&receipt);
+    let size = i64::try_from(held.size).unwrap_or(i64::MAX);
+    let written = store.commit(
+        &[ItemWrite {
+            kind: ItemKind::Receipt,
+            iri: receipt.clone(),
+            data: Some(held.inner),
+            retention: Retention::Forever,
+            received_at: now,
+        }],
+        |tx| {
+            let a = Valid::ALWAYS;
+            tx.assert(&s, iri(cz_store::vocab::SENDER), Value::str(held.sender), a)?;
+            tx.assert(
+                &s,
+                iri(vocab::INNER_RECEIVER),
+                Value::str(held.inner_receiver),
+                a,
+            )?;
+            tx.assert(
+                &s,
+                iri(cz_store::vocab::PAYLOAD_CID),
+                Value::str(inner.to_string()),
+                a,
+            )?;
+            tx.assert(&s, iri(cz_store::vocab::PAYLOAD_SIZE), Value::Int(size), a)?;
+            tx.assert(&s, iri(vocab::OUTCOME), Value::str(vocab::HELD), a)?;
+            Ok(())
+        },
+    );
+    match written {
+        Ok(_) | Err(cz_store::StoreError::ItemExists { .. }) => Ok(receipt),
         Err(e) => Err(e.into()),
     }
 }

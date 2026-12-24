@@ -105,6 +105,10 @@ The `http(s)` transport sends a message as a `POST` of its CESR bytes, receives 
 - constrains:: [[decisions-transport#Browser TSP carrier]] {strength: must}
 - constrains:: [[decisions-transport#Relays publish an HTTPS TSP endpoint]] {strength: should}
 
+Its `async` feature also cannot be built beside tiramemsu: aries-askar's `libsqlite3-sys` 0.30 clashes with tiramemsu's 0.38 (m2-tsp-identity, 2026-12-24), so `cz-tsp` implements the native carriers on the same wire.
+
+- constrains:: [[decisions-tsp#Transport is a byte carrier the host can supply]] {strength: must}
+
 ## WebAssembly host limits
 
 In wasm32 there is no filesystem, socket or system clock in the core; keys are non-extractable WebCrypto keys and storage is OPFS.

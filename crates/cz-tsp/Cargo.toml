@@ -1,0 +1,81 @@
+[package]
+name = "cz-tsp"
+description = "TSP messaging over the pinned tsp_sdk: sealing by custody, nested and routed delivery, envelope bounds, the canonical payload, chunks, and byte carriers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+tsp_sdk.workspace = true
+url.workspace = true
+cz-model.workspace = true
+cz-store.workspace = true
+cz-ingest.workspace = true
+cz-core.workspace = true
+cz-policy.workspace = true
+cz-crypto.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+serde_json_canonicalizer.workspace = true
+thiserror.workspace = true
+base64ct.workspace = true
+rand_core.workspace = true
+
+[target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+web-sys = { workspace = true, features = [
+    "Headers",
+    "ReadableStream",
+    "ReadableStreamDefaultReader",
+    "Request",
+    "RequestInit",
+    "Response",
+] }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+tokio = { workspace = true, optional = true, features = ["rt-multi-thread", "net", "io-util", "time", "sync"] }
+rustls = { workspace = true, optional = true }
+tokio-rustls = { workspace = true, optional = true }
+rustls-native-certs = { workspace = true, optional = true }
+quinn = { workspace = true, optional = true }
+hyper = { workspace = true, optional = true, features = ["client", "server", "http1"] }
+hyper-util = { workspace = true, optional = true }
+http-body-util = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The ingest suite's fixtures (crates/cz-ingest/tests/common) and loopback certificates.
+rcgen.workspace = true
+cz-identity.workspace = true
+cz-store-native.workspace = true
+cz-jsonld.workspace = true
+tempfile.workspace = true
+chacha20.workspace = true
+ml-dsa.workspace = true
+ed25519-dalek.workspace = true
+sha2.workspace = true
+bs58.workspace = true
+rustls.workspace = true
+rand_core.workspace = true
+cz-push.workspace = true
+
+[features]
+default = ["native"]
+# Native byte carriers (tcp, tls, quic, http(s)); not on wasm32 (the wasm32 build of the core uses
+# --no-default-features or ignores them: they are target-gated).
+native = [
+    "dep:tokio",
+    "dep:rustls",
+    "dep:tokio-rustls",
+    "dep:rustls-native-certs",
+    "dep:quinn",
+    "dep:hyper",
+    "dep:hyper-util",
+    "dep:http-body-util",
+]

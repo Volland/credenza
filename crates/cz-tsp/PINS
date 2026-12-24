@@ -1,0 +1,27 @@
+# Pins of cz-tsp (m2-tsp-identity task 1.2, prerequisite P10, design "Pins").
+#
+# SDK
+tsp_sdk 0.16.0 crates.io checksum da5261d84ddcbf9b47ee8ed0dfd13ea5b7dbfffbc1d0d15122e245b6823e791c
+  repository: https://github.com/openwallet-foundation-labs/tsp
+  workspace pin: tsp_sdk = { version = "=0.16.0", default-features = false, features = ["pq"] }
+  not enabled: `async` (aries-askar's SQLite, libsqlite3-sys 0.30, cannot link beside
+  tiramemsu's rusqlite 0.40 / libsqlite3-sys 0.38; and tokio `net` does not build for wasm32).
+  The native carriers in src/native.rs re-implement the SDK transports' wire instead.
+#
+# TSP specification revision implemented by tsp_sdk 0.16.0
+Trust Spanning Protocol 1.0 (Trust over IP), the released specification
+  wire version: TSP_VERSION = (1, 0), encoded `YTSP-BAA` (src/cesr/packet.rs; the drafts before
+  it were 0.2 = Revision 3 and 0.1 = Revision 2). The crate README still says "This implements
+  Revision 3 of the specification"; the wire version the code emits and accepts is 1.0.
+  CESR code table: genus AAA, version 2.00 (genus/version code -_AAACAA, not emitted per message).
+#
+# Suites used (adr:0022, tsp-messaging "Sealing follows custody")
+seal: HPKE-Base (RFC 9180) with KEM MLKEM768-X25519 / X-Wing (0x647a, draft-ietf-hpke-pq),
+  HKDF-SHA256, ChaCha20-Poly1305; encapsulated key 1120 bytes, public key 1216 bytes.
+  TSP has no KEM code point: the KEM follows the receiver key type (spec 8.2.3).
+envelope signature: ML-DSA-65 (FIPS 204), verifying key 1952 bytes.
+#
+# Native carrier wire (tsp_sdk 0.16.0 src/transport): tcp/tls 4-byte big-endian length frames;
+# quic one unidirectional stream per message, ALPN hq-29; http(s) POST body, receive by
+# text/event-stream with Last-Event-ID and base64url (CESR-T) event data, ack POST
+# /ack/<vid> {"up_to_sequence":N}.
