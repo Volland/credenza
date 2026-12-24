@@ -50,6 +50,8 @@ The model trusts the inputs the node supplies (node time, `sealedTo`, `sender`, 
 
 Case kinds and their coverage buckets are registered in `lean/oracle/kinds.toml` and described by `lean/oracle/schema.json`. A run covers the recorded corpus (`lean/oracle/cases`, one case per scenario, and `cases/regressions`), `ORACLE_CASES` generated cases with every bucket non-empty, one focused suite per Differential scenario and the metamorphic suites (restrict-only, revocation, custody, envelope observability). A disagreement is shrunk and written to `cases/regressions/<hash>.jsonl`; accepted differences live in `lean/oracle/deviations.toml` and fail the run once expired.
 
+The `decide` and `route` corpus also runs through real TSP envelopes (`crates/cz-oracle/tests/tsp.rs`): `sender`, `sealedTo` and `authorSigOk` come from `cz-tsp` sealing, receiving and author-signature verification, and the rebuilt cases must agree.
+
 ## Hybrid signatures
 
 `crates/cz-crypto` signs with composite Ed25519 plus ML-DSA-65, seals with X-Wing and canonicalizes with JCS; `lean/src/Credenza/Crypto` decides acceptance and `lean/CredenzaProofs/Crypto` proves it.

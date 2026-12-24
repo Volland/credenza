@@ -125,10 +125,11 @@
   - **Spec:** design "Evidence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza --test tsp_e2e` → ok.
-- [ ] 4.2 Differential: run corpus messages through `cz-tsp` decode and then `decide`/`route`, and compare with the Lean model through `cz-oracle`.
+- [x] 4.2 Differential: run corpus messages through `cz-tsp` decode and then `decide`/`route`, and compare with the Lean model through `cz-oracle`.
   - **Spec:** [[openspec:differential-oracle#Generated coverage]].
   - **Proof:** agreement with the proven M0 `decide` and `route`.
   - **Verify:** `cargo test --locked -p cz-oracle --test tsp` → every case agrees.
+  - **As built:** `corpus_through_tsp_agrees_lean_oracle` seals each of the 74 `decide`/`route` cases of `authorization-model.jsonl` by its `sealedTo`, signs it (by another key when `authorSigOk` is false), receives it at a relay `Node` (and `open_held` for owner custody), rebuilds the model message from the envelope, the author-signature check and the decoded payload, asserts it is unchanged, and runs it through `cz-authz` and Lean: 74 cases, 0 failures. It runs in CI's `cargo test -p cz-oracle` step.
 - [ ] 4.3 wasm32: `cz-tsp` builds for `wasm32-unknown-unknown` without the SDK's `async` feature; a direct and a nested round trip and the resume test pass under `wasm-bindgen-test` over an in-memory carrier.
   - **Spec:** design D13, D15.
   - **Proof:** n/a (ordinary).

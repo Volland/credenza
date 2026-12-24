@@ -32,5 +32,10 @@ proptest.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+# m2-tsp-identity task 4.2: corpus messages through cz-tsp envelopes, then decide/route.
+cz-tsp.workspace = true
+url.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
 # m1-protocols-grants-policy task 3.1: compiled protocol documents as `decide` cases.
 cz-protocol.workspace = true
