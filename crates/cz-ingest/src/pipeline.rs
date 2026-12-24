@@ -435,8 +435,11 @@ struct AuthorCheck {
 /// Step 3, author signature: the composite signature over `"credenza/message/v1\0" ‖ JCS(M)`
 /// against the author's assertion methods valid at node time, from the stored DID documents
 /// (design D9). An author with no stored document is refused (`author-unresolvable`); otherwise
-/// the result is `authorSigOk`, which `decide` refuses on in its own order.
+/// the result is `authorSigOk`, which `decide` refuses on in its own order. This is the receipt
+/// clock of m2-tsp-identity D3: the message's `dateCreated` is not an input, and the node time
+/// used is stored as `signatureVerifiedAt`.
 // @tg: implements:: [[openspec:record-ingest#Author signature is verified once]]
+// @tg: implements:: [[openspec:identity-resolution#Messages verify against the key valid at receipt]] {note: "stored with signatureVerifiedAt"}
 fn author_signature(store: &OwnerStore, d: &Decoded, now: NodeTime) -> Step<AuthorCheck> {
     let fail = AuthorCheck {
         ok: false,
@@ -634,6 +637,8 @@ fn json_ld(d: &Decoded) -> Result<Option<Json>, Refusal> {
 /// The checked proofs of a credential, its strength, and whether it is admitted unverified.
 struct ProofSet {
     checks: Vec<ProofCheck>,
+    /// The clock each check's key was resolved on, by position.
+    clocks: Vec<proofs::ProofClock>,
     strength: Option<Strength>,
     unverified: bool,
 }
@@ -654,17 +659,20 @@ fn issuer_proofs(
     if !CREDENTIAL_TYPES.contains(&format.as_str()) {
         return Ok(None);
     }
-    let checks = proofs::verify_proofs(env, doc)?;
+    let (checks, clocks): (Vec<ProofCheck>, Vec<proofs::ProofClock>) =
+        proofs::verify_proofs(env, doc)?.into_iter().unzip();
     let model: Vec<cz_model::Proof> = checks.iter().map(ProofCheck::model).collect();
     match accept_inbound(rules.required_strength, &model) {
         Ok(s) => Ok(Some(ProofSet {
             checks,
+            clocks,
             strength: Some(s),
             unverified: false,
         })),
         Err(Failure::SignatureInvalid) => Err(RefusalRule::CredentialProofFailed.into()),
         Err(Failure::NoVerifiedProof) if rules.allow_unverified => Ok(Some(ProofSet {
             checks,
+            clocks,
             strength: None,
             unverified: true,
         })),
@@ -841,6 +849,12 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
             Value::str("verified"),
             all,
         )?;
+        tx.assert(
+            rec,
+            iri(vocab::SIGNATURE_VERIFIED_AT),
+            Value::Int(a.now.0),
+            all,
+        )?;
     }
     if let Some(vm) = &a.author.method {
         tx.assert(rec, iri(vocab::VERIFICATION_METHOD), Value::str(&**vm), all)?;
@@ -867,8 +881,8 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
         tx.assert(rec, iri(&l.predicate), Value::str(&*l.value), all)?;
     }
     if let Some(p) = &a.proofs {
-        for c in &p.checks {
-            let v = serde_json::json!({
+        for (i, c) in p.checks.iter().enumerate() {
+            let mut v = serde_json::json!({
                 "index": c.index,
                 "suite": c.suite,
                 "cls": c.cls,
@@ -876,6 +890,18 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
                 "method": c.method,
                 "issuerBound": c.issuer_bound,
             });
+            // The creation clock's layers (m2-tsp-identity D3): `issuerKeyValidAt`, and
+            // `issuerKeyRotated` for the `issuer-key-rotated` predicate.
+            if let Some(clock) = p.clocks.get(i)
+                && let Some(valid_at) = clock.valid_at
+                && let Json::Object(m) = &mut v
+            {
+                m.insert(
+                    cz_identity::ISSUER_KEY_VALID_AT.into(),
+                    Json::from(valid_at),
+                );
+                m.insert("issuerKeyRotated".into(), Json::Bool(clock.rotated));
+            }
             tx.assert(
                 rec,
                 iri(vocab::PROOF_RESULT),

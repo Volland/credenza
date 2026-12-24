@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Dependency-feature check: core crates stay portable and effect-free.
+"""Dependency-feature check: core crates stay portable and effect-free, and only the transport
+crates touch the network.
 
 For each core crate built with --no-default-features, the dependency/feature tree must not
 contain a crate or crate/feature listed in scripts/feature-denylist.txt.
+
+Every other workspace member, with its default features, must not reach an HTTP, gRPC or socket
+crate listed in scripts/network-denylist.txt except through `cz-tsp`, `cz-resolve` or `cz-push`
+(m2-tsp-identity design D14, D16); and only `credenza-relay` may depend on `cz-push`.
 
   scripts/feature-check                 check this repository
   scripts/feature-check --fixture FILE  copy the workspace to target/, append FILE (a TOML
@@ -11,6 +16,8 @@ contain a crate or crate/feature listed in scripts/feature-denylist.txt.
 """
 # @tg: implements:: [[openspec:build-toolchain#Core crates are portable and effect-free]]
 # @tg: implements:: [[openspec:language-bindings#No transport in bindings]]
+# @tg: implements:: [[openspec:identity-resolution#Resolution is the only HTTPS exchange]] {note: "dependency check"}
+import json
 import re
 import shutil
 import subprocess
@@ -22,12 +29,15 @@ CORE = ["cz-model", "cz-authz", "cz-crypto", "cz-jsonld"]
 # The facade and the binding crates carry no transport either (language-bindings "No transport in
 # bindings"): checked against the same deny list.
 BINDINGS = ["credenza", "credenza-ffi", "credenza-node"]
+# The crates that may reach the network (design D14, D16), and the one crate that may use cz-push.
+NET_ALLOWED = ["cz-tsp", "cz-resolve", "cz-push"]
+PUSH_USER = "credenza-relay"
 LINE = re.compile(r"^[\s│├└─|`\\-]*([A-Za-z0-9_\-]+)(?: feature \"([^\"]+)\"| v\d)")
 
 
-def denylist() -> list[tuple[str, str | None]]:
+def denylist(name: str = "feature-denylist.txt") -> list[tuple[str, str | None]]:
     out = []
-    for raw in (REPO / "scripts" / "feature-denylist.txt").read_text().splitlines():
+    for raw in (REPO / "scripts" / name).read_text().splitlines():
         line = raw.split("#", 1)[0].strip()
         if line:
             crate, _, feature = line.partition("/")
@@ -35,42 +45,101 @@ def denylist() -> list[tuple[str, str | None]]:
     return out
 
 
+DEPTH = re.compile(r"^(\d+)(.*)$")
+
+
+def tree(root: Path, crate: str, extra: list[str],
+         skip: tuple[str, ...] = ()) -> tuple[dict[str, set[str]] | None, str]:
+    """crate -> features seen in `crate`'s normal and build dependency tree ("" for the package
+    line itself), leaving out what is reached only below a crate in `skip`; or None and the
+    error."""
+    out = subprocess.run(
+        ["cargo", "tree", "--manifest-path", str(root / "Cargo.toml"), "-p", crate,
+         "-e", "features,normal,build", "--target", "all", "--prefix", "depth", *extra],
+        capture_output=True, text=True,
+    )
+    if out.returncode != 0:
+        return None, out.stderr.strip()[-300:]
+    found: dict[str, set[str]] = {}
+    below: int | None = None  # depth of the skipped crate whose subtree is being passed over
+    for line in out.stdout.splitlines():
+        d = DEPTH.match(line)
+        if not d:
+            continue
+        depth, rest = int(d.group(1)), d.group(2)
+        if below is not None:
+            if depth > below:
+                continue
+            below = None
+        m = LINE.match(rest)
+        if not m:
+            continue
+        if m.group(1) in skip and depth > 0:
+            below = depth
+            continue
+        found.setdefault(m.group(1), set()).add(m.group(2) or "")
+    return found, ""
+
+
+def hits(found: dict[str, set[str]], deny: list[tuple[str, str | None]]) -> list[str]:
+    out: list[str] = []
+    for d_crate, d_feature in deny:
+        feats = found.get(d_crate)
+        if feats is None:
+            continue
+        if d_feature is not None:
+            if d_feature in feats:
+                out.append(f"{d_crate}/{d_feature}")
+        else:
+            named = sorted(f for f in feats if f)
+            out.extend(f"{d_crate}/{f}" for f in named) if named else out.append(d_crate)
+    return sorted(set(out))
+
+
+def members(root: Path) -> list[dict]:
+    meta = subprocess.run(
+        ["cargo", "metadata", "--manifest-path", str(root / "Cargo.toml"), "--format-version",
+         "1", "--no-deps"],
+        capture_output=True, text=True, check=True,
+    )
+    return json.loads(meta.stdout)["packages"]
+
+
+def network_check(root: Path) -> list[str]:
+    """No workspace member reaches the network except through the allowlisted crates, and only
+    credenza-relay depends on cz-push."""
+    deny = denylist("network-denylist.txt")
+    errors: list[str] = []
+    pkgs = members(root)
+    for pkg in pkgs:
+        name = pkg["name"]
+        if name in NET_ALLOWED:
+            continue
+        found, err = tree(root, name, [], tuple(NET_ALLOWED))
+        if found is None:
+            errors.append(f"cargo tree failed for {name}: {err}")
+            continue
+        for h in hits(found, deny):
+            errors.append(f"forbidden network dependency: {name} -> {h}")
+    for pkg in pkgs:
+        if pkg["name"] in ("cz-push", PUSH_USER):
+            continue
+        if any(d["name"] == "cz-push" for d in pkg["dependencies"]):
+            errors.append(f"cz-push is only for {PUSH_USER}: {pkg['name']} -> cz-push")
+    return errors
+
+
 def check(root: Path) -> list[str]:
     deny = denylist()
     errors: list[str] = []
     for core in CORE + BINDINGS:
-        tree = subprocess.run(
-            ["cargo", "tree", "--manifest-path", str(root / "Cargo.toml"), "-p", core,
-             "--no-default-features", "-e", "features,normal,build", "--target", "all",
-             "--prefix", "none"],
-            capture_output=True, text=True,
-        )
-        if tree.returncode != 0:
-            errors.append(f"cargo tree failed for {core}: {tree.stderr.strip()[-300:]}")
+        found, err = tree(root, core, ["--no-default-features"])
+        if found is None:
+            errors.append(f"cargo tree failed for {core}: {err}")
             continue
-        # crate -> features seen in the tree ("" for the package line itself)
-        found: dict[str, set[str]] = {}
-        for line in tree.stdout.splitlines():
-            m = LINE.match(line)
-            if m:
-                found.setdefault(m.group(1), set()).add(m.group(2) or "")
-        hits: list[str] = []
-        for d_crate, d_feature in deny:
-            feats = found.get(d_crate)
-            if feats is None:
-                continue
-            if d_feature is not None:
-                if d_feature in feats:
-                    hits.append(f"{d_crate}/{d_feature}")
-            else:
-                named = sorted(f for f in feats if f)
-                if named:
-                    hits.extend(f"{d_crate}/{f}" for f in named)
-                else:
-                    hits.append(d_crate)
-        for h in sorted(set(hits)):
+        for h in hits(found, deny):
             errors.append(f"forbidden dependency feature: {core} -> {h}")
-    return errors
+    return errors + network_check(root)
 
 
 def with_fixture(fixture: Path) -> Path:
@@ -119,7 +188,7 @@ def main(argv: list[str]) -> int:
     errors = check(root)
     for e in errors:
         print(e)
-    print(f"feature-check: {len(errors)} forbidden dependency feature(s)")
+    print(f"feature-check: {len(errors)} forbidden dependency feature(s) or network dependency(ies)")
     return 1 if errors else 0
 
 

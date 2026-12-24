@@ -10,8 +10,10 @@
 //!   cryptosuites draft.
 //! - any other suite or proof type is `unsupported` and ignored by acceptance.
 //!
-//! A proof whose verification method does not resolve at node time, whose purpose is not
-//! `assertionMethod`, whose value does not decode, or whose signature fails is `failed`.
+//! A proof whose verification method does not resolve at its `created` time (m2-tsp-identity
+//! design D3: the creation clock, never later than receipt), whose `created` is malformed or later
+//! than receipt (`ProofCreatedInFuture`), whose purpose is not `assertionMethod`, whose value does
+//! not decode, or whose signature fails is `failed`.
 
 use cz_crypto::accept::{Check, PqClass};
 use cz_identity::PublicKey;
@@ -156,12 +158,35 @@ fn hash_data(
     })
 }
 
+/// When an issuer proof's key was resolved: `issuerKeyValidAt` (node-time ms) and whether that key
+/// is no longer current at receipt (`issuer-key-rotated`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct ProofClock {
+    pub valid_at: Option<i64>,
+    pub rotated: bool,
+}
+
+/// The instant an issuer proof is checked at: its `created` (RFC 3339), or receipt when it has
+/// none; `Err` for a malformed `created` or one later than receipt (`ProofCreatedInFuture`).
+fn proof_created(proof: &serde_json::Map<String, Value>, now: NodeTime) -> Result<NodeTime, ()> {
+    let Some(created) = proof.get("created") else {
+        return Ok(now);
+    };
+    let created = created
+        .as_str()
+        .and_then(cz_identity::Timestamp::from_rfc3339)
+        .ok_or(())?;
+    let at = cz_identity::proof_time(created, crate::did::timestamp(now)).map_err(|_| ())?;
+    Ok(NodeTime(at.unix_millis()))
+}
+
 fn verify_one(
     env: &ProofEnv<'_>,
     doc: &Value,
     proof: &serde_json::Map<String, Value>,
     suite: &str,
     method: Option<&str>,
+    clock: &mut ProofClock,
 ) -> Result<Check, IngestError> {
     if suite != EDDSA_RDFC_2022 && suite != MLDSA65_RDFC_2024 {
         return Ok(Check::Unsupported);
@@ -172,9 +197,19 @@ fn verify_one(
     let Some(vm) = method else {
         return Ok(Check::Failed);
     };
-    let Some(vm) = crate::did::method_at(env.store, vm, env.now)? else {
+    // The creation clock (identity-resolution "Credential proofs verify against the key valid at
+    // creation"): the issuer's method at the proof's `created`, no later than receipt.
+    let at = match proof_created(proof, env.now) {
+        Ok(at) => at,
+        Err(()) => return Ok(Check::Failed),
+    };
+    clock.valid_at = Some(at.0);
+    let Some(vm_at) = crate::did::method_at(env.store, vm, at)? else {
         return Ok(Check::Failed);
     };
+    let current = crate::did::method_at(env.store, vm, env.now)?;
+    clock.rotated = current.is_none_or(|c| c.key != vm_at.key);
+    let vm = vm_at;
     let Some(sig) = proof
         .get("proofValue")
         .and_then(Value::as_str)
@@ -214,25 +249,29 @@ fn verify_one(
     Ok(if ok { Check::Verified } else { Check::Failed })
 }
 
-/// Checks every proof of `doc` (and of each credential a presentation embeds), once.
+/// Checks every proof of `doc` (and of each credential a presentation embeds), once, each with
+/// the clock its key was resolved on.
 pub(crate) fn verify_proofs(
     env: &ProofEnv<'_>,
     doc: &Value,
-) -> Result<Vec<ProofCheck>, IngestError> {
+) -> Result<Vec<(ProofCheck, ProofClock)>, IngestError> {
     let mut out = Vec::new();
     for (document, d) in documents(doc).into_iter().enumerate() {
         for p in proofs_of(d) {
             let index = out.len();
             let Value::Object(proof) = p else {
-                out.push(ProofCheck {
-                    index,
-                    document,
-                    suite: String::new(),
-                    cls: PqClass::Classical,
-                    check: Check::Failed,
-                    method: None,
-                    issuer_bound: false,
-                });
+                out.push((
+                    ProofCheck {
+                        index,
+                        document,
+                        suite: String::new(),
+                        cls: PqClass::Classical,
+                        check: Check::Failed,
+                        method: None,
+                        issuer_bound: false,
+                    },
+                    ProofClock::default(),
+                ));
                 continue;
             };
             let ty = proof.get("type").and_then(Value::as_str).unwrap_or("");
@@ -247,21 +286,25 @@ pub(crate) fn verify_proofs(
             } else {
                 PqClass::Classical
             };
+            let mut clock = ProofClock::default();
             let check = if ty != "DataIntegrityProof" {
                 Check::Unsupported
             } else {
-                verify_one(env, d, proof, &suite, method.as_deref())?
+                verify_one(env, d, proof, &suite, method.as_deref(), &mut clock)?
             };
             let issuer_bound = bound_to(d, method.as_deref());
-            out.push(ProofCheck {
-                index,
-                document,
-                suite,
-                cls,
-                check,
-                method,
-                issuer_bound,
-            });
+            out.push((
+                ProofCheck {
+                    index,
+                    document,
+                    suite,
+                    cls,
+                    check,
+                    method,
+                    issuer_bound,
+                },
+                clock,
+            ));
         }
     }
     Ok(out)

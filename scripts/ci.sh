@@ -5,6 +5,8 @@
 #   scripts/ci.sh --bindings           every gate, then the language-binding gates (m0-bindings)
 #   scripts/ci.sh --bindings-only      only the language-binding gates
 #   scripts/ci.sh --wasm-query         only the query suite, native against wasm32 (m1-records-api)
+#   scripts/ci.sh --deps               only the dependency gates: feature and network check, binding
+#                                      deps, each with its seeded fixtures (m2-tsp-identity)
 # @tg: implements:: [[openspec:build-toolchain#Single CI entry point]]
 set -euo pipefail
 
@@ -14,11 +16,13 @@ cd "$ROOT"
 FIXTURE=""
 BINDINGS=""
 WASM_QUERY=""
+DEPS=""
 case "${1:-}" in
   --fixture) FIXTURE="${2:?fixture name}" ;;
   --bindings) BINDINGS="after" ;;
   --bindings-only) BINDINGS="only" ;;
   --wasm-query) WASM_QUERY="only" ;;
+  --deps) DEPS="only" ;;
   "") ;;
   *) echo "unknown argument: $1"; exit 2 ;;
 esac
@@ -149,6 +153,41 @@ bindings_gates() {
     || { echo "regen-check self-test: stale-kotlin not named"; exit 1; }
 }
 
+# The dependency gates: portable, effect-free core crates; HTTP, gRPC and socket crates only in
+# cz-tsp, cz-resolve and cz-push, and cz-push only in credenza-relay (m2-tsp-identity D14, D16);
+# the binding crates' own dependencies.
+deps_gates() {
+  step "feature check"
+  scripts/feature-check
+  # Each seeded fixture must fail by naming the crate, not merely fail (a manifest that does not
+  # parse also fails).
+  # @tg: verifies:: [[openspec:build-toolchain#Core crates are portable and effect-free#Network dependency slips in]]
+  if ! grep -q "cz-jsonld -> reqwest" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/cz-jsonld-reqwest.toml || true)"; then
+    echo "feature-check self-test: seeded reqwest dependency in cz-jsonld was not named"; exit 1
+  fi
+  # @tg: verifies:: [[openspec:language-bindings#No transport in bindings#HTTP client slips in]]
+  if ! grep -q "credenza-ffi -> reqwest" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/reqwest-in-ffi.toml || true)"; then
+    echo "feature-check self-test: seeded reqwest dependency in credenza-ffi was not named"; exit 1
+  fi
+  # @tg: verifies:: [[openspec:identity-resolution#Resolution is the only HTTPS exchange#Dependency check]]
+  if ! grep -q "cz-store -> axum" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/axum-in-cz-store.toml || true)"; then
+    echo "feature-check self-test: seeded axum dependency in cz-store was not named"; exit 1
+  fi
+
+  step "binding deps"
+  scripts/binding-deps
+  if ! grep -q "depends on cz-authz" <<<"$(scripts/binding-deps --fixture dep-cz-authz || true)"; then
+    echo "binding-deps self-test: seeded cz-authz dependency was not named"; exit 1
+  fi
+}
+
+if [[ "$DEPS" == "only" ]]; then
+  deps_gates
+  STEP=""
+  echo "ci: dependency gates passed"
+  exit 0
+fi
+
 if [[ "$WASM_QUERY" == "only" ]]; then
   wasm_query_gate
   STEP=""
@@ -196,24 +235,7 @@ if scripts/parser-coverage --fixture scripts/fixtures/parsers/unregistered-decod
   echo "parser-coverage self-test: seeded unregistered parser was accepted"; exit 1
 fi
 
-step "feature check"
-scripts/feature-check
-# Each seeded fixture must fail by naming the crate, not merely fail (a manifest that does not
-# parse also fails).
-# @tg: verifies:: [[openspec:build-toolchain#Core crates are portable and effect-free#Network dependency slips in]]
-if ! grep -q "cz-jsonld -> reqwest" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/cz-jsonld-reqwest.toml || true)"; then
-  echo "feature-check self-test: seeded reqwest dependency in cz-jsonld was not named"; exit 1
-fi
-# @tg: verifies:: [[openspec:language-bindings#No transport in bindings#HTTP client slips in]]
-if ! grep -q "credenza-ffi -> reqwest" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/reqwest-in-ffi.toml || true)"; then
-  echo "feature-check self-test: seeded reqwest dependency in credenza-ffi was not named"; exit 1
-fi
-
-step "binding deps"
-scripts/binding-deps
-if ! grep -q "depends on cz-authz" <<<"$(scripts/binding-deps --fixture dep-cz-authz || true)"; then
-  echo "binding-deps self-test: seeded cz-authz dependency was not named"; exit 1
-fi
+deps_gates
 
 step "network denied"
 # m0-pinned-jsonld 4.4: the pinning and limit tests pass with networking unavailable (cz-jsonld has

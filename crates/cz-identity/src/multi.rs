@@ -83,3 +83,39 @@ pub fn did_key_id(id: &str) -> Option<&str> {
     let body = id.strip_prefix("did:key:")?;
     (!body.is_empty() && !body.contains(['#', '/', '?'])).then_some(body)
 }
+
+/// Multicodec `mlkem-768-x25519-pub` (0x120e, "ML-KEM 768 with X25519 (X-Wing) public key"),
+/// multiformats/multicodec table at commit `78028759`; outside the private-use range, so it may be
+/// published (hybrid-signatures "Frozen vectors use pinned codes").
+pub const XWING_PUB_CODE: u64 = 0x120e;
+/// `uvarint(0x120e)`.
+const XWING_PUB_HEADER: [u8; 2] = [0x8e, 0x24];
+
+/// The Multikey of an X-Wing public key: `z` ‖ base58btc(`uvarint(0x120e)` ‖ 1216 bytes).
+pub fn xwing_multikey(key: &cz_crypto::seal::SealPublicKey) -> String {
+    let mut raw = Vec::with_capacity(2 + cz_crypto::seal::PUBLIC_KEY_LEN);
+    raw.extend_from_slice(&XWING_PUB_HEADER);
+    raw.extend_from_slice(&key.to_bytes());
+    let mut s = String::from("z");
+    s.push_str(&bs58::encode(raw).into_string());
+    s
+}
+
+/// An X-Wing Multikey, strictly: multibase `z`, canonical base58, header `0x120e`, exactly 1216
+/// key bytes that decode as an X-Wing public key.
+pub fn xwing_from_multikey(s: &str) -> Option<cz_crypto::seal::SealPublicKey> {
+    let body = s.strip_prefix('z')?;
+    // 1218 bytes are at most 1663 base58 characters; refuse longer input before decoding.
+    if body.len() > 1700 {
+        return None;
+    }
+    let raw = bs58::decode(body).into_vec().ok()?;
+    if bs58::encode(&raw).into_string() != body {
+        return None;
+    }
+    let key = raw.strip_prefix(&XWING_PUB_HEADER)?;
+    if key.len() != cz_crypto::seal::PUBLIC_KEY_LEN {
+        return None;
+    }
+    cz_crypto::seal::SealPublicKey::from_bytes(key).ok()
+}

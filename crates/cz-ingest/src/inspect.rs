@@ -22,6 +22,8 @@ pub struct StoredRecord {
     pub author_sig: Option<String>,
     pub author_signature: Option<String>,
     pub verification_method: Option<String>,
+    /// `signatureVerifiedAt`: the node time of receipt the author signature was verified at.
+    pub signature_verified_at: Option<i64>,
     pub admitted_under: Option<String>,
     pub admitted_protocol: Option<String>,
     pub admitted_grants: Vec<String>,
@@ -91,6 +93,7 @@ pub fn record(store: &OwnerStore, cid: &Cid) -> Result<Option<StoredRecord>, Ing
         author_sig: one(vocab::AUTHOR_SIG)?,
         author_signature: one(vocab::AUTHOR_SIGNATURE)?,
         verification_method: one(vocab::VERIFICATION_METHOD)?,
+        signature_verified_at: read::int(read::one(&view, s, vocab::SIGNATURE_VERIFIED_AT)?),
         admitted_under: one(vocab::ADMITTED_UNDER)?,
         admitted_protocol: one(vocab::ADMITTED_PROTOCOL)?,
         admitted_grants: strings(&view, s, vocab::ADMITTED_GRANT)?,
