@@ -105,6 +105,8 @@ def members(root: Path) -> list[dict]:
     return json.loads(meta.stdout)["packages"]
 
 
+# @tg: implements:: [[openspec:tsp-messaging#TSP is the only party-to-party protocol]] {note: "no HTTP, gRPC or socket crate outside cz-tsp, cz-resolve and cz-push"}
+# @tg: implements:: [[openspec:tsp-messaging#Only two exceptions use other transports]] {note: "the deny list"}
 def network_check(root: Path) -> list[str]:
     """No workspace member reaches the network except through the allowlisted crates, and only
     credenza-relay depends on cz-push outside tests."""

@@ -170,6 +170,7 @@ deps_gates() {
     echo "feature-check self-test: seeded reqwest dependency in credenza-ffi was not named"; exit 1
   fi
   # @tg: verifies:: [[openspec:identity-resolution#Resolution is the only HTTPS exchange#Dependency check]]
+  # @tg: verifies:: [[openspec:tsp-messaging#TSP is the only party-to-party protocol#No store API outside TSP]]
   if ! grep -q "cz-store -> axum" <<<"$(scripts/feature-check --fixture scripts/fixtures/features/axum-in-cz-store.toml || true)"; then
     echo "feature-check self-test: seeded axum dependency in cz-store was not named"; exit 1
   fi

@@ -16,10 +16,13 @@ use chacha20::ChaCha20Rng;
 use cz_crypto::composite::CompositeSigningKey;
 use cz_identity::route_service;
 use cz_model::Custody;
+use cz_model::Stage;
 use cz_resolve::{Fetch, FetchError, ResolverConfig, Url as HttpsUrl};
 use cz_tsp::envelope::Limits;
-use cz_tsp::receive::{NoContext, open_held};
+use cz_tsp::receive::{NoContext, Node, open_held};
+use cz_tsp::rules;
 use cz_tsp::seal::{seal_raw, seal_to_owner};
+use cz_tsp::stage_one::NoPolicy;
 use cz_tsp::{DidResolver, Pairwise, Party, Resolver};
 use rand_core::SeedableRng;
 use serde_json::Value;
@@ -37,10 +40,10 @@ fn url(s: &str) -> Url {
     Url::parse(s).unwrap()
 }
 
-/// A DID host: serves documents by URL and counts every request.
+/// A DID host: serves documents (or a failure) by URL and records every request.
 #[derive(Default)]
 struct Host {
-    docs: Mutex<BTreeMap<String, Vec<u8>>>,
+    docs: Mutex<BTreeMap<String, Result<Vec<u8>, FetchError>>>,
     asked: Mutex<Vec<String>>,
 }
 
@@ -49,7 +52,15 @@ impl Host {
         self.docs
             .lock()
             .unwrap()
-            .insert(url.to_string(), serde_json::to_vec(doc).unwrap());
+            .insert(url.to_string(), Ok(serde_json::to_vec(doc).unwrap()));
+    }
+
+    fn fail(&self, url: &str, e: FetchError) {
+        self.docs.lock().unwrap().insert(url.to_string(), Err(e));
+    }
+
+    fn urls(&self) -> Vec<String> {
+        self.asked.lock().unwrap().clone()
     }
 
     fn requests(&self) -> usize {
@@ -65,7 +76,7 @@ impl Fetch for Host {
             .unwrap()
             .get(url.as_str())
             .cloned()
-            .ok_or(FetchError::NotFound)
+            .unwrap_or(Err(FetchError::NotFound))
     }
 }
 
@@ -178,4 +189,53 @@ fn documents_without_tsp_methods_are_unresolvable() {
     // An unknown method is refused before any request.
     assert!(r.resolve("did:key:z6Mk", AT, false).is_err());
     assert_eq!(host.requests(), 1);
+}
+
+// @tg: verifies:: [[openspec:tsp-messaging#Only two exceptions use other transports#DID resolution uses HTTPS]]
+#[test]
+fn first_resolution_of_a_node_fetches_its_https_document_only() {
+    let w = world();
+    let r = DidResolver::new(&w.host, ResolverConfig::default());
+    r.resolve(NODE, AT, false).unwrap();
+    // The one request is the HTTPS GET of the node's did.json, made through the injected
+    // `Fetch` of `cz-resolve` (natively `HttpsFetch`); nothing else in cz-tsp makes a request.
+    assert_eq!(
+        w.host.urls(),
+        ["https://relay.example.org/.well-known/did.json"]
+    );
+}
+
+// @tg: verifies:: [[openspec:tsp-messaging#Only two exceptions use other transports#Plain HTTP resolution is refused]]
+#[test]
+fn plain_http_document_refuses_the_message_as_author_unresolvable() {
+    let w = world();
+    const EVIL: &str = "did:web:evil.example.org";
+    w.host.fail(
+        "https://evil.example.org/.well-known/did.json",
+        FetchError::Redirect {
+            location: "http://evil.example.org/.well-known/did.json".into(),
+        },
+    );
+    let r = DidResolver::new(&w.host, ResolverConfig::default());
+    let e = r.resolve(EVIL, AT, false).unwrap_err();
+    assert!(e.reason.contains("insecure-transport"), "{e}");
+    // A message from that sender reaches the relay: its key cannot be resolved.
+    let sender = Party::generate(EVIL, url("https://evil.example.org/tsp"));
+    let bytes = seal_raw(&sender, &w.node.public(), b"{}").unwrap();
+    let hosted = vec![OWNER.to_string()];
+    let node = Node {
+        party: &w.node,
+        hosted: &hosted,
+        forwards: &[],
+        resolver: &r,
+        context: &NoContext,
+        limits: Limits::default(),
+    };
+    let refusal = node.receive(&bytes, AT, &NoPolicy).unwrap_err();
+    assert_eq!(refusal.stage, Stage::Admission);
+    assert_eq!(refusal.rule, rules::AUTHOR_UNRESOLVABLE);
+    assert!(
+        !w.host.urls().iter().any(|u| u.starts_with("http://")),
+        "the http:// URL is never requested"
+    );
 }
