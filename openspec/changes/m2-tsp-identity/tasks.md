@@ -12,46 +12,46 @@
   - **Spec:** design D14, D16.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo deny --locked check` → ok.
-- [ ] 1.4 Extend the dependency-feature deny list: HTTP, gRPC and socket crates are allowed only in `cz-tsp`, `cz-resolve` and `cz-push`, and `cz-push` only as a dependency of `credenza-relay`. Keep the seeded `axum`-in-`cz-store` fixture failing.
+- [x] 1.4 Extend the dependency-feature deny list: HTTP, gRPC and socket crates are allowed only in `cz-tsp`, `cz-resolve` and `cz-push`, and `cz-push` only as a dependency of `credenza-relay`. Keep the seeded `axum`-in-`cz-store` fixture failing.
   - **Spec:** [[openspec:tsp-messaging#TSP is the only party-to-party protocol]]; design D14, D16.
   - **Proof:** n/a (ordinary).
   - **Verify:** `scripts/ci.sh --deps` → passes; the seeded fixture → fails as expected.
 
 ## 2. Identity resolution (`cz-identity`, `cz-resolve`)
 
-- [ ] 2.1 Enforce per-role DID methods, with `UnsupportedDidMethod` otherwise.
+- [x] 2.1 Enforce per-role DID methods, with `UnsupportedDidMethod` otherwise.
   - **Spec:** [[openspec:identity-resolution#DID methods follow the role]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve roles` → ok.
-- [ ] 2.2 Add `cz-resolve`: `Fetch` (GET only, TLS validated, no cookies or credentials, size and time bounds), `ResolutionFailed { reason: "insecure-transport" }` for `http://`.
+- [x] 2.2 Add `cz-resolve`: `Fetch` (GET only, TLS validated, no cookies or credentials, size and time bounds), `ResolutionFailed { reason: "insecure-transport" }` for `http://`.
   - **Spec:** [[openspec:identity-resolution#Resolution is the only HTTPS exchange]]; design D2.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve fetch_surface` → ok.
-- [ ] 2.3 Add `key_at` at node time of receipt for messages and bundles, with `KeyNotValidAtTime`, storing the result as a layer.
+- [x] 2.3 Add `key_at` at node time of receipt for messages and bundles, with `KeyNotValidAtTime`, storing the result as a layer.
   - **Spec:** [[openspec:identity-resolution#Messages verify against the key valid at receipt]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve receipt_clock` → ok.
-- [ ] 2.4 Verify grant and credential proofs at `created` (no later than receipt), with `issuerKeyValidAt`, `issuer-key-rotated` and `ProofCreatedInFuture`; `cz-grants` uses this clock.
+- [x] 2.4 Verify grant and credential proofs at `created` (no later than receipt), with `issuerKeyValidAt`, `issuer-key-rotated` and `ProofCreatedInFuture`; `cz-grants` uses this clock.
   - **Spec:** [[openspec:identity-resolution#Credential proofs verify against the key valid at creation]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve created_clock` → ok.
-- [ ] 2.5 Require hybrid verification methods, with `NoHybridKeys` otherwise; suites and codes pinned earlier stay verifiable.
+- [x] 2.5 Require hybrid verification methods, with `NoHybridKeys` otherwise; suites and codes pinned earlier stay verifiable.
   - **Spec:** [[openspec:identity-resolution#Verification methods are hybrid]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve hybrid_methods` → ok.
-- [ ] 2.6 Publish `CredenzaTSPRoute` on onboarding and refuse with `route-not-current` once a later version drops the relay.
+- [x] 2.6 Publish `CredenzaTSPRoute` on onboarding and refuse with `route-not-current` once a later version drops the relay.
   - **Spec:** [[openspec:identity-resolution#Routes are published in the owner document]]; design D7.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve routes_published` → ok.
-- [ ] 2.7 Add a resolution cache with TTL and a stale limit in node time.
+- [x] 2.7 Add a resolution cache with TTL and a stale limit in node time.
   - **Spec:** [[openspec:identity-resolution#Resolution results expire by node time]]; design D4.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve cache` → ok.
-- [ ] 2.8 Make every `IdentityError` typed, with size and timeout bounds, and add the fuzz target `webvh_log`.
+- [x] 2.8 Make every `IdentityError` typed, with size and timeout bounds, and add the fuzz target `webvh_log`.
   - **Spec:** [[openspec:identity-resolution#Resolution failures are typed and bounded]]; design D2.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve failures` → ok.
-- [ ] 2.9 Create `did:peer:2` pairwise identifiers in the TSP handshake.
+- [x] 2.9 Create `did:peer:2` pairwise identifiers in the TSP handshake.
   - **Spec:** [[openspec:identity-resolution#Pairwise identifiers come from the handshake]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-identity -p cz-resolve peer_dids` → ok.
