@@ -6,7 +6,7 @@ openspec: [identity-resolution, tsp-messaging]
 ---
 # M2 TSP and identity decisions
 
-Design decisions D1–D20 of the `m2-tsp-identity` change: per-role DID methods, HTTPS resolution, verification clocks, the Credenza payload, sealing by custody, chunking, replay and carriers.
+Design decisions D1–D20 of the `m2-tsp-identity` change, and one made while building it: per-role DID methods, HTTPS resolution, verification clocks, the Credenza payload, sealing by custody, chunking, replay and carriers.
 
 ## Per-role DID methods, enforced
 
@@ -225,6 +225,33 @@ Upload large blobs over HTTPS to a pre-signed URL. That is a second store API, f
 ## Envelopes use tsp_sdk's post-quantum suites
 
 `tsp_sdk =0.16.0` with its `pq` feature seals with X-Wing and signs with ML-DSA-65, so no custom suite is needed (M0 spike S2, adr:0022); the composite author signature stays on the inner message.
+
+## TSP envelope keys sit beside the hybrid keys
+
+A document lists the SDK's X-Wing key as `#key-2` under `keyAgreement`, its ML-DSA-65 envelope key as `#key-3` under `authentication`, and a `TSPTransport` endpoint.
+
+- motivated_by:: [[decisions-tsp#Envelopes use tsp_sdk's post-quantum suites]] {weight: primary}
+- motivated_by:: [[adr:0014]]
+
+The SDK holds envelope keys in its own secure area and `cz-crypto` never hands it private key bytes, so the envelope keys cannot be the composite keys; `#key-1` stays the composite author key. A TSP `did:peer:2` is `V<composite>.E<X-Wing>.V<ML-DSA-65>.S<TSPTransport>`. `DidResolver` in `cz-tsp` reads these methods through `cz-resolve` (m2-tsp-identity notes N8). Settled with the owner on 2026-12-24.
+
+<option id="reuse-key-2" outcome="chosen">
+
+The SDK's X-Wing key is the one sealing key, `#key-2`; `#key-3` is the envelope key.
+
+</option>
+
+<option id="separate-pair" outcome="rejected">
+
+A separate TSP pair referenced from the service rather than from `authentication` and `keyAgreement`: M1 documents stay as they are, but each VID has two X-Wing keys.
+
+</option>
+
+<option id="sdk-jwk" outcome="rejected">
+
+The SDK's own JsonWebKey2020 layout beside the Multikeys: the SDK's parser refuses documents that also hold Multikey methods, so other TSP implementations would gain little.
+
+</option>
 
 ## Replay protection is idempotency by message hash
 

@@ -219,5 +219,8 @@ Visibility is the M0 `visible` function over the grants and revocations of the o
 - cites:: [[decisions-tsp#Replay protection is idempotency by message hash]] {intent: usesMethodIn}
 - cites:: [[decisions-tsp#Transport is a byte carrier the host can supply]] {intent: usesMethodIn}
 - cites:: [[decisions-tsp#Push lives in cz-push]] {intent: usesMethodIn}
+- cites:: [[decisions-tsp#TSP envelope keys sit beside the hybrid keys]] {intent: usesMethodIn}
 
 Envelopes are sealed with X-Wing and signed with ML-DSA-65; the composite author signature covers `credenza/message/v1\0 ‖ JCS(message)` inside. Data travels by CID and is chunked above the inline limit, with a per-relay assembly window. Nested mode lets the relay open only the outer layer, and routed mode follows the `CredenzaTSPRoute` intermediaries. Stage-1 policy sees only an `EnvelopeView`, and replays are idempotent by message hash. Carriers are a byte-carrier trait: native tcp, tls, quic and http(s) carriers of its own (the SDK's `async` feature clashes with tiramemsu's SQLite), and on wasm32 a host-injected streaming `fetch` that resumes from a persisted cursor. `crates/cz-push` sends content-free wake tokens to APNs and FCM over HTTP/2.
+
+Keys and routes come from DID documents through `DidResolver`, which fills the `Resolver` seam over `cz-resolve` (built without its HTTPS client; the host injects the `Fetch`). A document publishes the SDK's X-Wing key as `#key-2`, its ML-DSA-65 envelope key as `#key-3` and a `TSPTransport` endpoint beside the composite author key `#key-1`. Pairwise parties are `did:peer:2` identifiers made by `Pairwise::generate`, resolved without network.

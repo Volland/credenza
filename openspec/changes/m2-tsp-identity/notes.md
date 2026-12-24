@@ -103,3 +103,56 @@ counted every dependency kind. The network check counts only normal and build ed
 `exceptions` socket-enumeration test (3.2), which stands in for the relay until `credenza-relay`
 exists in m2-relay-relationships. The push rule now counts the same edges as the network check, so
 that test passes and a shipped dependency on `cz-push` from any other crate still fails.
+
+## N8. TSP envelope keys sit beside the hybrid keys; the resolver seam is filled
+
+`tsp_sdk` makes and holds a party's envelope keys in its own secure area: ML-DSA-65 for the
+envelope signature and X-Wing for the seal (adr:0022). `cz-crypto` never hands private key bytes to
+another library (adr:0014). So these keys cannot be the M1 composite or X-Wing keys, and the design
+did not say where a document publishes them. The owner chose on 2026-12-24:
+
+- `#key-1`, the composite author key, stays under `authentication` and `assertionMethod`.
+- `#key-2`, under `keyAgreement`, is the SDK's X-Wing key: the one key messages to the VID are
+  sealed to.
+- `#key-3`, a new ML-DSA-65 Multikey (multicodec `mldsa-65-pub`, 0x1211, already pinned for the
+  composite frame), goes under `authentication` as the envelope key.
+- A `TSPTransport` service, `#tsp-transport`, gives the TSP endpoint (the SDK's service type).
+- A TSP `did:peer:2` is `V<composite>.E<X-Wing>.V<ML-DSA-65>.S<TSPTransport>`, so its keys number
+  the same way.
+
+The rejected options: a separate TSP key pair outside `authentication` and `keyAgreement`, which
+gives two X-Wing keys per VID; and the SDK's JsonWebKey2020 layout, which the SDK's own parser
+refuses beside Multikey methods.
+
+As built:
+- `cz-identity`:
+  - `tsp_methods` reads the three methods by type, so a `did:peer:2` and a `did:web` or
+    `did:webvh` document read alike; when any is missing it returns `NoTspMethods`.
+  - `with_tsp` adds them to a document; `peer_did_tsp` builds the identifier.
+  - `peer_document` now decodes `S` services (base64url JSON with the numalgo 2 abbreviations) and
+    lists them as `#service` and `#service-1`. Before, it only checked their encoding. A service
+    element that is not a service object is refused with `DidInvalid`.
+- `cz-tsp`:
+  - `Party::generate_peer` creates both keys in a `SoftwareSecureArea` and binds them to the
+    computed `did:peer:2` with `OwnedVid::in_area`.
+  - `Pairwise::generate` adds a fresh composite author key. It is what the relationship handshake
+    of m2-relay-relationships calls (D19 keeps the handshake out of this change). It is used here
+    in place of `PeerDid::generate`, whose X-Wing key `cz-crypto` holds and the SDK could not open
+    with.
+  - `Party::document` publishes a party's document.
+  - `ResolvedVid::from_document` maps the methods to `TspKeys`.
+  - `DidResolver` implements the `Resolver` seam over `cz_resolve::Resolver`, with the document
+    version in force at the node time asked.
+- `cz-resolve`:
+  - `refresh` fetches inside the TTL, for the seam's `refresh` flag. The stale fallback and
+    `did:peer:2` still apply.
+  - The workspace now depends on it without default features. `cz-tsp` takes the resolver logic
+    without the HTTPS client, and the host injects the `Fetch`, so the HTTPS exception stays in
+    `cz-resolve` (D14), and `cz-tsp` still builds for wasm32.
+- A TSP counterparty may hold any role, so `DidResolver` resolves a VID in the role its method
+  implies:
+  - `did:webvh` as an owner;
+  - `did:web` as a node;
+  - `did:peer:2` as pairwise.
+
+  The role a relationship requires is checked where it is known, when the relationship is formed.

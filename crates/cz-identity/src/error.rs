@@ -57,4 +57,9 @@ pub enum IdentityError {
     /// `keyAgreement` key, so no TSP relationship can be formed with it.
     #[error("DID document has no hybrid keys")]
     NoHybridKeys,
+    /// The document lacks an ML-DSA-65 envelope key under `authentication`, an X-Wing
+    /// `keyAgreement` key or a `TSPTransport` service, so no TSP envelope can reach it
+    /// (m2-tsp-identity notes N8).
+    #[error("DID document has no TSP envelope keys or endpoint")]
+    NoTspMethods,
 }

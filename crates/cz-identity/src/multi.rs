@@ -119,3 +119,41 @@ pub fn xwing_from_multikey(s: &str) -> Option<cz_crypto::seal::SealPublicKey> {
     }
     cz_crypto::seal::SealPublicKey::from_bytes(key).ok()
 }
+
+/// Multicodec `mldsa-65-pub` (0x1211), the code the composite key's ML-DSA-65 frame already uses
+/// (`cz_crypto::composite::CODES`): the TSP envelope key (adr:0022) as a Multikey of its own.
+pub const MLDSA65_PUB_CODE: u64 = 0x1211;
+/// `uvarint(0x1211)`.
+const MLDSA65_PUB_HEADER: [u8; 2] = [0x91, 0x24];
+/// The length of an ML-DSA-65 verifying key.
+pub const MLDSA65_PUB_LEN: usize = 1952;
+
+/// The Multikey of an ML-DSA-65 verifying key: `z` ‖ base58btc(`uvarint(0x1211)` ‖ 1952 bytes).
+/// `None` when `key` is not 1952 bytes.
+pub fn mldsa65_multikey(key: &[u8]) -> Option<String> {
+    if key.len() != MLDSA65_PUB_LEN {
+        return None;
+    }
+    let mut raw = Vec::with_capacity(2 + MLDSA65_PUB_LEN);
+    raw.extend_from_slice(&MLDSA65_PUB_HEADER);
+    raw.extend_from_slice(key);
+    let mut s = String::from("z");
+    s.push_str(&bs58::encode(raw).into_string());
+    Some(s)
+}
+
+/// An ML-DSA-65 Multikey, strictly: multibase `z`, canonical base58, header `0x1211` and exactly
+/// 1952 key bytes. A composite Multikey (two frames) is not one.
+pub fn mldsa65_from_multikey(s: &str) -> Option<Vec<u8>> {
+    let body = s.strip_prefix('z')?;
+    // 1954 bytes are at most 2668 base58 characters; refuse longer input before decoding.
+    if body.len() > 2700 {
+        return None;
+    }
+    let raw = bs58::decode(body).into_vec().ok()?;
+    if bs58::encode(&raw).into_string() != body {
+        return None;
+    }
+    let key = raw.strip_prefix(&MLDSA65_PUB_HEADER)?;
+    (key.len() == MLDSA65_PUB_LEN).then(|| key.to_vec())
+}

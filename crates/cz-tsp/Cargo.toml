@@ -25,6 +25,9 @@ serde_json_canonicalizer.workspace = true
 thiserror.workspace = true
 base64ct.workspace = true
 rand_core.workspace = true
+cz-identity.workspace = true
+# The resolver logic only: its HTTPS client stays out of cz-tsp; a host injects a `Fetch`.
+cz-resolve.workspace = true
 
 [target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
 wasm-bindgen.workspace = true

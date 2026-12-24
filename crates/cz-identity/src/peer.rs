@@ -4,13 +4,17 @@
 //! the identifier alone, without any network.
 //!
 //! Elements follow numalgo 2: `V` (authentication) and `A` (assertion) keys sign, `E` keys agree,
-//! keys are numbered `#key-1`, `#key-2`, … in order, and `S` services are checked as base64url
-//! and not listed. A Credenza pairwise VID is `did:peer:2.V<composite>.E<X-Wing>`.
+//! keys are numbered `#key-1`, `#key-2`, … in order, and `S` services are decoded (base64url JSON,
+//! `t`/`s` abbreviations) and listed as `#service`, `#service-1`, …. A Credenza pairwise VID that
+//! speaks TSP is `did:peer:2.V<composite>.E<X-Wing>.V<ML-DSA-65>.S<TSPTransport>` ([`peer_did_tsp`],
+//! notes N8): `#key-1` signs as author, `#key-2` is the SDK's sealing key and `#key-3` its
+//! envelope key.
 
 use crate::IdentityError;
 use crate::multi;
 use alloc::string::String;
 use alloc::vec::Vec;
+use base64ct::{Base64UrlUnpadded, Encoding as _};
 use core::fmt;
 use cz_crypto::composite::{CompositePublicKey, CompositeSigningKey};
 use cz_crypto::seal::{SealPrivateKey, SealPublicKey};
@@ -32,6 +36,67 @@ pub fn peer_did(signing: &CompositePublicKey, agreement: &SealPublicKey) -> Stri
     s.push_str(".E");
     s.push_str(&multi::xwing_multikey(agreement));
     s
+}
+
+/// The `did:peer:2` of a TSP party: the composite author key, the SDK's X-Wing sealing key and
+/// ML-DSA-65 envelope key, and a `TSPTransport` service at `endpoint`. `None` when
+/// `envelope_key` is not 1952 bytes.
+pub fn peer_did_tsp(
+    signing: &CompositePublicKey,
+    agreement: &SealPublicKey,
+    envelope_key: &[u8],
+    endpoint: &str,
+) -> Option<String> {
+    let mut s = peer_did(signing, agreement);
+    s.push_str(".V");
+    s.push_str(&multi::mldsa65_multikey(envelope_key)?);
+    let service = json!({"t": crate::TSP_TRANSPORT, "s": endpoint});
+    s.push_str(".S");
+    s.push_str(&Base64UrlUnpadded::encode_string(
+        &serde_json::to_vec(&service).ok()?,
+    ));
+    Some(s)
+}
+
+/// A numalgo 2 service element: base64url (unpadded) JSON with the abbreviations `t` (type),
+/// `s` (serviceEndpoint), `r` (routingKeys), `a` (accept) and `dm` (DIDCommMessaging).
+fn peer_service(did: &str, value: &str, index: usize) -> Result<Value, IdentityError> {
+    let raw = Base64UrlUnpadded::decode_vec(value)
+        .map_err(|_| bad("did:peer:2 service is not base64url"))?;
+    let v: Value =
+        serde_json::from_slice(&raw).map_err(|_| bad("did:peer:2 service is not JSON"))?;
+    let obj = v
+        .as_object()
+        .ok_or(bad("did:peer:2 service is not an object"))?;
+    let mut out = serde_json::Map::new();
+    for (k, val) in obj {
+        let key = match k.as_str() {
+            "t" => "type",
+            "s" => "serviceEndpoint",
+            "r" => "routingKeys",
+            "a" => "accept",
+            other => other,
+        };
+        let val = match (key, val) {
+            ("type", Value::String(t)) if t == "dm" => {
+                Value::String(String::from("DIDCommMessaging"))
+            }
+            _ => val.clone(),
+        };
+        out.insert(String::from(key), val);
+    }
+    if !out.get("type").is_some_and(Value::is_string) || !out.contains_key("serviceEndpoint") {
+        return Err(bad("did:peer:2 service without a type and an endpoint"));
+    }
+    if !out.contains_key("id") {
+        let id = if index == 0 {
+            alloc::format!("{did}#service")
+        } else {
+            alloc::format!("{did}#service-{index}")
+        };
+        out.insert(String::from("id"), Value::String(id));
+    }
+    Ok(Value::Object(out))
 }
 
 fn is_base64url(s: &str) -> bool {
@@ -57,6 +122,7 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
     let mut vms = Vec::new();
     let mut signing = Vec::new();
     let mut agreement = Vec::new();
+    let mut services = Vec::new();
     let mut n = 0usize;
     for el in body.split('.') {
         let mut chars = el.chars();
@@ -73,8 +139,11 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
                     'A' | 'V' => {
                         if multi::ed25519_from_multikey(value).is_none()
                             && multi::composite_from_multikey(value).is_none()
+                            && multi::mldsa65_from_multikey(value).is_none()
                         {
-                            return Err(bad("did:peer:2 signing key is not Ed25519 or composite"));
+                            return Err(bad(
+                                "did:peer:2 signing key is not Ed25519, composite or ML-DSA-65",
+                            ));
                         }
                         signing.push(Value::String(id.clone()));
                     }
@@ -89,6 +158,7 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
                 if value.is_empty() || !is_base64url(value) {
                     return Err(bad("did:peer:2 service is not base64url"));
                 }
+                services.push(peer_service(did, value, services.len())?);
             }
             _ => return Err(bad("did:peer:2 element with an unknown purpose")),
         }
@@ -96,14 +166,20 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
     if signing.is_empty() {
         return Err(bad("did:peer:2 without a signing key"));
     }
-    Ok(json!({
+    let mut doc = json!({
         "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
         "id": did,
         "verificationMethod": vms,
         "authentication": signing.clone(),
         "assertionMethod": signing,
         "keyAgreement": agreement,
-    }))
+    });
+    if !services.is_empty()
+        && let Some(obj) = doc.as_object_mut()
+    {
+        obj.insert(String::from("service"), Value::Array(services));
+    }
+    Ok(doc)
 }
 
 /// The private keys of a generated `did:peer:2`: a composite signing key and an X-Wing

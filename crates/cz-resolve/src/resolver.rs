@@ -252,6 +252,28 @@ impl<F: Fetch> Resolver<F> {
     // @tg: implements:: [[openspec:identity-resolution#Resolution results expire by node time]]
     // @tg: implements:: [[openspec:identity-resolution#DID methods follow the role]] {note: "resolution by role"}
     pub fn resolve(&self, did: &str, role: Role, now: i64) -> Result<Resolution, IdentityError> {
+        self.resolve_with(did, role, now, false)
+    }
+
+    /// [`Resolver::resolve`] past the TTL: the log or document is fetched even when the cached
+    /// resolution is younger than the TTL (a relay answered that it no longer hosts the DID's
+    /// owner). The stale fallback still applies when the host cannot be reached, and a
+    /// `did:peer:2` still resolves from the identifier.
+    ///
+    /// # Errors
+    ///
+    /// Any [`IdentityError`] of resolution.
+    pub fn refresh(&self, did: &str, role: Role, now: i64) -> Result<Resolution, IdentityError> {
+        self.resolve_with(did, role, now, true)
+    }
+
+    fn resolve_with(
+        &self,
+        did: &str,
+        role: Role,
+        now: i64,
+        refresh: bool,
+    ) -> Result<Resolution, IdentityError> {
         let method = check_role(did, role)?;
         // The lock is not held across a fetch.
         let known = self.lock().get(did).map(|e| Known {
@@ -270,7 +292,7 @@ impl<F: Fetch> Resolver<F> {
         };
         if let Some(k) = &known {
             let fresh = now.saturating_sub(k.last_success) < self.config.ttl_ms;
-            if k.method == DidMethod::Peer2 || fresh {
+            if k.method == DidMethod::Peer2 || (fresh && !refresh) {
                 return Ok(hit(k, false));
             }
         }

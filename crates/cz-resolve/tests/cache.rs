@@ -120,3 +120,19 @@ fn cache_stale_versions_never_cover_a_bad_log() {
     fetch.set(LOG, Serve::Fail(FetchError::Transport));
     assert!(r.resolve(&did, Role::Owner, t0 + 300_001).unwrap().stale);
 }
+
+/// `refresh` fetches inside the TTL (a relay answered that it no longer hosts the owner), and
+/// still falls back to the stored versions when the host is down.
+#[test]
+fn cache_refresh_skips_the_ttl() {
+    let (fetch, did) = sender();
+    let r = Resolver::new(&fetch, ResolverConfig::default());
+    let t0 = ms(T0);
+    r.resolve(&did, Role::Owner, t0).unwrap();
+    let again = r.refresh(&did, Role::Owner, t0 + 1000).unwrap();
+    assert!(!again.from_cache);
+    assert_eq!(fetch.count(), 2, "refresh made a request inside the TTL");
+    fetch.set(LOG, Serve::Fail(FetchError::Timeout));
+    let stale = r.refresh(&did, Role::Owner, t0 + 2000).unwrap();
+    assert!(stale.from_cache && stale.stale);
+}

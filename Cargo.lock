@@ -952,6 +952,7 @@ dependencies = [
 name = "cz-identity"
 version = "0.1.0"
 dependencies = [
+ "base64ct",
  "bs58",
  "chacha20",
  "cz-crypto",
@@ -1210,6 +1211,7 @@ dependencies = [
  "cz-model",
  "cz-policy",
  "cz-push",
+ "cz-resolve",
  "cz-store",
  "cz-store-native",
  "ed25519-dalek 3.0.0",

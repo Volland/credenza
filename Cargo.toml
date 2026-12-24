@@ -127,8 +127,9 @@ napi-derive = { version = "=3.8.0", default-features = false, features = ["type-
 napi-build = "=2.7.0"
 cz-oracle = { path = "crates/cz-oracle" }
 cz-identity = { path = "crates/cz-identity" }
-# DID resolution over HTTPS (m2-tsp-identity group 2, design D2, D14).
-cz-resolve = { path = "crates/cz-resolve" }
+# DID resolution over HTTPS (m2-tsp-identity group 2, design D2, D14). Without its HTTPS client
+# by default: a member that sends requests itself asks for `features = ["https"]`.
+cz-resolve = { path = "crates/cz-resolve", default-features = false }
 # cz-resolve's HTTP client (m2-tsp-identity task 1.3): ureq 3, blocking, no cookie store, over
 # rustls with the ring provider (Apache-2.0 AND ISC) and the OS root store through
 # rustls-native-certs; no webpki-roots (CDLA-Permissive-2.0, outside the license allowlist), no
