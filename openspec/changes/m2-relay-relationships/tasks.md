@@ -1,6 +1,6 @@
 ## 1. Prerequisites
 
-- [ ] 1.1 Confirm `m0-authz-model` is archived; the relationship model imports `Credenza.Authz` (`State.relationships`, `decide`, `stranger_refused`).
+- [x] 1.1 Confirm `m0-authz-model` is archived; the relationship model imports `Credenza.Authz` (`State.relationships`, `decide`, `stranger_refused`).
   - **Spec:** design "Pins".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m0-authz-model` → one directory.
@@ -15,74 +15,74 @@
 
 ## 2. Lean model (`Credenza.Relationship`)
 
-- [ ] 2.1 `lean/src/Credenza/Relationship/Types.lean`: `RState`, `Entry`, `Book`, `Mode`, `Actor`, `Event`, `Receipt` and `Result`, with `DecidableEq`.
+- [x] 2.1 `lean/src/Credenza/Relationship/Types.lean`: `RState`, `Entry`, `Book`, `Mode`, `Actor`, `Event`, `Receipt` and `Result`, with `DecidableEq`.
   - **Spec:** design "Capability model".
   - **Proof:** n/a (definitions).
   - **Verify:** `(cd lean && lake build Credenza)` → success.
-- [ ] 2.2 `Credenza/Relationship/Step.lean`: `step`, `run`, `accepted` and `withRelationships`; `Inv`.
+- [x] 2.2 `Credenza/Relationship/Step.lean`: `step`, `run`, `accepted` and `withRelationships`; `Inv`.
   - **Spec:** design D10–D13.
   - **Proof:** n/a (definitions).
   - **Verify:** `(cd lean && lake build Credenza)` → success.
-- [ ] 2.3 Add `Credenza.Relationship` to `lean/policy/verified-modules.txt`, a `#guard` test for each non-`Machine-checked`, non-`Differential` scenario, and the 14 `relationships` entries to `lean/policy/theorem-index.toml`.
+- [x] 2.3 Add `Credenza.Relationship` to `lean/policy/verified-modules.txt`, a `#guard` test for each non-`Machine-checked`, non-`Differential` scenario, and the 14 `relationships` entries to `lean/policy/theorem-index.toml`.
   - **Spec:** [[openspec:proof-policy#Verified modules are designated and total]]; [[openspec:proof-policy#Theorem index for proven requirements]].
   - **Proof:** n/a (index).
   - **Verify:** `(cd lean && lake build CredenzaTests && lake exe policy-check --change m2-relay-relationships)` → `0 violation(s)`, with every theorem pending.
 
 ## 3. Proofs (`CredenzaProofs.Relationship`)
 
-- [ ] 3.1 Prove `transition_allowed`, `self_ignored`.
+- [x] 3.1 Prove `transition_allowed`, `self_ignored`.
   - **Spec:** [[openspec:relationships#Relationship state is a closed machine per peer]] (its `Machine-checked` scenario).
   - **Proof:** `transition_allowed`, `self_ignored`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.2 Prove `unauthenticated_ignored`.
+- [x] 3.2 Prove `unauthenticated_ignored`.
   - **Spec:** [[openspec:relationships#Control messages must be authenticated]] (its `Machine-checked` scenario).
   - **Proof:** `unauthenticated_ignored`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.3 Prove `step_local`.
+- [x] 3.3 Prove `step_local`.
   - **Spec:** [[openspec:relationships#An event moves only its own peer]] (its `Machine-checked` scenario).
   - **Proof:** `step_local`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.4 Prove `accept_justified`.
+- [x] 3.4 Prove `accept_justified`.
   - **Spec:** [[openspec:relationships#Outbound requests complete only on the peer's accept]] (its `Machine-checked` scenario).
   - **Proof:** `accept_justified`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.5 Prove `auto_accepts`, `owner_approved_waits`.
+- [x] 3.5 Prove `auto_accepts`, `owner_approved_waits`.
   - **Spec:** [[openspec:relationships#Inbound requests follow the acceptance mode]] (its `Machine-checked` scenario).
   - **Proof:** `auto_accepts`, `owner_approved_waits`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.6 Prove `vp_gated_needs_vp`.
+- [x] 3.6 Prove `vp_gated_needs_vp`.
   - **Spec:** [[openspec:relationships#VP-gated acceptance requires a verified presentation]] (its `Machine-checked` scenario).
   - **Proof:** `vp_gated_needs_vp`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.7 Prove `node_approve_needs_delegation`, `decline_only_pending`.
+- [x] 3.7 Prove `node_approve_needs_delegation`, `decline_only_pending`.
   - **Spec:** [[openspec:relationships#Pending requests are approved or declined]] (its `Machine-checked` scenario).
   - **Proof:** `node_approve_needs_delegation`, `decline_only_pending`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.8 Prove `cancel_removes`, `outer_cancel_cascades`.
+- [x] 3.8 Prove `cancel_removes`, `outer_cancel_cascades`.
   - **Spec:** [[openspec:relationships#Cancel ends a relationship immediately]] (its `Machine-checked` scenario).
   - **Proof:** `cancel_removes`, `outer_cancel_cascades`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.9 Prove `decline_cooldown`.
+- [x] 3.9 Prove `decline_cooldown`.
   - **Spec:** [[openspec:relationships#Declined peers wait out a cooldown]] (its `Machine-checked` scenario).
   - **Proof:** `decline_cooldown`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.10 Prove `inv_preserved`, `inv_blocked`.
+- [x] 3.10 Prove `inv_preserved`, `inv_blocked`.
   - **Spec:** [[openspec:relationships#Blocked VIDs never reach accepted]] (its `Machine-checked` scenario).
   - **Proof:** `inv_preserved`, `inv_blocked`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.11 Prove `step_idempotent`.
+- [x] 3.11 Prove `step_idempotent`.
   - **Spec:** [[openspec:relationships#Duplicate control messages are idempotent]] (its `Machine-checked` scenario).
   - **Proof:** `step_idempotent`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.12 Prove `nested_requires_outer`.
+- [x] 3.12 Prove `nested_requires_outer`.
   - **Spec:** [[openspec:relationships#Nested relationships require an accepted outer relationship]] (its `Machine-checked` scenario).
   - **Proof:** `nested_requires_outer`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.13 Prove `accepted_is_authz_relationships`, `no_write_before_accept`.
+- [x] 3.13 Prove `accepted_is_authz_relationships`, `no_write_before_accept`.
   - **Spec:** [[openspec:relationships#Accepted peers are exactly the admission relationships]] (its `Machine-checked` scenario).
   - **Proof:** `accepted_is_authz_relationships`, `no_write_before_accept`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.
-- [ ] 3.14 Prove `step_receipt_at`, `run_receipts_length`.
+- [x] 3.14 Prove `step_receipt_at`, `run_receipts_length`.
   - **Spec:** [[openspec:relationships#Every relationship event is recorded at node time]] (its `Machine-checked` scenario).
   - **Proof:** `step_receipt_at`, `run_receipts_length`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-relay-relationships)` → no pending theorem for this requirement.

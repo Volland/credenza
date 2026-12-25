@@ -13,6 +13,7 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-jsonld]] — design decisions of the M0 pinned JSON-LD change
 - [[decisions-bindings]] — decisions made while building the M0 language bindings
 - [[decisions-transport]] — proposed decisions on how TSP travels on each host, browser included
+- [[decisions-relay]] — Decisions of `m2-relay-relationships`; so far those made while building the Lean relationship machine: one-level nesting, cascading cancels, named rules for unlisted cells.
 - [[decisions-storage]] — Decisions of `m1-storage-ingest`: owner stores, encrypted blobs, the ingest pipeline and did:webvh verification.
 - [[decisions-protocols]] — Decisions of `m1-protocols-grants-policy`: protocol documents, grant credentials, policy records and how they compile to the M0 model.
 - [[decisions-queries]] — Decisions of `m1-records-api`: grantee views, uniform not-found, key cursors, deterministic budgets, subscriptions and the Lean query model.

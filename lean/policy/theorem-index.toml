@@ -171,3 +171,75 @@ theorems = ["Credenza.Query.subscribe_sound", "Credenza.Query.subscribe_complete
 spec = "record-queries"
 name = "Invalid requests are rejected before evaluation"
 theorems = ["Credenza.Query.invalid_independent"]
+
+# relationships (m2-relay-relationships): theorems in lean/CredenzaProofs/Relationship/
+
+[[requirement]]
+spec = "relationships"
+name = "Relationship state is a closed machine per peer"
+theorems = ["Credenza.Relationship.transition_allowed", "Credenza.Relationship.self_ignored"]
+
+[[requirement]]
+spec = "relationships"
+name = "Control messages must be authenticated"
+theorems = ["Credenza.Relationship.unauthenticated_ignored"]
+
+[[requirement]]
+spec = "relationships"
+name = "An event moves only its own peer"
+theorems = ["Credenza.Relationship.step_local"]
+
+[[requirement]]
+spec = "relationships"
+name = "Outbound requests complete only on the peer's accept"
+theorems = ["Credenza.Relationship.accept_justified"]
+
+[[requirement]]
+spec = "relationships"
+name = "Inbound requests follow the acceptance mode"
+theorems = ["Credenza.Relationship.auto_accepts", "Credenza.Relationship.owner_approved_waits"]
+
+[[requirement]]
+spec = "relationships"
+name = "VP-gated acceptance requires a verified presentation"
+theorems = ["Credenza.Relationship.vp_gated_needs_vp"]
+
+[[requirement]]
+spec = "relationships"
+name = "Pending requests are approved or declined"
+theorems = ["Credenza.Relationship.node_approve_needs_delegation", "Credenza.Relationship.decline_only_pending"]
+
+[[requirement]]
+spec = "relationships"
+name = "Cancel ends a relationship immediately"
+theorems = ["Credenza.Relationship.cancel_removes", "Credenza.Relationship.outer_cancel_cascades"]
+
+[[requirement]]
+spec = "relationships"
+name = "Declined peers wait out a cooldown"
+theorems = ["Credenza.Relationship.decline_cooldown"]
+
+[[requirement]]
+spec = "relationships"
+name = "Blocked VIDs never reach accepted"
+theorems = ["Credenza.Relationship.inv_preserved", "Credenza.Relationship.inv_blocked"]
+
+[[requirement]]
+spec = "relationships"
+name = "Duplicate control messages are idempotent"
+theorems = ["Credenza.Relationship.step_idempotent"]
+
+[[requirement]]
+spec = "relationships"
+name = "Nested relationships require an accepted outer relationship"
+theorems = ["Credenza.Relationship.nested_requires_outer"]
+
+[[requirement]]
+spec = "relationships"
+name = "Accepted peers are exactly the admission relationships"
+theorems = ["Credenza.Relationship.accepted_is_authz_relationships", "Credenza.Relationship.no_write_before_accept"]
+
+[[requirement]]
+spec = "relationships"
+name = "Every relationship event is recorded at node time"
+theorems = ["Credenza.Relationship.step_receipt_at", "Credenza.Relationship.run_receipts_length"]

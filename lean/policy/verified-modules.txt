@@ -2,3 +2,4 @@
 Credenza.Authz
 Credenza.Crypto
 Credenza.Query
+Credenza.Relationship

@@ -314,8 +314,8 @@ def withRelationships (s : Authz.State) (b : Book) : Authz.State := { s with rel
 
 /-- `Allowed a b e`: the transition table below, as a decidable predicate. -/
 def Allowed : RState → RState → Event → Prop
-/-- Invariant: blocked peers are not accepted; an accepted nested peer has an accepted outer peer;
-    the owner has no entry. -/
+/-- Invariant: blocked peers are not accepted; an accepted nested peer has an accepted, non-nested
+    outer peer; the owner has no entry. -/
 def Inv (b : Book) : Prop
 /-- The ways a peer may enter `accepted`. -/
 def AcceptCause (b : Book) (h : Actor) (e : Event) (v : Vid) : Prop
@@ -326,15 +326,15 @@ Transition table (`stateOf` before → after; anything else is `ignored` with th
 
 | Event | From | To | Otherwise |
 |---|---|---|---|
-| `request v` | none, cancelled, declined (past cooldown) | requested | `relationship-duplicate` from requested; `relationship-blocked` |
+| `request v` | none, cancelled, declined (past cooldown) | requested | `relationship-duplicate` from requested, pending, accepted; `relationship-cooldown` inside the cooldown; `relationship-blocked` |
 | `recvRequest v true vp none` | none, cancelled, declined (past cooldown) | accepted if `ModeAdmits`, else pending | `relationship-cooldown`, `relationship-vp-required`, `relationship-vp-invalid`, `relationship-blocked`, `relationship-duplicate` (pending, accepted) |
 | `recvRequest v true vp none` | requested (crossed) | accepted | — |
-| `recvRequest v true vp (some o)` | none, cancelled | accepted with `outer := o` if `o` accepted | `relationship-outer-required` |
+| `recvRequest v true vp (some o)` | none, cancelled | accepted with `outer := o` if `o` accepted and not nested itself | `relationship-outer-required`; `relationship-duplicate` from other states |
 | `recvAccept v true` | requested | accepted | `relationship-no-request`; `relationship-duplicate` from accepted |
 | `approve v owner` | pending | accepted | `relationship-not-pending` |
 | `approve v node` | pending, if `nodeMayAccept ∧ mode ≠ ownerApproved` | accepted | `relationship-node-not-delegated` |
 | `decline v` | pending | declined (`declinedAt := t`) | `relationship-not-pending` |
-| `recvCancel v true`, `cancel v` | requested, pending, accepted | cancelled (with `nestedUnder v`) | `relationship-duplicate` |
+| `recvCancel v true`, `cancel v` | requested, pending, accepted | cancelled (with the live peers of `nestedUnder v`, whatever `v`'s state) | `relationship-duplicate` when nothing changes |
 | `block v` | any | cancelled if live, else unchanged; `v ∈ blocked` | — |
 | `unblock v` | any | unchanged; `v ∉ blocked` | — |
 | any `recv*` with `authOk = false` | any | unchanged | `relationship-unauthenticated` |
@@ -376,7 +376,7 @@ theorem decline_only_pending : stateOf b v ≠ .pending → (step b h t (.declin
 theorem cancel_removes : (e = .recvCancel v true ∨ e = .cancel v) → v ≠ b.owner →
   v ∉ accepted (step b h t e).1
 theorem outer_cancel_cascades : (e = .recvCancel v true ∨ e = .cancel v ∨ e = .block v) →
-  w ∈ nestedUnder b v → w ∉ accepted (step b h t e).1
+  v ≠ b.owner → w ∈ nestedUnder b v → w ∉ accepted (step b h t e).1
 -- Declined peers wait out a cooldown
 theorem decline_cooldown : stateOf b v = .declined → (entryOf b v).declinedAt = some d →
   t < d + b.cooldown → (step b h t (.recvRequest v a vp o)).1 = b
@@ -395,6 +395,8 @@ theorem no_write_before_accept : v ∉ accepted b → v ≠ s.owner → m.sender
 theorem step_receipt_at : (step b h t e).2.at = t ∧ (step b h t e).2.peer = peerOf e
 theorem run_receipts_length : (run b h es).2.length = es.length
 ```
+
+Three choices were made while proving the model (2026-12-25, `tg.md/decisions-relay.md`): nesting is one level deep, cancels cascade whatever the outer peer's state (so `outer_cancel_cascades` holds for any book, given `v ≠ b.owner`), and the cells above that the first draft left open are ignored with the rules shown.
 
 `no_write_before_accept` is a corollary of M0's `stranger_refused` with `accepted_is_authz_relationships`; it is stated separately so the theorem index records the refinement link.
 

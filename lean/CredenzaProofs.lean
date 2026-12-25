@@ -18,3 +18,4 @@ import CredenzaProofs.Query.Basic
 import CredenzaProofs.Query.Respond
 import CredenzaProofs.Query.Paging
 import CredenzaProofs.Query.Subscribe
+import CredenzaProofs.Relationship.Machine
