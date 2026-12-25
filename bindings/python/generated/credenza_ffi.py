@@ -603,6 +603,9 @@ _UniffiLib.uniffi_credenza_ffi_checksum_func_accept_inbound.restype = ctypes.c_u
 _UniffiLib.uniffi_credenza_ffi_checksum_func_canonicalize.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_func_canonicalize.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_func_chunk_data.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_func_chunk_data.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_func_data_cid.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_func_data_cid.restype = ctypes.c_uint16
@@ -633,6 +636,9 @@ _UniffiLib.uniffi_credenza_ffi_checksum_func_route.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_func_seal.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_func_seal.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_func_seal_to_owner.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_func_seal_to_owner.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_func_signed_message.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_func_signed_message.restype = ctypes.c_uint16
@@ -672,6 +678,9 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_decision_to_json.restype = ctypes
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_decision_from_json.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_decision_from_json.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_didfetch_get.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_didfetch_get.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_didsource_import_request.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_didsource_import_request.restype = ctypes.c_uint16
@@ -711,6 +720,18 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_outcome_to_json.restype = ctypes.
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_outcome_from_json.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_outcome_from_json.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_did.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_did.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_log.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_log.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_ownerdid_create.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_ownerdid_create.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin.restype = ctypes.c_uint16
@@ -729,12 +750,21 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_record_to_json.restype = ctypes.c
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_record_from_json.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_record_from_json.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_resolver_resolve.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_resolver_resolve.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_resolver_new.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_resolver_new.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_state_to_json.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_state_to_json.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_state_from_json.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_state_from_json.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_expire_uploads.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_expire_uploads.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_import_did.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_import_did.restype = ctypes.c_uint16
@@ -759,6 +789,9 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_store_query.restype = ctypes.c_ui
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_read.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_read.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_receive.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_receive.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_revoke_grant.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_revoke_grant.restype = ctypes.c_uint16
@@ -777,6 +810,21 @@ _UniffiLib.uniffi_credenza_ffi_checksum_constructor_store_open.restype = ctypes.
 _UniffiLib.uniffi_credenza_ffi_checksum_method_subscription_is_ended.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_subscription_is_ended.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_tspparty_document_json.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_tspparty_document_json.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_tspparty_endpoint.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_tspparty_endpoint.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_tspparty_vid.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_tspparty_vid.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_tspparty_named.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_tspparty_named.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_tspparty_pairwise.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_constructor_tspparty_pairwise.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped.restype = ctypes.c_uint16
@@ -811,6 +859,11 @@ _UniffiLib.uniffi_credenza_ffi_fn_func_canonicalize.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_func_canonicalize.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_func_chunk_data.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_func_chunk_data.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_func_data_cid.argtypes = (
     _UniffiRustBuffer,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -871,6 +924,18 @@ _UniffiLib.uniffi_credenza_ffi_fn_func_seal.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_func_seal.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_func_seal_to_owner.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    ctypes.c_int8,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_func_seal_to_owner.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_func_signed_message.argtypes = (
     _UniffiRustBuffer,
     _UniffiRustBuffer,
@@ -947,6 +1012,14 @@ _UniffiLib.uniffi_credenza_ffi_fn_constructor_decision_from_json.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_constructor_decision_from_json.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_method_didfetch_get.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_didfetch_get.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_method_didsource_import_request.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1015,6 +1088,33 @@ _UniffiLib.uniffi_credenza_ffi_fn_constructor_outcome_from_json.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_constructor_outcome_from_json.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_did.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_did.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_log.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_log.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_ownerdid_create.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_ownerdid_create.restype = ctypes.c_uint64
 _UniffiLib.uniffi_credenza_ffi_fn_method_pinmanifest_with_pin.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -1046,6 +1146,19 @@ _UniffiLib.uniffi_credenza_ffi_fn_constructor_record_from_json.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_constructor_record_from_json.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_method_resolver_resolve.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_int8,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_resolver_resolve.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_resolver_new.argtypes = (
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_resolver_new.restype = ctypes.c_uint64
 _UniffiLib.uniffi_credenza_ffi_fn_method_state_to_json.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1056,6 +1169,12 @@ _UniffiLib.uniffi_credenza_ffi_fn_constructor_state_from_json.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_constructor_state_from_json.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_expire_uploads.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_expire_uploads.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_import_did.argtypes = (
     ctypes.c_uint64,
     ctypes.c_uint64,
@@ -1120,6 +1239,17 @@ _UniffiLib.uniffi_credenza_ffi_fn_method_store_read.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_read.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_receive.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_receive.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_revoke_grant.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -1168,6 +1298,34 @@ _UniffiLib.uniffi_credenza_ffi_fn_method_subscription_is_ended.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_method_subscription_is_ended.restype = ctypes.c_int8
+_UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_document_json.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_document_json.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_endpoint.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_endpoint.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_vid.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_vid.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_tspparty_named.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_tspparty_named.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_tspparty_pairwise.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_constructor_tspparty_pairwise.restype = ctypes.c_uint64
 _UniffiLib.uniffi_credenza_ffi_fn_method_xwingkey_export_wrapped.argtypes = (
     ctypes.c_uint64,
     ctypes.c_uint64,
@@ -1236,6 +1394,16 @@ _UniffiLib.uniffi_credenza_ffi_fn_free_decision.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_free_decision.restype = None
+_UniffiLib.uniffi_credenza_ffi_fn_clone_didfetch.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_clone_didfetch.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_free_didfetch.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_free_didfetch.restype = None
 _UniffiLib.uniffi_credenza_ffi_fn_clone_didsource.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1296,6 +1464,16 @@ _UniffiLib.uniffi_credenza_ffi_fn_free_outcome.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_free_outcome.restype = None
+_UniffiLib.uniffi_credenza_ffi_fn_clone_ownerdid.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_clone_ownerdid.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_free_ownerdid.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_free_ownerdid.restype = None
 _UniffiLib.uniffi_credenza_ffi_fn_clone_pinmanifest.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1326,6 +1504,16 @@ _UniffiLib.uniffi_credenza_ffi_fn_free_record.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_free_record.restype = None
+_UniffiLib.uniffi_credenza_ffi_fn_clone_resolver.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_clone_resolver.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_free_resolver.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_free_resolver.restype = None
 _UniffiLib.uniffi_credenza_ffi_fn_clone_state.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1356,6 +1544,16 @@ _UniffiLib.uniffi_credenza_ffi_fn_free_subscription.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_free_subscription.restype = None
+_UniffiLib.uniffi_credenza_ffi_fn_clone_tspparty.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_clone_tspparty.restype = ctypes.c_uint64
+_UniffiLib.uniffi_credenza_ffi_fn_free_tspparty.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_free_tspparty.restype = None
 _UniffiLib.uniffi_credenza_ffi_fn_clone_xwingkey.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1383,6 +1581,23 @@ _UniffiLib.uniffi_credenza_ffi_fn_init_callback_vtable_contextstore.argtypes = (
     ctypes.POINTER(_UniffiVTableCallbackInterfaceCredenzaFfiContextStore),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_init_callback_vtable_contextstore.restype = None
+_UNIFFI_CALLBACK_INTERFACE_CREDENZA_FFI_DID_FETCH_METHOD0 = ctypes.CFUNCTYPE(None,ctypes.c_uint64,_UniffiRustBuffer,ctypes.c_uint64,ctypes.c_uint64,ctypes.POINTER(_UniffiRustBuffer),
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UNIFFI_CALLBACK_INTERFACE_CLONE_CREDENZA_FFI_DID_FETCH = ctypes.CFUNCTYPE(ctypes.c_uint64,ctypes.c_uint64,
+)
+_UNIFFI_CALLBACK_INTERFACE_FREE_CREDENZA_FFI_DID_FETCH = ctypes.CFUNCTYPE(None,ctypes.c_uint64,
+)
+class _UniffiVTableCallbackInterfaceCredenzaFfiDidFetch(ctypes.Structure):
+    _fields_ = [
+        ("uniffi_free", _UNIFFI_CALLBACK_INTERFACE_FREE_CREDENZA_FFI_DID_FETCH),
+        ("uniffi_clone", _UNIFFI_CALLBACK_INTERFACE_CLONE_CREDENZA_FFI_DID_FETCH),
+        ("get", _UNIFFI_CALLBACK_INTERFACE_CREDENZA_FFI_DID_FETCH_METHOD0),
+    ]
+_UniffiLib.uniffi_credenza_ffi_fn_init_callback_vtable_didfetch.argtypes = (
+    ctypes.POINTER(_UniffiVTableCallbackInterfaceCredenzaFfiDidFetch),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_init_callback_vtable_didfetch.restype = None
 _UNIFFI_CALLBACK_INTERFACE_CREDENZA_FFI_KEY_ENCRYPTION_KEY_METHOD0 = ctypes.CFUNCTYPE(None,ctypes.c_uint64,_UniffiRustBuffer,ctypes.POINTER(_UniffiRustBuffer),
     ctypes.POINTER(_UniffiRustCallStatus),
 )
@@ -1421,6 +1636,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_func_canonicalize() != 8662:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_func_chunk_data() != 16693:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_func_data_cid() != 54123:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_func_decide() != 59187:
@@ -1440,6 +1657,8 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_credenza_ffi_checksum_func_route() != 5565:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_func_seal() != 35837:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_func_seal_to_owner() != 52454:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_func_signed_message() != 45793:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -1467,6 +1686,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_decision_from_json() != 6997:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_didfetch_get() != 54824:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_didsource_import_request() != 49465:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_didsource_peer() != 5407:
@@ -1493,6 +1714,14 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_outcome_from_json() != 28385:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_ownerdid_did() != 5544:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_ownerdid_log() != 2828:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard() != 4233:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_constructor_ownerdid_create() != 43096:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin() != 52642:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_pinmanifest_builtin() != 40688:
@@ -1505,9 +1734,15 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_record_from_json() != 25301:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_resolver_resolve() != 7666:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_constructor_resolver_new() != 23917:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_state_to_json() != 18686:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_state_from_json() != 61136:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_expire_uploads() != 64397:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_import_did() != 38306:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -1525,6 +1760,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_read() != 2327:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_receive() != 27453:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_revoke_grant() != 16638:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_subscribe() != 26002:
@@ -1536,6 +1773,16 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_credenza_ffi_checksum_constructor_store_open() != 20565:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_subscription_is_ended() != 43342:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_tspparty_document_json() != 57612:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_tspparty_endpoint() != 10745:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_tspparty_vid() != 50439:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_constructor_tspparty_named() != 4199:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_constructor_tspparty_pairwise() != 60410:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_xwingkey_export_wrapped() != 12354:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -1676,6 +1923,160 @@ class _UniffiFfiConverterTypeExpandOptions(_UniffiConverterRustBuffer):
         _UniffiFfiConverterOptionalString.write(value.base, buf)
         _UniffiFfiConverterOptionalString.write(value.expand_context, buf)
         _UniffiFfiConverterBoolean.write(value.json_ld_1_0, buf)
+
+class _UniffiFfiConverterUInt16(_UniffiConverterPrimitiveInt):
+    CLASS_NAME = "u16"
+    VALUE_MIN = 0
+    VALUE_MAX = 2**16
+
+    @staticmethod
+    def read(buf):
+        return buf.read_u16()
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_u16(value)
+
+class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        size = buf.read_i32()
+        if size < 0:
+            raise InternalError("Unexpected negative byte string length")
+        return buf.read(size)
+
+    @staticmethod
+    def check_lower(value):
+        try:
+            memoryview(value)
+        except TypeError:
+            raise TypeError("a bytes-like object is required, not {!r}".format(type(value).__name__))
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_i32(len(value))
+        buf.write(value)
+
+
+
+
+
+
+class FetchFailure(enum.Enum):
+    
+    TIMEOUT = 0
+    
+    TLS = 1
+    
+    TRANSPORT = 2
+    
+
+
+class _UniffiFfiConverterTypeFetchFailure(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        variant = buf.read_i32()
+        if variant == 1:
+            return FetchFailure.TIMEOUT
+        if variant == 2:
+            return FetchFailure.TLS
+        if variant == 3:
+            return FetchFailure.TRANSPORT
+        raise InternalError("Raw enum value doesn't match any cases")
+
+    @staticmethod
+    def check_lower(value):
+        if value == FetchFailure.TIMEOUT:
+            return
+        if value == FetchFailure.TLS:
+            return
+        if value == FetchFailure.TRANSPORT:
+            return
+        raise ValueError(value)
+
+    @staticmethod
+    def write(value, buf):
+        if value == FetchFailure.TIMEOUT:
+            buf.write_i32(1)
+        if value == FetchFailure.TLS:
+            buf.write_i32(2)
+        if value == FetchFailure.TRANSPORT:
+            buf.write_i32(3)
+
+
+
+class _UniffiFfiConverterOptionalTypeFetchFailure(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterTypeFetchFailure.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterTypeFetchFailure.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterTypeFetchFailure.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
+@dataclass
+class FetchResponse:
+    def __init__(self, *, status:int, location:typing.Optional[str], body:bytes, failure:typing.Optional[FetchFailure]):
+        self.status = status
+        self.location = location
+        self.body = body
+        self.failure = failure
+        
+        
+
+    
+    def __str__(self):
+        return "FetchResponse(status={}, location={}, body={}, failure={})".format(self.status, self.location, self.body, self.failure)
+    def __eq__(self, other):
+        if self.status != other.status:
+            return False
+        if self.location != other.location:
+            return False
+        if self.body != other.body:
+            return False
+        if self.failure != other.failure:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeFetchResponse(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return FetchResponse(
+            status=_UniffiFfiConverterUInt16.read(buf),
+            location=_UniffiFfiConverterOptionalString.read(buf),
+            body=_UniffiFfiConverterBytes.read(buf),
+            failure=_UniffiFfiConverterOptionalTypeFetchFailure.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterUInt16.check_lower(value.status)
+        _UniffiFfiConverterOptionalString.check_lower(value.location)
+        _UniffiFfiConverterBytes.check_lower(value.body)
+        _UniffiFfiConverterOptionalTypeFetchFailure.check_lower(value.failure)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterUInt16.write(value.status, buf)
+        _UniffiFfiConverterOptionalString.write(value.location, buf)
+        _UniffiFfiConverterBytes.write(value.body, buf)
+        _UniffiFfiConverterOptionalTypeFetchFailure.write(value.failure, buf)
 
 
 
@@ -2114,6 +2515,142 @@ class _UniffiFfiConverterTypeOwnerSignature(_UniffiConverterRustBuffer):
 
 
 
+class ReceiveOutcome(enum.Enum):
+    
+    ADMITTED = 0
+    
+    EXISTING = 1
+    
+    REFUSED = 2
+    
+    RECEIPT_ONLY = 3
+    
+    PENDING = 4
+    
+
+
+class _UniffiFfiConverterTypeReceiveOutcome(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        variant = buf.read_i32()
+        if variant == 1:
+            return ReceiveOutcome.ADMITTED
+        if variant == 2:
+            return ReceiveOutcome.EXISTING
+        if variant == 3:
+            return ReceiveOutcome.REFUSED
+        if variant == 4:
+            return ReceiveOutcome.RECEIPT_ONLY
+        if variant == 5:
+            return ReceiveOutcome.PENDING
+        raise InternalError("Raw enum value doesn't match any cases")
+
+    @staticmethod
+    def check_lower(value):
+        if value == ReceiveOutcome.ADMITTED:
+            return
+        if value == ReceiveOutcome.EXISTING:
+            return
+        if value == ReceiveOutcome.REFUSED:
+            return
+        if value == ReceiveOutcome.RECEIPT_ONLY:
+            return
+        if value == ReceiveOutcome.PENDING:
+            return
+        raise ValueError(value)
+
+    @staticmethod
+    def write(value, buf):
+        if value == ReceiveOutcome.ADMITTED:
+            buf.write_i32(1)
+        if value == ReceiveOutcome.EXISTING:
+            buf.write_i32(2)
+        if value == ReceiveOutcome.REFUSED:
+            buf.write_i32(3)
+        if value == ReceiveOutcome.RECEIPT_ONLY:
+            buf.write_i32(4)
+        if value == ReceiveOutcome.PENDING:
+            buf.write_i32(5)
+
+
+
+@dataclass
+class ReceiveResult:
+    def __init__(self, *, outcome:ReceiveOutcome, sender:typing.Optional[str], record_cid:typing.Optional[str], witness_json:typing.Optional[str], stage:typing.Optional[str], rule:typing.Optional[str], receipt:typing.Optional[str], error:typing.Optional[str]):
+        self.outcome = outcome
+        self.sender = sender
+        self.record_cid = record_cid
+        self.witness_json = witness_json
+        self.stage = stage
+        self.rule = rule
+        self.receipt = receipt
+        self.error = error
+        
+        
+
+    
+    def __str__(self):
+        return "ReceiveResult(outcome={}, sender={}, record_cid={}, witness_json={}, stage={}, rule={}, receipt={}, error={})".format(self.outcome, self.sender, self.record_cid, self.witness_json, self.stage, self.rule, self.receipt, self.error)
+    def __eq__(self, other):
+        if self.outcome != other.outcome:
+            return False
+        if self.sender != other.sender:
+            return False
+        if self.record_cid != other.record_cid:
+            return False
+        if self.witness_json != other.witness_json:
+            return False
+        if self.stage != other.stage:
+            return False
+        if self.rule != other.rule:
+            return False
+        if self.receipt != other.receipt:
+            return False
+        if self.error != other.error:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeReceiveResult(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return ReceiveResult(
+            outcome=_UniffiFfiConverterTypeReceiveOutcome.read(buf),
+            sender=_UniffiFfiConverterOptionalString.read(buf),
+            record_cid=_UniffiFfiConverterOptionalString.read(buf),
+            witness_json=_UniffiFfiConverterOptionalString.read(buf),
+            stage=_UniffiFfiConverterOptionalString.read(buf),
+            rule=_UniffiFfiConverterOptionalString.read(buf),
+            receipt=_UniffiFfiConverterOptionalString.read(buf),
+            error=_UniffiFfiConverterOptionalString.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterTypeReceiveOutcome.check_lower(value.outcome)
+        _UniffiFfiConverterOptionalString.check_lower(value.sender)
+        _UniffiFfiConverterOptionalString.check_lower(value.record_cid)
+        _UniffiFfiConverterOptionalString.check_lower(value.witness_json)
+        _UniffiFfiConverterOptionalString.check_lower(value.stage)
+        _UniffiFfiConverterOptionalString.check_lower(value.rule)
+        _UniffiFfiConverterOptionalString.check_lower(value.receipt)
+        _UniffiFfiConverterOptionalString.check_lower(value.error)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterTypeReceiveOutcome.write(value.outcome, buf)
+        _UniffiFfiConverterOptionalString.write(value.sender, buf)
+        _UniffiFfiConverterOptionalString.write(value.record_cid, buf)
+        _UniffiFfiConverterOptionalString.write(value.witness_json, buf)
+        _UniffiFfiConverterOptionalString.write(value.stage, buf)
+        _UniffiFfiConverterOptionalString.write(value.rule, buf)
+        _UniffiFfiConverterOptionalString.write(value.receipt, buf)
+        _UniffiFfiConverterOptionalString.write(value.error, buf)
+
+
+
+
+
+
 class RecordOp(enum.Enum):
     
     CREATE = 0
@@ -2156,26 +2693,6 @@ class _UniffiFfiConverterTypeRecordOp(_UniffiConverterRustBuffer):
             buf.write_i32(3)
 
 
-
-class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
-    @staticmethod
-    def read(buf):
-        size = buf.read_i32()
-        if size < 0:
-            raise InternalError("Unexpected negative byte string length")
-        return buf.read(size)
-
-    @staticmethod
-    def check_lower(value):
-        try:
-            memoryview(value)
-        except TypeError:
-            raise TypeError("a bytes-like object is required, not {!r}".format(type(value).__name__))
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_i32(len(value))
-        buf.write(value)
 
 class _UniffiFfiConverterOptionalBytes(_UniffiConverterRustBuffer):
     @classmethod
@@ -2285,6 +2802,90 @@ class _UniffiFfiConverterTypeRecordWrite(_UniffiConverterRustBuffer):
         _UniffiFfiConverterOptionalString.write(value.grant, buf)
         _UniffiFfiConverterOptionalBytes.write(value.data, buf)
         _UniffiFfiConverterOptionalString.write(value.data_format, buf)
+
+@dataclass
+class ResolvedVid:
+    def __init__(self, *, vid:str, endpoint:str, route:typing.List[str]):
+        self.vid = vid
+        self.endpoint = endpoint
+        self.route = route
+        
+        
+
+    
+    def __str__(self):
+        return "ResolvedVid(vid={}, endpoint={}, route={})".format(self.vid, self.endpoint, self.route)
+    def __eq__(self, other):
+        if self.vid != other.vid:
+            return False
+        if self.endpoint != other.endpoint:
+            return False
+        if self.route != other.route:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeResolvedVid(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return ResolvedVid(
+            vid=_UniffiFfiConverterString.read(buf),
+            endpoint=_UniffiFfiConverterString.read(buf),
+            route=_UniffiFfiConverterSequenceString.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterString.check_lower(value.vid)
+        _UniffiFfiConverterString.check_lower(value.endpoint)
+        _UniffiFfiConverterSequenceString.check_lower(value.route)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterString.write(value.vid, buf)
+        _UniffiFfiConverterString.write(value.endpoint, buf)
+        _UniffiFfiConverterSequenceString.write(value.route, buf)
+
+@dataclass
+class Sealed:
+    def __init__(self, *, to:str, endpoint:str, bytes:bytes):
+        self.to = to
+        self.endpoint = endpoint
+        self.bytes = bytes
+        
+        
+
+    
+    def __str__(self):
+        return "Sealed(to={}, endpoint={}, bytes={})".format(self.to, self.endpoint, self.bytes)
+    def __eq__(self, other):
+        if self.to != other.to:
+            return False
+        if self.endpoint != other.endpoint:
+            return False
+        if self.bytes != other.bytes:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeSealed(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return Sealed(
+            to=_UniffiFfiConverterString.read(buf),
+            endpoint=_UniffiFfiConverterString.read(buf),
+            bytes=_UniffiFfiConverterBytes.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterString.check_lower(value.to)
+        _UniffiFfiConverterString.check_lower(value.endpoint)
+        _UniffiFfiConverterBytes.check_lower(value.bytes)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterString.write(value.to, buf)
+        _UniffiFfiConverterString.write(value.endpoint, buf)
+        _UniffiFfiConverterBytes.write(value.bytes, buf)
 
 
 
@@ -2624,6 +3225,45 @@ class CredenzaError:  # type: ignore
         def __repr__(self):
             return "CredenzaError.DidInvalid({})".format(str(self))
     _UniffiTempCredenzaError.DidInvalid = DidInvalid # type: ignore
+    class Unresolvable(_UniffiTempCredenzaError):
+        
+        def __init__(self, code, detail):
+            super().__init__(", ".join([
+                "code={!r}".format(code),
+                "detail={!r}".format(detail),
+            ]))
+            self.code = code
+            self.detail = detail
+
+        def __repr__(self):
+            return "CredenzaError.Unresolvable({})".format(str(self))
+    _UniffiTempCredenzaError.Unresolvable = Unresolvable # type: ignore
+    class NoRoute(_UniffiTempCredenzaError):
+        
+        def __init__(self, code, detail):
+            super().__init__(", ".join([
+                "code={!r}".format(code),
+                "detail={!r}".format(detail),
+            ]))
+            self.code = code
+            self.detail = detail
+
+        def __repr__(self):
+            return "CredenzaError.NoRoute({})".format(str(self))
+    _UniffiTempCredenzaError.NoRoute = NoRoute # type: ignore
+    class NotPostQuantum(_UniffiTempCredenzaError):
+        
+        def __init__(self, code, detail):
+            super().__init__(", ".join([
+                "code={!r}".format(code),
+                "detail={!r}".format(detail),
+            ]))
+            self.code = code
+            self.detail = detail
+
+        def __repr__(self):
+            return "CredenzaError.NotPostQuantum({})".format(str(self))
+    _UniffiTempCredenzaError.NotPostQuantum = NotPostQuantum # type: ignore
     class InternalError(_UniffiTempCredenzaError):
         
         def __init__(self, code, detail):
@@ -2752,6 +3392,21 @@ class _UniffiFfiConverterTypeCredenzaError(_UniffiConverterRustBuffer):
                 _UniffiFfiConverterString.read(buf),
             )
         if variant == 22:
+            return CredenzaError.Unresolvable(
+                _UniffiFfiConverterString.read(buf),
+                _UniffiFfiConverterString.read(buf),
+            )
+        if variant == 23:
+            return CredenzaError.NoRoute(
+                _UniffiFfiConverterString.read(buf),
+                _UniffiFfiConverterString.read(buf),
+            )
+        if variant == 24:
+            return CredenzaError.NotPostQuantum(
+                _UniffiFfiConverterString.read(buf),
+                _UniffiFfiConverterString.read(buf),
+            )
+        if variant == 25:
             return CredenzaError.InternalError(
                 _UniffiFfiConverterString.read(buf),
                 _UniffiFfiConverterString.read(buf),
@@ -2841,6 +3496,18 @@ class _UniffiFfiConverterTypeCredenzaError(_UniffiConverterRustBuffer):
             _UniffiFfiConverterString.check_lower(value.detail)
             return
         if isinstance(value, CredenzaError.DidInvalid):
+            _UniffiFfiConverterString.check_lower(value.code)
+            _UniffiFfiConverterString.check_lower(value.detail)
+            return
+        if isinstance(value, CredenzaError.Unresolvable):
+            _UniffiFfiConverterString.check_lower(value.code)
+            _UniffiFfiConverterString.check_lower(value.detail)
+            return
+        if isinstance(value, CredenzaError.NoRoute):
+            _UniffiFfiConverterString.check_lower(value.code)
+            _UniffiFfiConverterString.check_lower(value.detail)
+            return
+        if isinstance(value, CredenzaError.NotPostQuantum):
             _UniffiFfiConverterString.check_lower(value.code)
             _UniffiFfiConverterString.check_lower(value.detail)
             return
@@ -2935,10 +3602,62 @@ class _UniffiFfiConverterTypeCredenzaError(_UniffiConverterRustBuffer):
             buf.write_i32(21)
             _UniffiFfiConverterString.write(value.code, buf)
             _UniffiFfiConverterString.write(value.detail, buf)
-        if isinstance(value, CredenzaError.InternalError):
+        if isinstance(value, CredenzaError.Unresolvable):
             buf.write_i32(22)
             _UniffiFfiConverterString.write(value.code, buf)
             _UniffiFfiConverterString.write(value.detail, buf)
+        if isinstance(value, CredenzaError.NoRoute):
+            buf.write_i32(23)
+            _UniffiFfiConverterString.write(value.code, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
+        if isinstance(value, CredenzaError.NotPostQuantum):
+            buf.write_i32(24)
+            _UniffiFfiConverterString.write(value.code, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
+        if isinstance(value, CredenzaError.InternalError):
+            buf.write_i32(25)
+            _UniffiFfiConverterString.write(value.code, buf)
+            _UniffiFfiConverterString.write(value.detail, buf)
+
+
+
+
+
+
+class Custody(enum.Enum):
+    
+    NODE = 0
+    
+    OWNER = 1
+    
+
+
+class _UniffiFfiConverterTypeCustody(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        variant = buf.read_i32()
+        if variant == 1:
+            return Custody.NODE
+        if variant == 2:
+            return Custody.OWNER
+        raise InternalError("Raw enum value doesn't match any cases")
+
+    @staticmethod
+    def check_lower(value):
+        if value == Custody.NODE:
+            return
+        if value == Custody.OWNER:
+            return
+        raise ValueError(value)
+
+    @staticmethod
+    def write(value, buf):
+        if value == Custody.NODE:
+            buf.write_i32(1)
+        if value == Custody.OWNER:
+            buf.write_i32(2)
+
+
 
 
 
@@ -3787,6 +4506,153 @@ class _UniffiFfiConverterTypeDecision:
         buf.write_u64(cls.lower(value))
 
 
+class DidFetch():
+    """
+    The host's HTTPS GET for DID resolution (the one network exception besides push): no
+    cookies, credentials or body, redirects not followed, at most `limit` bytes, `timeout_ms`.
+"""
+    
+    def get(self, url: str,limit: int,timeout_ms: int) -> FetchResponse:
+        raise NotImplementedError
+
+class DidFetchImpl(DidFetch):
+    """
+    The host's HTTPS GET for DID resolution (the one network exception besides push): no
+    cookies, credentials or body, redirects not followed, at most `limit` bytes, `timeout_ms`.
+"""
+    
+    _handle: ctypes.c_uint64
+    
+    def __init__(self, *args, **kwargs):
+        raise ValueError("This class has no default constructor")
+
+    def __del__(self):
+        # In case of partial initialization of instances.
+        handle = getattr(self, "_handle", None)
+        if handle is not None:
+            _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_free_didfetch, handle)
+
+    def _uniffi_clone_handle(self):
+        return _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_clone_didfetch, self._handle)
+
+    # Used by alternative constructors or any methods which return this type.
+    @classmethod
+    def _uniffi_make_instance(cls, handle):
+        # Lightly yucky way to bypass the usual __init__ logic
+        # and just create a new instance with the required handle.
+        inst = cls.__new__(cls)
+        inst._handle = handle
+        return inst
+    def get(self, url: str,limit: int,timeout_ms: int) -> FetchResponse:
+        
+        _UniffiFfiConverterString.check_lower(url)
+
+        _UniffiFfiConverterUInt64.check_lower(limit)
+
+        _UniffiFfiConverterUInt64.check_lower(timeout_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(url),
+            _UniffiFfiConverterUInt64.lower(limit),
+            _UniffiFfiConverterUInt64.lower(timeout_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeFetchResponse.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeHostError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_didfetch_get,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+
+
+
+
+# Put all the bits inside a class to keep the top-level namespace clean
+class _UniffiTraitImplDidFetchImpl:
+    # For each method, generate a callback function to pass to Rust
+
+    @_UNIFFI_CALLBACK_INTERFACE_CREDENZA_FFI_DID_FETCH_METHOD0
+    def get(
+            uniffi_handle,
+            url,
+            limit,
+            timeout_ms,
+            uniffi_out_return,
+            uniffi_call_status_ptr,
+        ):
+        uniffi_obj = _UniffiFfiConverterTypeDidFetch._handle_map.get(uniffi_handle)
+        def make_call():
+            uniffi_args = (_UniffiFfiConverterString.lift(url), _UniffiFfiConverterUInt64.lift(limit), _UniffiFfiConverterUInt64.lift(timeout_ms), )
+            uniffi_method = uniffi_obj.get
+            return uniffi_method(*uniffi_args)
+        def write_return_value(v):
+            uniffi_out_return[0] = _UniffiFfiConverterTypeFetchResponse.lower(v)
+        _uniffi_trait_interface_call_with_error(
+                uniffi_call_status_ptr.contents,
+                make_call,
+                write_return_value,
+                HostError,
+                _UniffiFfiConverterTypeHostError.lower,
+        )
+
+    @_UNIFFI_CALLBACK_INTERFACE_FREE_CREDENZA_FFI_DID_FETCH
+    def _uniffi_free(uniffi_handle):
+        _UniffiFfiConverterTypeDidFetch._handle_map.remove(uniffi_handle)
+
+    @_UNIFFI_CALLBACK_INTERFACE_CLONE_CREDENZA_FFI_DID_FETCH
+    def _uniffi_clone(uniffi_handle):
+        return _UniffiFfiConverterTypeDidFetch._handle_map.clone(uniffi_handle)
+
+    # Generate the FFI VTable.  This has a field for each callback interface method.
+    _uniffi_vtable = _UniffiVTableCallbackInterfaceCredenzaFfiDidFetch(
+        _uniffi_free,
+        _uniffi_clone,
+        get,
+    )
+    # Send Rust a pointer to the VTable.  Note: this means we need to keep the struct alive forever,
+    # or else bad things will happen when Rust tries to access it.
+    _UniffiLib.uniffi_credenza_ffi_fn_init_callback_vtable_didfetch(ctypes.byref(_uniffi_vtable))
+
+class _UniffiFfiConverterTypeDidFetch:
+    _handle_map = _UniffiHandleMap()
+
+    @staticmethod
+    def lift(value: int):
+        if (value & 1) == 0:
+            # Rust-generated handle, construct a new class that uses the handle to implement the
+            # interface
+            return DidFetchImpl._uniffi_make_instance(value)
+        else:
+            # Python-generated handle, get the object from the handle map
+            return _UniffiFfiConverterTypeDidFetch._handle_map.remove(value)
+
+    @staticmethod
+    def check_lower(value: DidFetch):
+        if not isinstance(value, DidFetch):
+            raise TypeError("Expected DidFetch subclass, {} found".format(type(value).__name__))
+
+    @staticmethod
+    def lower(value: DidFetch):
+         if isinstance(value, DidFetchImpl):
+            # Rust-implementated object.  Clone the handle and return it
+            return value._uniffi_clone_handle()
+         else:
+            # Python-implementated object, generate a new vtable handle and return that.
+            return _UniffiFfiConverterTypeDidFetch._handle_map.insert(value)
+
+    @classmethod
+    def read(cls, buf: _UniffiRustBuffer):
+        ptr = buf.read_u64()
+        if ptr == 0:
+            raise InternalError("Raw handle value was null")
+        return cls.lift(ptr)
+
+    @classmethod
+    def write(cls, value: DidFetch, buf: _UniffiRustBuffer):
+        buf.write_u64(cls.lower(value))
+
+
 class DidSourceProtocol(typing.Protocol):
     """
     What an owner imports: a did:webvh log or a `did:peer:2`.
@@ -4302,6 +5168,330 @@ class _UniffiFfiConverterTypeOutcome:
         buf.write_u64(cls.lower(value))
 
 
+class TspPartyProtocol(typing.Protocol):
+    """
+    A TSP party: a VID whose envelope keys stay in the core.
+"""
+    
+    def document_json(self, author_key: CompositeKey) -> str:
+        """
+        The JCS of the DID document this party publishes, `author_key` as `#key-1`.
+"""
+        raise NotImplementedError
+    def endpoint(self, ) -> str:
+        raise NotImplementedError
+    def vid(self, ) -> str:
+        raise NotImplementedError
+
+class TspParty(TspPartyProtocol):
+    """
+    A TSP party: a VID whose envelope keys stay in the core.
+"""
+    
+    _handle: ctypes.c_uint64
+    @classmethod
+    def named(cls, vid: str,endpoint: str) -> TspParty:
+        """
+        A fresh party for an owner's did:webvh or a node's did:web.
+"""
+        
+        _UniffiFfiConverterString.check_lower(vid)
+
+        _UniffiFfiConverterString.check_lower(endpoint)
+        _uniffi_lowered_args = (
+            _UniffiFfiConverterString.lower(vid),
+            _UniffiFfiConverterString.lower(endpoint),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeTspParty.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_constructor_tspparty_named,
+            *_uniffi_lowered_args,
+        )
+        return cls._uniffi_make_instance(_uniffi_ffi_result)
+    @classmethod
+    def pairwise(cls, author_key: CompositeKey,endpoint: str) -> TspParty:
+        """
+        A fresh pairwise (or agent) `did:peer:2` party for the author key.
+"""
+        
+        _UniffiFfiConverterTypeCompositeKey.check_lower(author_key)
+
+        _UniffiFfiConverterString.check_lower(endpoint)
+        _uniffi_lowered_args = (
+            _UniffiFfiConverterTypeCompositeKey.lower(author_key),
+            _UniffiFfiConverterString.lower(endpoint),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeTspParty.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_constructor_tspparty_pairwise,
+            *_uniffi_lowered_args,
+        )
+        return cls._uniffi_make_instance(_uniffi_ffi_result)
+    
+    def __init__(self, *args, **kwargs):
+        raise ValueError("This class has no default constructor")
+
+    def __del__(self):
+        # In case of partial initialization of instances.
+        handle = getattr(self, "_handle", None)
+        if handle is not None:
+            _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_free_tspparty, handle)
+
+    def _uniffi_clone_handle(self):
+        return _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_clone_tspparty, self._handle)
+
+    # Used by alternative constructors or any methods which return this type.
+    @classmethod
+    def _uniffi_make_instance(cls, handle):
+        # Lightly yucky way to bypass the usual __init__ logic
+        # and just create a new instance with the required handle.
+        inst = cls.__new__(cls)
+        inst._handle = handle
+        return inst
+    def document_json(self, author_key: CompositeKey) -> str:
+        """
+        The JCS of the DID document this party publishes, `author_key` as `#key-1`.
+"""
+        
+        _UniffiFfiConverterTypeCompositeKey.check_lower(author_key)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeCompositeKey.lower(author_key),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_document_json,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def endpoint(self, ) -> str:
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_endpoint,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def vid(self, ) -> str:
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_tspparty_vid,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+
+
+
+
+
+class _UniffiFfiConverterTypeTspParty:
+    @staticmethod
+    def lift(value: int) -> TspParty:
+        return TspParty._uniffi_make_instance(value)
+
+    @staticmethod
+    def check_lower(value: TspParty):
+        if not isinstance(value, TspParty):
+            raise TypeError("Expected TspParty instance, {} found".format(type(value).__name__))
+
+    @staticmethod
+    def lower(value: TspParty) -> ctypes.c_uint64:
+        return value._uniffi_clone_handle()
+
+    @classmethod
+    def read(cls, buf: _UniffiRustBuffer) -> TspParty:
+        ptr = buf.read_u64()
+        if ptr == 0:
+            raise InternalError("Raw handle value was null")
+        return cls.lift(ptr)
+
+    @classmethod
+    def write(cls, value: TspParty, buf: _UniffiRustBuffer):
+        buf.write_u64(cls.lower(value))
+
+class _UniffiFfiConverterInt64(_UniffiConverterPrimitiveInt):
+    CLASS_NAME = "i64"
+    VALUE_MIN = -2**63
+    VALUE_MAX = 2**63
+
+    @staticmethod
+    def read(buf):
+        return buf.read_i64()
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_i64(value)
+
+
+class OwnerDidProtocol(typing.Protocol):
+    """
+    An owner's did:webvh DID; its next update key stays inside the handle.
+"""
+    
+    def did(self, ) -> str:
+        raise NotImplementedError
+    def log(self, ) -> bytes:
+        """
+        The log as `did.jsonl`.
+"""
+        raise NotImplementedError
+    def onboard(self, party: TspParty,route: typing.List[str],now_ms: int) -> bytes:
+        """
+        Publish `party`'s TSP methods and the route in a new version; the new log.
+"""
+        raise NotImplementedError
+
+class OwnerDid(OwnerDidProtocol):
+    """
+    An owner's did:webvh DID; its next update key stays inside the handle.
+"""
+    
+    _handle: ctypes.c_uint64
+    @classmethod
+    def create(cls, location: str,assertion_key: CompositeKey,update_key: CompositeKey,key_agreement: XWingKey,now_ms: int) -> OwnerDid:
+        
+        _UniffiFfiConverterString.check_lower(location)
+
+        _UniffiFfiConverterTypeCompositeKey.check_lower(assertion_key)
+
+        _UniffiFfiConverterTypeCompositeKey.check_lower(update_key)
+
+        _UniffiFfiConverterTypeXWingKey.check_lower(key_agreement)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            _UniffiFfiConverterString.lower(location),
+            _UniffiFfiConverterTypeCompositeKey.lower(assertion_key),
+            _UniffiFfiConverterTypeCompositeKey.lower(update_key),
+            _UniffiFfiConverterTypeXWingKey.lower(key_agreement),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeOwnerDid.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_constructor_ownerdid_create,
+            *_uniffi_lowered_args,
+        )
+        return cls._uniffi_make_instance(_uniffi_ffi_result)
+    
+    def __init__(self, *args, **kwargs):
+        raise ValueError("This class has no default constructor")
+
+    def __del__(self):
+        # In case of partial initialization of instances.
+        handle = getattr(self, "_handle", None)
+        if handle is not None:
+            _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_free_ownerdid, handle)
+
+    def _uniffi_clone_handle(self):
+        return _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_clone_ownerdid, self._handle)
+
+    # Used by alternative constructors or any methods which return this type.
+    @classmethod
+    def _uniffi_make_instance(cls, handle):
+        # Lightly yucky way to bypass the usual __init__ logic
+        # and just create a new instance with the required handle.
+        inst = cls.__new__(cls)
+        inst._handle = handle
+        return inst
+    def did(self, ) -> str:
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_did,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def log(self, ) -> bytes:
+        """
+        The log as `did.jsonl`.
+"""
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_log,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def onboard(self, party: TspParty,route: typing.List[str],now_ms: int) -> bytes:
+        """
+        Publish `party`'s TSP methods and the route in a new version; the new log.
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(party)
+
+        _UniffiFfiConverterSequenceString.check_lower(route)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(party),
+            _UniffiFfiConverterSequenceString.lower(route),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+
+
+
+
+
+class _UniffiFfiConverterTypeOwnerDid:
+    @staticmethod
+    def lift(value: int) -> OwnerDid:
+        return OwnerDid._uniffi_make_instance(value)
+
+    @staticmethod
+    def check_lower(value: OwnerDid):
+        if not isinstance(value, OwnerDid):
+            raise TypeError("Expected OwnerDid instance, {} found".format(type(value).__name__))
+
+    @staticmethod
+    def lower(value: OwnerDid) -> ctypes.c_uint64:
+        return value._uniffi_clone_handle()
+
+    @classmethod
+    def read(cls, buf: _UniffiRustBuffer) -> OwnerDid:
+        ptr = buf.read_u64()
+        if ptr == 0:
+            raise InternalError("Raw handle value was null")
+        return cls.lift(ptr)
+
+    @classmethod
+    def write(cls, value: OwnerDid, buf: _UniffiRustBuffer):
+        buf.write_u64(cls.lower(value))
+
+
 class PinManifestProtocol(typing.Protocol):
     
     def with_pin(self, url: str,sha256_hex: str) -> PinManifest:
@@ -4593,6 +5783,104 @@ class _UniffiFfiConverterTypeRecord:
         buf.write_u64(cls.lower(value))
 
 
+class ResolverProtocol(typing.Protocol):
+    """
+    DID resolution for TSP, with a node-time cache; the host lends its fetch per call.
+"""
+    
+    def resolve(self, fetch: DidFetch,vid: str,at_ms: int,refresh: bool) -> ResolvedVid:
+        raise NotImplementedError
+
+class Resolver(ResolverProtocol):
+    """
+    DID resolution for TSP, with a node-time cache; the host lends its fetch per call.
+"""
+    
+    _handle: ctypes.c_uint64
+    def __init__(self, ):
+        _uniffi_lowered_args = (
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeResolver.lift
+        _uniffi_error_converter = None
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_constructor_resolver_new,
+            *_uniffi_lowered_args,
+        )
+        self._handle = _uniffi_ffi_result
+
+    def __del__(self):
+        # In case of partial initialization of instances.
+        handle = getattr(self, "_handle", None)
+        if handle is not None:
+            _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_free_resolver, handle)
+
+    def _uniffi_clone_handle(self):
+        return _uniffi_rust_call(_UniffiLib.uniffi_credenza_ffi_fn_clone_resolver, self._handle)
+
+    # Used by alternative constructors or any methods which return this type.
+    @classmethod
+    def _uniffi_make_instance(cls, handle):
+        # Lightly yucky way to bypass the usual __init__ logic
+        # and just create a new instance with the required handle.
+        inst = cls.__new__(cls)
+        inst._handle = handle
+        return inst
+    def resolve(self, fetch: DidFetch,vid: str,at_ms: int,refresh: bool) -> ResolvedVid:
+        
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterString.check_lower(vid)
+
+        _UniffiFfiConverterUInt64.check_lower(at_ms)
+
+        _UniffiFfiConverterBoolean.check_lower(refresh)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterString.lower(vid),
+            _UniffiFfiConverterUInt64.lower(at_ms),
+            _UniffiFfiConverterBoolean.lower(refresh),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeResolvedVid.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_resolver_resolve,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+
+
+
+
+
+class _UniffiFfiConverterTypeResolver:
+    @staticmethod
+    def lift(value: int) -> Resolver:
+        return Resolver._uniffi_make_instance(value)
+
+    @staticmethod
+    def check_lower(value: Resolver):
+        if not isinstance(value, Resolver):
+            raise TypeError("Expected Resolver instance, {} found".format(type(value).__name__))
+
+    @staticmethod
+    def lower(value: Resolver) -> ctypes.c_uint64:
+        return value._uniffi_clone_handle()
+
+    @classmethod
+    def read(cls, buf: _UniffiRustBuffer) -> Resolver:
+        ptr = buf.read_u64()
+        if ptr == 0:
+            raise InternalError("Raw handle value was null")
+        return cls.lift(ptr)
+
+    @classmethod
+    def write(cls, value: Resolver, buf: _UniffiRustBuffer):
+        buf.write_u64(cls.lower(value))
+
+
 class StateProtocol(typing.Protocol):
     
     def to_json(self, ) -> str:
@@ -4687,19 +5975,6 @@ class _UniffiFfiConverterTypeState:
     @classmethod
     def write(cls, value: State, buf: _UniffiRustBuffer):
         buf.write_u64(cls.lower(value))
-
-class _UniffiFfiConverterInt64(_UniffiConverterPrimitiveInt):
-    CLASS_NAME = "i64"
-    VALUE_MIN = -2**63
-    VALUE_MAX = 2**63
-
-    @staticmethod
-    def read(buf):
-        return buf.read_i64()
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_i64(value)
 
 class _UniffiFfiConverterOptionalTypeInputs(_UniffiConverterRustBuffer):
     @classmethod
@@ -4818,6 +6093,11 @@ class StoreProtocol(typing.Protocol):
     One owner's store under a directory of the native filesystem.
 """
     
+    def expire_uploads(self, now_ms: int) -> typing.List[str]:
+        """
+        Expire chunked uploads whose window ended; the receipts written.
+"""
+        raise NotImplementedError
     def import_did(self, source: DidSource,owner_signature: OwnerSignature,now_ms: int) -> ImportResult:
         raise NotImplementedError
     def ingest(self, signed_message: bytes,inputs: typing.Optional[Inputs],now_ms: int) -> IngestResult:
@@ -4833,6 +6113,11 @@ class StoreProtocol(typing.Protocol):
     def query(self, request_json: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
         raise NotImplementedError
     def read(self, record_id: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        raise NotImplementedError
+    def receive(self, owner: TspParty,envelope: bytes,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> ReceiveResult:
+        """
+        Receive a TSP message sealed to the owner (`owner` is the store owner's party).
+"""
         raise NotImplementedError
     def revoke_grant(self, revoker: str,revoker_key: CompositeKey,grant_id: str,inputs: typing.Optional[Inputs],now_ms: int) -> IngestResult:
         raise NotImplementedError
@@ -4891,6 +6176,24 @@ class Store(StoreProtocol):
         inst = cls.__new__(cls)
         inst._handle = handle
         return inst
+    def expire_uploads(self, now_ms: int) -> typing.List[str]:
+        """
+        Expire chunked uploads whose window ended; the receipts written.
+"""
+        
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterSequenceString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_expire_uploads,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def import_did(self, source: DidSource,owner_signature: OwnerSignature,now_ms: int) -> ImportResult:
         
         _UniffiFfiConverterTypeDidSource.check_lower(source)
@@ -5056,6 +6359,39 @@ class Store(StoreProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_credenza_ffi_fn_method_store_read,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def receive(self, owner: TspParty,envelope: bytes,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> ReceiveResult:
+        """
+        Receive a TSP message sealed to the owner (`owner` is the store owner's party).
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(owner)
+
+        _UniffiFfiConverterBytes.check_lower(envelope)
+
+        _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(owner),
+            _UniffiFfiConverterBytes.lower(envelope),
+            _UniffiFfiConverterTypeResolver.lower(resolver),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeReceiveResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_receive,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -5329,6 +6665,29 @@ class _UniffiFfiConverterTypeXWingKey:
     @classmethod
     def write(cls, value: XWingKey, buf: _UniffiRustBuffer):
         buf.write_u64(cls.lower(value))
+
+class _UniffiFfiConverterSequenceBytes(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        for item in value:
+            _UniffiFfiConverterBytes.check_lower(item)
+
+    @classmethod
+    def write(cls, value, buf):
+        items = len(value)
+        buf.write_i32(items)
+        for item in value:
+            _UniffiFfiConverterBytes.write(item, buf)
+
+    @classmethod
+    def read(cls, buf):
+        count = buf.read_i32()
+        if count < 0:
+            raise InternalError("Unexpected negative sequence length")
+
+        return [
+            _UniffiFfiConverterBytes.read(buf) for i in range(count)
+        ]
 def accept_composite(ed25519: bool,ml_dsa_65: bool) -> bool:
     
     _UniffiFfiConverterBoolean.check_lower(ed25519)
@@ -5380,6 +6739,23 @@ def canonicalize(dataset: Dataset,hash: CanonHash,limits: Limits) -> str:
     _uniffi_ffi_result = _uniffi_rust_call_with_error(
         _uniffi_error_converter,
         _UniffiLib.uniffi_credenza_ffi_fn_func_canonicalize,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def chunk_data(data: bytes) -> typing.List[bytes]:
+    """
+    The chunk payloads of data above the inline limit (empty when it travels inline).
+"""
+    
+    _UniffiFfiConverterBytes.check_lower(data)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterBytes.lower(data),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterSequenceBytes.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_credenza_ffi_fn_func_chunk_data,
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
@@ -5556,6 +6932,44 @@ def seal(recipient_public: str,aad: bytes,plaintext: bytes) -> bytes:
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
+def seal_to_owner(custody: Custody,sender: TspParty,owner_vid: str,resolver: Resolver,fetch: DidFetch,at_ms: int,refresh: bool,payload: bytes) -> Sealed:
+    """
+    Seal `payload` for the owner by custody along its published route; the host sends the bytes.
+"""
+    
+    _UniffiFfiConverterTypeCustody.check_lower(custody)
+
+    _UniffiFfiConverterTypeTspParty.check_lower(sender)
+
+    _UniffiFfiConverterString.check_lower(owner_vid)
+
+    _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+    _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+    _UniffiFfiConverterUInt64.check_lower(at_ms)
+
+    _UniffiFfiConverterBoolean.check_lower(refresh)
+
+    _UniffiFfiConverterBytes.check_lower(payload)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterTypeCustody.lower(custody),
+        _UniffiFfiConverterTypeTspParty.lower(sender),
+        _UniffiFfiConverterString.lower(owner_vid),
+        _UniffiFfiConverterTypeResolver.lower(resolver),
+        _UniffiFfiConverterTypeDidFetch.lower(fetch),
+        _UniffiFfiConverterUInt64.lower(at_ms),
+        _UniffiFfiConverterBoolean.lower(refresh),
+        _UniffiFfiConverterBytes.lower(payload),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterTypeSealed.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_credenza_ffi_fn_func_seal_to_owner,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def signed_message(message_json: str,author_sig: str,data: typing.Optional[bytes]) -> bytes:
     
     _UniffiFfiConverterString.check_lower(message_json)
@@ -5622,26 +7036,34 @@ def visible(state: State,grant: Grant,record: Record,at: int) -> bool:
 
 __all__ = [
     "InternalError",
+    "FetchFailure",
     "IngestOutcome",
     "ImportOutcome",
+    "ReceiveOutcome",
     "RecordOp",
     "CanonHash",
     "CredenzaError",
+    "Custody",
     "Host",
     "HostError",
     "OpenMode",
     "Strength",
     "ExpandOptions",
+    "FetchResponse",
     "IngestResult",
     "GrantResult",
     "GrantSpec",
     "ImportResult",
     "Limits",
     "OwnerSignature",
+    "ReceiveResult",
     "RecordWrite",
+    "ResolvedVid",
+    "Sealed",
     "accept_composite",
     "accept_inbound",
     "canonicalize",
+    "chunk_data",
     "data_cid",
     "decide",
     "default_limits",
@@ -5652,6 +7074,7 @@ __all__ = [
     "protocol_hash",
     "route",
     "seal",
+    "seal_to_owner",
     "signed_message",
     "verify_composite",
     "visible",
@@ -5665,6 +7088,8 @@ __all__ = [
     "DatasetProtocol",
     "Decision",
     "DecisionProtocol",
+    "DidFetchImpl",
+    "DidFetch",
     "DidSource",
     "DidSourceProtocol",
     "Grant",
@@ -5675,12 +7100,18 @@ __all__ = [
     "MessageProtocol",
     "Outcome",
     "OutcomeProtocol",
+    "TspParty",
+    "TspPartyProtocol",
+    "OwnerDid",
+    "OwnerDidProtocol",
     "PinManifest",
     "PinManifestProtocol",
     "Policy",
     "PolicyProtocol",
     "Record",
     "RecordProtocol",
+    "Resolver",
+    "ResolverProtocol",
     "State",
     "StateProtocol",
     "Subscription",

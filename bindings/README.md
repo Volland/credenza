@@ -47,6 +47,22 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   poll (`{"id":…,"t":"deliver"}`, then `{"reason":"grant-revoked","t":"ended"}` once the grant is
   revoked; `Subscription.is_ended()` says so). No callback crosses the boundary: the host polls
   when its own scheduler or a store change tells it to.
+- TSP messaging and onboarding: `TspParty.pairwise(author_key, endpoint)` makes a pairwise or
+  agent `did:peer:2` party for a composite key (its author signatures still go through
+  `CompositeKey.sign_message`), and `TspParty.named(vid, endpoint)` a party for an owner's
+  did:webvh or a node's did:web; the party's envelope keys stay in the core. `OwnerDid.create(
+  location, assertion_key, update_key, key_agreement, now_ms)` starts an owner's did:webvh log and
+  `OwnerDid.onboard(party, route, now_ms)` publishes the party's TSP keys and the relay route in a
+  new version, returning the `did.jsonl` to serve. A `Resolver` resolves VIDs with a node-time
+  cache through the host's `DidFetch.get(url, limit, timeout_ms)`, lent per call, which answers a
+  `FetchResponse` (status, redirect `location`, body, or a `FetchFailure`) and never follows
+  redirects. `seal_to_owner(custody, sender, owner_vid, resolver, fetch, at_ms, refresh, payload)`
+  seals a signed message (or a chunk from `chunk_data`) to the owner along its published route
+  and returns `Sealed{to, endpoint, bytes}` for the host to send; on an unknown-owner answer from
+  the relay, seal again with `refresh`. `Store.receive(owner, envelope, resolver, fetch, inputs,
+  now_ms)` opens a message sealed to the store's owner and admits it, returning a
+  `ReceiveResult` (outcome admitted, existing, refused, receiptOnly or pending for a chunk or a
+  message waiting for chunks); `Store.expire_uploads(now_ms)` ends incomplete uploads.
 - Errors: one `CredenzaError` type (`CredenzaException` in Kotlin) whose `code` is the variant
   name (`MalformedSignature`, `KeyUnwrapFailed`, `StoreLocked`, `InternalError`, …) and whose `detail` is the
   text (Node: the `Error`'s `message`). A panic inside the core surfaces as `InternalError`
@@ -55,7 +71,8 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
 ## No network API
 
 The bindings open no connection and contain no HTTP client. Every exchange between parties is a
-TSP message (adr:0020), carried by the host or by `cz-tsp`; the binding crates' dependencies are
+TSP message (adr:0020), whose sealed bytes the host carries; DID resolution, the one HTTPS
+exchange, goes through the host's `DidFetch`; the binding crates' dependencies are
 checked so that a transport crate cannot slip in.
 
 ## Keys stay in the core

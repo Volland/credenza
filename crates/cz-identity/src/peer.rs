@@ -123,6 +123,7 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
     let mut signing = Vec::new();
     let mut agreement = Vec::new();
     let mut services = Vec::new();
+    let mut envelope = Vec::new();
     let mut n = 0usize;
     for el in body.split('.') {
         let mut chars = el.chars();
@@ -137,15 +138,19 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
                 let id = alloc::format!("{did}#key-{n}");
                 match purpose {
                     'A' | 'V' => {
-                        if multi::ed25519_from_multikey(value).is_none()
-                            && multi::composite_from_multikey(value).is_none()
-                            && multi::mldsa65_from_multikey(value).is_none()
+                        if multi::ed25519_from_multikey(value).is_some()
+                            || multi::composite_from_multikey(value).is_some()
                         {
+                            signing.push(Value::String(id.clone()));
+                        } else if purpose == 'V' && multi::mldsa65_from_multikey(value).is_some() {
+                            // A TSP envelope key (notes N8): it authenticates envelopes and never
+                            // signs a Credenza message or credential.
+                            envelope.push(Value::String(id.clone()));
+                        } else {
                             return Err(bad(
                                 "did:peer:2 signing key is not Ed25519, composite or ML-DSA-65",
                             ));
                         }
-                        signing.push(Value::String(id.clone()));
                     }
                     'E' => agreement.push(Value::String(id.clone())),
                     _ => {}
@@ -170,7 +175,7 @@ pub fn peer_document(did: &str) -> Result<Value, IdentityError> {
         "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
         "id": did,
         "verificationMethod": vms,
-        "authentication": signing.clone(),
+        "authentication": signing.iter().chain(&envelope).cloned().collect::<Vec<_>>(),
         "assertionMethod": signing,
         "keyAgreement": agreement,
     });

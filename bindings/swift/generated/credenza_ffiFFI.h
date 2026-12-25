@@ -250,6 +250,13 @@ typedef void (*UniffiCallbackInterfaceContextStoreMethod0)(uint64_t, RustBuffer,
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_DID_FETCH_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_DID_FETCH_METHOD0
+typedef void (*UniffiCallbackInterfaceDidFetchMethod0)(uint64_t, RustBuffer, uint64_t, uint64_t, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_KEY_ENCRYPTION_KEY_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_KEY_ENCRYPTION_KEY_METHOD0
 typedef void (*UniffiCallbackInterfaceKeyEncryptionKeyMethod0)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
@@ -271,6 +278,15 @@ typedef struct UniffiVTableCallbackInterfaceContextStore {
     UniffiCallbackInterfaceClone _Nonnull uniffiClone;
     UniffiCallbackInterfaceContextStoreMethod0 _Nonnull get;
 } UniffiVTableCallbackInterfaceContextStore;
+
+#endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_DID_FETCH
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_DID_FETCH
+typedef struct UniffiVTableCallbackInterfaceDidFetch {
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+    UniffiCallbackInterfaceClone _Nonnull uniffiClone;
+    UniffiCallbackInterfaceDidFetchMethod0 _Nonnull get;
+} UniffiVTableCallbackInterfaceDidFetch;
 
 #endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_KEY_ENCRYPTION_KEY
@@ -377,6 +393,26 @@ uint64_t uniffi_credenza_ffi_fn_constructor_decision_from_json(RustBuffer json, 
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_DECISION_TO_JSON
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_DECISION_TO_JSON
 RustBuffer uniffi_credenza_ffi_fn_method_decision_to_json(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_DIDFETCH
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_DIDFETCH
+uint64_t uniffi_credenza_ffi_fn_clone_didfetch(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_DIDFETCH
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_DIDFETCH
+void uniffi_credenza_ffi_fn_free_didfetch(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_INIT_CALLBACK_VTABLE_DIDFETCH
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_INIT_CALLBACK_VTABLE_DIDFETCH
+void uniffi_credenza_ffi_fn_init_callback_vtable_didfetch(const UniffiVTableCallbackInterfaceDidFetch* _Nonnull vtable
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_DIDFETCH_GET
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_DIDFETCH_GET
+RustBuffer uniffi_credenza_ffi_fn_method_didfetch_get(uint64_t ptr, RustBuffer url, uint64_t limit, uint64_t timeout_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_DIDSOURCE
@@ -509,6 +545,36 @@ uint64_t uniffi_credenza_ffi_fn_constructor_outcome_from_json(RustBuffer json, R
 RustBuffer uniffi_credenza_ffi_fn_method_outcome_to_json(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_OWNERDID
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_OWNERDID
+uint64_t uniffi_credenza_ffi_fn_clone_ownerdid(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_OWNERDID
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_OWNERDID
+void uniffi_credenza_ffi_fn_free_ownerdid(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_OWNERDID_CREATE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_OWNERDID_CREATE
+uint64_t uniffi_credenza_ffi_fn_constructor_ownerdid_create(RustBuffer location, uint64_t assertion_key, uint64_t update_key, uint64_t key_agreement, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_OWNERDID_DID
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_OWNERDID_DID
+RustBuffer uniffi_credenza_ffi_fn_method_ownerdid_did(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_OWNERDID_LOG
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_OWNERDID_LOG
+RustBuffer uniffi_credenza_ffi_fn_method_ownerdid_log(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_OWNERDID_ONBOARD
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_OWNERDID_ONBOARD
+RustBuffer uniffi_credenza_ffi_fn_method_ownerdid_onboard(uint64_t ptr, uint64_t party, RustBuffer route, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_PINMANIFEST
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_PINMANIFEST
 uint64_t uniffi_credenza_ffi_fn_clone_pinmanifest(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -570,6 +636,27 @@ uint64_t uniffi_credenza_ffi_fn_constructor_record_from_json(RustBuffer json, Ru
 RustBuffer uniffi_credenza_ffi_fn_method_record_to_json(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_RESOLVER
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_RESOLVER
+uint64_t uniffi_credenza_ffi_fn_clone_resolver(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_RESOLVER
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_RESOLVER
+void uniffi_credenza_ffi_fn_free_resolver(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_RESOLVER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_RESOLVER_NEW
+uint64_t uniffi_credenza_ffi_fn_constructor_resolver_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_RESOLVER_RESOLVE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_RESOLVER_RESOLVE
+RustBuffer uniffi_credenza_ffi_fn_method_resolver_resolve(uint64_t ptr, uint64_t fetch, RustBuffer vid, uint64_t at_ms, int8_t refresh, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_STATE
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_STATE
 uint64_t uniffi_credenza_ffi_fn_clone_state(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -603,6 +690,11 @@ void uniffi_credenza_ffi_fn_free_store(uint64_t handle, RustCallStatus *_Nonnull
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_STORE_OPEN
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_STORE_OPEN
 uint64_t uniffi_credenza_ffi_fn_constructor_store_open(RustBuffer root, RustBuffer owner_vid, RustBuffer mode, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_EXPIRE_UPLOADS
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_EXPIRE_UPLOADS
+RustBuffer uniffi_credenza_ffi_fn_method_store_expire_uploads(uint64_t ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_IMPORT_DID
@@ -645,6 +737,11 @@ RustBuffer uniffi_credenza_ffi_fn_method_store_query(uint64_t ptr, RustBuffer re
 RustBuffer uniffi_credenza_ffi_fn_method_store_read(uint64_t ptr, RustBuffer record_id, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_RECEIVE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_RECEIVE
+RustBuffer uniffi_credenza_ffi_fn_method_store_receive(uint64_t ptr, uint64_t owner, RustBuffer envelope, uint64_t resolver, uint64_t fetch, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_REVOKE_GRANT
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_REVOKE_GRANT
 RustBuffer uniffi_credenza_ffi_fn_method_store_revoke_grant(uint64_t ptr, RustBuffer revoker, uint64_t revoker_key, RustBuffer grant_id, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
@@ -678,6 +775,41 @@ void uniffi_credenza_ffi_fn_free_subscription(uint64_t handle, RustCallStatus *_
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_SUBSCRIPTION_IS_ENDED
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_SUBSCRIPTION_IS_ENDED
 int8_t uniffi_credenza_ffi_fn_method_subscription_is_ended(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_TSPPARTY
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_TSPPARTY
+uint64_t uniffi_credenza_ffi_fn_clone_tspparty(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_TSPPARTY
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FREE_TSPPARTY
+void uniffi_credenza_ffi_fn_free_tspparty(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_TSPPARTY_NAMED
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_TSPPARTY_NAMED
+uint64_t uniffi_credenza_ffi_fn_constructor_tspparty_named(RustBuffer vid, RustBuffer endpoint, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_TSPPARTY_PAIRWISE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CONSTRUCTOR_TSPPARTY_PAIRWISE
+uint64_t uniffi_credenza_ffi_fn_constructor_tspparty_pairwise(uint64_t author_key, RustBuffer endpoint, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_TSPPARTY_DOCUMENT_JSON
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_TSPPARTY_DOCUMENT_JSON
+RustBuffer uniffi_credenza_ffi_fn_method_tspparty_document_json(uint64_t ptr, uint64_t author_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_TSPPARTY_ENDPOINT
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_TSPPARTY_ENDPOINT
+RustBuffer uniffi_credenza_ffi_fn_method_tspparty_endpoint(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_TSPPARTY_VID
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_TSPPARTY_VID
+RustBuffer uniffi_credenza_ffi_fn_method_tspparty_vid(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_CLONE_XWINGKEY
@@ -731,6 +863,11 @@ RustBuffer uniffi_credenza_ffi_fn_func_accept_inbound(RustBuffer required, RustB
 RustBuffer uniffi_credenza_ffi_fn_func_canonicalize(uint64_t dataset, RustBuffer hash, RustBuffer limits, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_CHUNK_DATA
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_CHUNK_DATA
+RustBuffer uniffi_credenza_ffi_fn_func_chunk_data(RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_DATA_CID
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_DATA_CID
 RustBuffer uniffi_credenza_ffi_fn_func_data_cid(RustBuffer data, RustCallStatus *_Nonnull out_status
@@ -780,6 +917,11 @@ uint64_t uniffi_credenza_ffi_fn_func_route(RustBuffer host, uint64_t state, uint
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_SEAL
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_SEAL
 RustBuffer uniffi_credenza_ffi_fn_func_seal(RustBuffer recipient_public, RustBuffer aad, RustBuffer plaintext, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_SEAL_TO_OWNER
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_SEAL_TO_OWNER
+RustBuffer uniffi_credenza_ffi_fn_func_seal_to_owner(RustBuffer custody, uint64_t sender, RustBuffer owner_vid, uint64_t resolver, uint64_t fetch, uint64_t at_ms, int8_t refresh, RustBuffer payload, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_FUNC_SIGNED_MESSAGE
@@ -1075,6 +1217,12 @@ uint16_t uniffi_credenza_ffi_checksum_func_canonicalize(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_CHUNK_DATA
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_CHUNK_DATA
+uint16_t uniffi_credenza_ffi_checksum_func_chunk_data(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_DATA_CID
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_DATA_CID
 uint16_t uniffi_credenza_ffi_checksum_func_data_cid(void
@@ -1132,6 +1280,12 @@ uint16_t uniffi_credenza_ffi_checksum_func_route(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_SEAL
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_SEAL
 uint16_t uniffi_credenza_ffi_checksum_func_seal(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_SEAL_TO_OWNER
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_FUNC_SEAL_TO_OWNER
+uint16_t uniffi_credenza_ffi_checksum_func_seal_to_owner(void
     
 );
 #endif
@@ -1195,6 +1349,12 @@ uint16_t uniffi_credenza_ffi_checksum_method_decision_to_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_DIDFETCH_GET
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_DIDFETCH_GET
+uint16_t uniffi_credenza_ffi_checksum_method_didfetch_get(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_DIDSOURCE_IMPORT_REQUEST
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_DIDSOURCE_IMPORT_REQUEST
 uint16_t uniffi_credenza_ffi_checksum_method_didsource_import_request(void
@@ -1237,6 +1397,24 @@ uint16_t uniffi_credenza_ffi_checksum_method_outcome_to_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_OWNERDID_DID
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_OWNERDID_DID
+uint16_t uniffi_credenza_ffi_checksum_method_ownerdid_did(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_OWNERDID_LOG
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_OWNERDID_LOG
+uint16_t uniffi_credenza_ffi_checksum_method_ownerdid_log(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_OWNERDID_ONBOARD
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_OWNERDID_ONBOARD
+uint16_t uniffi_credenza_ffi_checksum_method_ownerdid_onboard(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_PINMANIFEST_WITH_PIN
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_PINMANIFEST_WITH_PIN
 uint16_t uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin(void
@@ -1255,9 +1433,21 @@ uint16_t uniffi_credenza_ffi_checksum_method_record_to_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_RESOLVER_RESOLVE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_RESOLVER_RESOLVE
+uint16_t uniffi_credenza_ffi_checksum_method_resolver_resolve(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STATE_TO_JSON
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STATE_TO_JSON
 uint16_t uniffi_credenza_ffi_checksum_method_state_to_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_EXPIRE_UPLOADS
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_EXPIRE_UPLOADS
+uint16_t uniffi_credenza_ffi_checksum_method_store_expire_uploads(void
     
 );
 #endif
@@ -1309,6 +1499,12 @@ uint16_t uniffi_credenza_ffi_checksum_method_store_read(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_RECEIVE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_RECEIVE
+uint16_t uniffi_credenza_ffi_checksum_method_store_receive(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_REVOKE_GRANT
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_REVOKE_GRANT
 uint16_t uniffi_credenza_ffi_checksum_method_store_revoke_grant(void
@@ -1336,6 +1532,24 @@ uint16_t uniffi_credenza_ffi_checksum_method_store_write_record(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_SUBSCRIPTION_IS_ENDED
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_SUBSCRIPTION_IS_ENDED
 uint16_t uniffi_credenza_ffi_checksum_method_subscription_is_ended(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_TSPPARTY_DOCUMENT_JSON
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_TSPPARTY_DOCUMENT_JSON
+uint16_t uniffi_credenza_ffi_checksum_method_tspparty_document_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_TSPPARTY_ENDPOINT
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_TSPPARTY_ENDPOINT
+uint16_t uniffi_credenza_ffi_checksum_method_tspparty_endpoint(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_TSPPARTY_VID
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_TSPPARTY_VID
+uint16_t uniffi_credenza_ffi_checksum_method_tspparty_vid(void
     
 );
 #endif
@@ -1411,6 +1625,12 @@ uint16_t uniffi_credenza_ffi_checksum_constructor_outcome_from_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_OWNERDID_CREATE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_OWNERDID_CREATE
+uint16_t uniffi_credenza_ffi_checksum_constructor_ownerdid_create(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_PINMANIFEST_BUILTIN
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_PINMANIFEST_BUILTIN
 uint16_t uniffi_credenza_ffi_checksum_constructor_pinmanifest_builtin(void
@@ -1429,6 +1649,12 @@ uint16_t uniffi_credenza_ffi_checksum_constructor_record_from_json(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_RESOLVER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_RESOLVER_NEW
+uint16_t uniffi_credenza_ffi_checksum_constructor_resolver_new(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_STATE_FROM_JSON
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_STATE_FROM_JSON
 uint16_t uniffi_credenza_ffi_checksum_constructor_state_from_json(void
@@ -1438,6 +1664,18 @@ uint16_t uniffi_credenza_ffi_checksum_constructor_state_from_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_STORE_OPEN
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_STORE_OPEN
 uint16_t uniffi_credenza_ffi_checksum_constructor_store_open(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_TSPPARTY_NAMED
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_TSPPARTY_NAMED
+uint16_t uniffi_credenza_ffi_checksum_constructor_tspparty_named(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_TSPPARTY_PAIRWISE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_CONSTRUCTOR_TSPPARTY_PAIRWISE
+uint16_t uniffi_credenza_ffi_checksum_constructor_tspparty_pairwise(void
     
 );
 #endif

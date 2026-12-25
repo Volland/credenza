@@ -179,6 +179,11 @@ impl XWingKey {
         multibase_u(&self.key.public_key().to_bytes())
     }
 
+    /// The public key, for documents the facade builds (owner DIDs).
+    pub(crate) fn seal_public(&self) -> SealPublicKey {
+        self.key.public_key()
+    }
+
     /// Open a value sealed to this key with the same `aad`.
     pub fn open(&self, aad: &[u8], sealed: &[u8]) -> Result<Vec<u8>, CredenzaError> {
         Ok(cz_crypto::seal::open(&self.key, sealed, aad)?)

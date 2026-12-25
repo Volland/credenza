@@ -57,6 +57,15 @@ pub enum CredenzaError {
     /// A DID that does not parse.
     #[error("DidInvalid: {0}")]
     DidInvalid(String),
+    /// A VID could not be resolved for TSP (no document, no TSP methods, a fetch failure).
+    #[error("Unresolvable: {0}")]
+    Unresolvable(String),
+    /// The owner's DID document publishes no `CredenzaTSPRoute`.
+    #[error("NoRoute: {0}")]
+    NoRoute(String),
+    /// A party's TSP keys are not X-Wing and ML-DSA-65.
+    #[error("NotPostQuantum: {0}")]
+    NotPostQuantum(String),
     /// An internal failure, including a contained panic; never carries a panic payload.
     #[error("InternalError: {0}")]
     InternalError(String),
@@ -87,12 +96,15 @@ impl CredenzaError {
             Self::DidLogInvalid(_) => "DidLogInvalid",
             Self::DidLogForked(_) => "DidLogForked",
             Self::DidInvalid(_) => "DidInvalid",
+            Self::Unresolvable(_) => "Unresolvable",
+            Self::NoRoute(_) => "NoRoute",
+            Self::NotPostQuantum(_) => "NotPostQuantum",
             Self::InternalError(_) => "InternalError",
         }
     }
 
     /// Every code, in declaration order (for the bindings' manifest and tests).
-    pub const CODES: [&'static str; 22] = [
+    pub const CODES: [&'static str; 25] = [
         "MalformedSignature",
         "SignatureInvalid",
         "OpenFailed",
@@ -114,6 +126,9 @@ impl CredenzaError {
         "DidLogInvalid",
         "DidLogForked",
         "DidInvalid",
+        "Unresolvable",
+        "NoRoute",
+        "NotPostQuantum",
         "InternalError",
     ];
 }

@@ -103,6 +103,19 @@ fn tsp_peer_did_resolves_locally() {
     assert_eq!(m.envelope_key, envelope_key(5));
     assert_eq!(m.endpoint, "https://relay.example.com/tsp");
     assert_eq!(doc["service"][0]["id"], json!(format!("{did}#service")));
+    // The envelope key authenticates envelopes only: it is no assertion method.
+    assert!(
+        doc["authentication"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(format!("{did}#key-3")))
+    );
+    assert!(
+        !doc["assertionMethod"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(format!("{did}#key-3")))
+    );
     assert_eq!(
         hybrid_keys(&doc).unwrap().authentication.id,
         format!("{did}#key-1")

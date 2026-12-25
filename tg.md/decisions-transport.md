@@ -1,11 +1,11 @@
 ---
 type: Decision
-status: proposed
-date: 2026-12-20
+status: accepted
+date: 2026-12-25
 ---
 # Transport decisions
 
-How TSP messages physically travel between parties on each host, browser included; proposed for `m2-tsp-identity` and not yet accepted.
+How TSP messages physically travel between parties on each host, browser included; accepted with `m2-tsp-identity` (its design D20).
 
 ## Browser TSP carrier
 

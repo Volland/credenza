@@ -35,6 +35,12 @@ cz-grants.workspace = true
 cz-policy.workspace = true
 # Records API (m1-records-api task 7.1): query, read and subscriptions over the grantee view.
 cz-query.workspace = true
+# TSP messaging (m2-tsp-identity task 5.1): sealing, opening and admission without the native
+# carriers (no sockets in the facade: the host moves envelope bytes), and DID resolution logic
+# without its HTTPS client (the host supplies the fetch).
+cz-tsp.workspace = true
+cz-resolve.workspace = true
+url.workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["std"] }
 base64ct.workspace = true

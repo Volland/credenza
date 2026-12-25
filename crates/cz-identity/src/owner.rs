@@ -180,6 +180,46 @@ impl OwnerLog {
         )
     }
 
+    /// Onboard the owner to a relay (design D7, notes N8, N9): one new version, signed by the
+    /// committed next key, whose document carries the owner's TSP methods (`#key-2` the SDK's
+    /// X-Wing sealing key, `#key-3` its ML-DSA-65 envelope key, the `TSPTransport` endpoint) and
+    /// a `CredenzaTSPRoute` with `route` as its intermediaries. Earlier TSP methods and an
+    /// earlier route are replaced.
+    ///
+    /// # Errors
+    ///
+    /// `NoTspMethods` when `envelope_key` is not an ML-DSA-65 key (nothing is written), or a
+    /// failure to append the entry.
+    // @tg: implements:: [[openspec:identity-resolution#Routes are published in the owner document]] {note: "onboarding with the TSP methods (notes N9)"}
+    pub fn onboard<R: CryptoRng + ?Sized>(
+        &mut self,
+        current: &NextKeys,
+        tsp: &crate::TspPublication<'_>,
+        route: &[&str],
+        version_time: Timestamp,
+        rng: &mut R,
+    ) -> Result<NextKeys, IdentityError> {
+        let did = String::from(self.did());
+        // Checked on a copy first, so the entry is only appended with the methods in place.
+        let mut probe = self
+            .writer
+            .last_state()
+            .cloned()
+            .ok_or(failed("empty log"))?;
+        crate::tsp::set_tsp(&mut probe, tsp.seal_key, tsp.envelope_key, tsp.endpoint)?;
+        self.update(
+            current,
+            version_time,
+            |state| {
+                if crate::tsp::set_tsp(state, tsp.seal_key, tsp.envelope_key, tsp.endpoint).is_ok()
+                {
+                    crate::route::set_route(state, &did, Some(route));
+                }
+            },
+            rng,
+        )
+    }
+
     /// Drop the owner's TSP route (the owner moves away from its relay): a new version without a
     /// `CredenzaTSPRoute` service.
     pub fn drop_route<R: CryptoRng + ?Sized>(

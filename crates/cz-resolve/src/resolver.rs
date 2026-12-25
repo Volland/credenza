@@ -170,6 +170,20 @@ impl<F: Fetch> Resolver<F> {
         &self.fetch
     }
 
+    /// The same resolver (configuration and cache) over another fetcher: for a host that lends
+    /// its fetch only for the length of one call, as a binding's callback object does.
+    pub fn with_fetch<G: Fetch>(self, fetch: G) -> Resolver<G> {
+        Resolver {
+            fetch,
+            config: self.config,
+            cache: Mutex::new(
+                self.cache
+                    .into_inner()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            ),
+        }
+    }
+
     /// GET `url`, following redirects (each must be HTTPS) up to the configured number.
     fn get(&self, url: Url) -> Result<Vec<u8>, IdentityError> {
         let mut url = url;

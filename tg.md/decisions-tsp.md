@@ -6,7 +6,7 @@ openspec: [identity-resolution, tsp-messaging]
 ---
 # M2 TSP and identity decisions
 
-Design decisions D1–D20 of the `m2-tsp-identity` change, and one made while building it: per-role DID methods, HTTPS resolution, verification clocks, the Credenza payload, sealing by custody, chunking, replay and carriers.
+Design decisions D1–D20 of the `m2-tsp-identity` change, and two made while building it: per-role DID methods, HTTPS resolution, verification clocks, the Credenza payload, sealing by custody, chunking, replay and carriers.
 
 ## Per-role DID methods, enforced
 
@@ -250,6 +250,33 @@ A separate TSP pair referenced from the service rather than from `authentication
 <option id="sdk-jwk" outcome="rejected">
 
 The SDK's own JsonWebKey2020 layout beside the Multikeys: the SDK's parser refuses documents that also hold Multikey methods, so other TSP implementations would gain little.
+
+</option>
+
+## tsp_sdk is patched to keep the clock optional
+
+`third_party/tsp_sdk` is the crates.io 0.16.0 source with `chrono/clock` enabled only by the SDK's `resolve` feature, used through `[patch.crates-io]`.
+
+- motivated_by:: [[decisions-tsp#Envelopes use tsp_sdk's post-quantum suites]]
+- motivated_by:: [[decisions-jsonld#Patched json-ld dependencies]] {note: "same fork pattern"}
+
+The published crate turns the clock on unconditionally, and `scripts/feature-check` forbids it in the facade and binding crates, which take time from the host. The source is identical to 0.16.0; only `Cargo.toml` and one lint line differ (`PATCHES.md`). Approved by the owner on 2026-12-24 (m2-tsp-identity notes N10). It ends when an upstream release makes the clock optional; the issue draft is in `openspec/changes/m2-tsp-identity/upstream/`.
+
+<option id="vendor" outcome="chosen">
+
+A patched copy with a manifest-only diff; the dependency gate stays strict.
+
+</option>
+
+<option id="gate-exception" outcome="rejected">
+
+An expiring feature-check exception for `chrono/clock` through `tsp_sdk`: no fork, but it loosens a gate.
+
+</option>
+
+<option id="defer-bindings" outcome="rejected">
+
+Keep TSP out of the bindings until upstream changes: the change could not be completed.
 
 </option>
 
