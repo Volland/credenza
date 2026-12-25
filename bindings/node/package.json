@@ -1,6 +1,6 @@
 {
   "name": "@credenza/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Credenza core for Node: authorization, composite signatures, sealing, pinned JSON-LD. No network API: communication is TSP (adr:0020).",
   "license": "MIT OR Apache-2.0",

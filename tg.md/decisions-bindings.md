@@ -227,3 +227,11 @@ Build on the Ubuntu 24.04 runner: glibc 2.39 symbols (`pthread_*@GLIBC_2.34` and
 Cross-link with zig (`maturin --zig`, `napi --use-napi-cross`): no container, but two more toolchains to pin, and the aarch64 wheel would never be loaded on aarch64 by the build itself.
 
 </option>
+
+## One version for every package
+
+The Rust workspace, the Node package and the Python wheel carry one version, set by hand at a release (`0.1.0`, 2026-12-25); `CHANGELOG.md` records what each version holds.
+
+- motivated_by:: [[decisions-bindings#API manifest comparison]] {note: "one API in every language, so one version"}
+
+A bump touches the workspace `Cargo.toml`, `bindings/node/package.json` and its lock, `bindings/python/pyproject.toml`, and the generated `bindings/node/index.js`, which embeds the version and is regenerated so `scripts/regen-check` stays clean. Releases are drafts on GitHub with the CI-built wheels and Node prebuilds; nothing is published to a registry until the owner says so.

@@ -7,7 +7,7 @@ build-backend = "maturin"
 
 [project]
 name = "credenza"
-version = "0.0.0"
+version = "0.1.0"
 description = "Credenza core: authorization, composite signatures, sealing, pinned JSON-LD."
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }

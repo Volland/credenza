@@ -62,7 +62,7 @@ flowchart LR
 
 ## Status
 
-Credenza is in **M0: specification and foundations**. There is no runnable code yet. The repository holds the decisions, the behavioural specification and the plan.
+**v0.1.0 preview.** M0 (all but the tiramemsu contract) and M1 are built, and so is the first part of M2: TSP messaging and DID resolution. The embedded owner store, its Lean-verified authorization core and TSP messaging run natively, in wasm32 and through the Swift, Kotlin, Python and Node bindings. The relay host, relationships and mailbox come next. See [CHANGELOG.md](CHANGELOG.md) for what each release contains and its known limitations.
 
 | Milestone | Delivers |
 |---|---|
