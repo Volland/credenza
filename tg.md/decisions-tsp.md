@@ -260,7 +260,7 @@ The SDK's own JsonWebKey2020 layout beside the Multikeys: the SDK's parser refus
 - motivated_by:: [[decisions-tsp#Envelopes use tsp_sdk's post-quantum suites]]
 - motivated_by:: [[decisions-jsonld#Patched json-ld dependencies]] {note: "same fork pattern"}
 
-The published crate turns the clock on unconditionally, and `scripts/feature-check` forbids it in the facade and binding crates, which take time from the host. The source is identical to 0.16.0; only `Cargo.toml` and one lint line differ (`PATCHES.md`). Approved by the owner on 2026-12-24 (m2-tsp-identity notes N10). It ends when an upstream release makes the clock optional; the issue draft is in `openspec/changes/m2-tsp-identity/upstream/`.
+The published crate turns the clock on unconditionally, and `scripts/feature-check` forbids it in the facade and binding crates, which take time from the host. The source is identical to 0.16.0; only `Cargo.toml` and one lint line differ (`PATCHES.md`). Approved by the owner on 2026-12-24 (m2-tsp-identity notes N10). It ends when an upstream release makes the clock optional; the issue draft is in `openspec/changes/archive/2026-12-25-m2-tsp-identity/upstream/`.
 
 <option id="vendor" outcome="chosen">
 

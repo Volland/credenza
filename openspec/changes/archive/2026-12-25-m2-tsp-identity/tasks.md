@@ -173,7 +173,7 @@
   - **Spec:** product-spec task 3.4.
   - **Proof:** n/a (ordinary).
   - **Verify:** both exit 0, with `0 problem(s)`.
-- [ ] 8.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64, including the deps, wasm and bindings gates and `policy-check --change m2-tsp-identity --strict`, and the GitHub `ci` run on the final commit succeeds.
+- [x] 8.2 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64, including the deps, wasm and bindings gates and `policy-check --change m2-tsp-identity --strict`, and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a (ordinary).
   - **Verify:** local `ci: all gates passed`; GitHub `ci` → `success`.

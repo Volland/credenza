@@ -4,7 +4,7 @@
   - **Spec:** design "Pins".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m0-authz-model` → one directory.
-- [ ] 1.2 Before the Rust tasks (group 5): confirm `m2-tsp-identity` is archived, or that its crates are complete on main.
+- [x] 1.2 Before the Rust tasks (group 5): confirm `m2-tsp-identity` is archived, or that its crates are complete on main.
   - **Spec:** design D16.
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m2-tsp-identity` → one directory, or its groups 2–3 complete.
