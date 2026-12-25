@@ -7,10 +7,21 @@
 //! that overflow a double, and non-zero literals that underflow to zero.
 //! Fractions with more digits than a double holds round to the nearest double, as RFC 8785 does
 //! itself (its example `333333333.33333329`).
+//!
+//! Object keys in serde_json's reserved namespace (`$serde_json::private::`, the markers of its
+//! `raw_value` and `arbitrary_precision` features) are refused with [`JcsError::InvalidJson`] at any
+//! depth. With `raw_value` on anywhere in a build (`cz-ingest` turns it on, and features unify),
+//! serde_json reads an object whose *first* key is `$serde_json::private::RawValue` as a raw value.
+//! Canonical order sorts such a key first, so a document that parsed could fail to parse once
+//! canonical. Refusing the namespace makes the result the same whichever features are on (nightly
+//! fuzzing, `fuzz_targets/jcs.rs`, 2026-12-25).
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use serde_json::Value;
+
+/// The prefix of serde_json's reserved object keys.
+pub const SERDE_JSON_RESERVED: &str = "$serde_json::private::";
 
 /// The largest integer magnitude I-JSON allows, 2^53 − 1.
 pub const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
@@ -57,7 +68,14 @@ fn check_value(v: &Value) -> Result<(), JcsError> {
             Ok(())
         }
         Value::Array(a) => a.iter().try_for_each(check_value),
-        Value::Object(m) => m.values().try_for_each(check_value),
+        Value::Object(m) => {
+            if let Some(k) = m.keys().find(|k| k.starts_with(SERDE_JSON_RESERVED)) {
+                return Err(JcsError::InvalidJson(alloc::format!(
+                    "reserved serde_json key {k:?}"
+                )));
+            }
+            m.values().try_for_each(check_value)
+        }
         Value::Null | Value::Bool(_) | Value::String(_) => Ok(()),
     }
 }

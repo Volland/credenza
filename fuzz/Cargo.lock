@@ -638,6 +638,7 @@ dependencies = [
 name = "cz-identity"
 version = "0.1.0"
 dependencies = [
+ "base64ct",
  "bs58",
  "cz-crypto",
  "ed25519-dalek 3.0.0",
@@ -723,6 +724,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cz-resolve"
+version = "0.1.0"
+dependencies = [
+ "cz-identity",
+ "cz-model",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "cz-store"
 version = "0.1.0"
 dependencies = [
@@ -740,9 +751,11 @@ dependencies = [
  "base64ct",
  "cz-core",
  "cz-crypto",
+ "cz-identity",
  "cz-ingest",
  "cz-model",
  "cz-policy",
+ "cz-resolve",
  "cz-store",
  "js-sys",
  "rand_core 0.10.1",

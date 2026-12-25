@@ -101,3 +101,12 @@ Pinned crate plus vectors: small, audited surface. The crate silently rounds lar
 Our own JCS: number formatting is the hard part and is already solved.
 
 </option>
+
+## serde_json reserved keys are refused
+
+Object keys starting with `$serde_json::private::` are refused as invalid JSON at any depth, so canonicalization gives the same result whichever serde_json features a build unifies.
+
+- motivated_by:: [[decisions-crypto#Pinned JCS crate]] {weight: primary}
+- motivated_by:: [[constraints#JSON canonicalization]]
+
+serde_json reads an object whose first key is `$serde_json::private::RawValue` as a raw value once `raw_value` is on, which `cz-ingest` enables. Canonical order sorts that key first, so nightly fuzzing (2026-12-25, `fuzz/fuzz_targets/jcs.rs`) found a document that canonicalized but whose canonical bytes did not parse. No Credenza document uses the namespace; `crates/cz-crypto/tests/jcs_rfc8785.rs` replays the input.

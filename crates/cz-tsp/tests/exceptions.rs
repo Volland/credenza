@@ -47,6 +47,8 @@ mod exceptions {
         listening: bool,
     }
 
+    // Used by the `lsof` path only; Linux reads /proc/net instead.
+    #[cfg(not(target_os = "linux"))]
     fn parse_addr(s: &str) -> Option<SocketAddr> {
         let s = s.trim();
         if let Some(rest) = s.strip_prefix('*') {

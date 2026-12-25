@@ -7,7 +7,7 @@
     clippy::indexing_slicing
 )] // test code
 
-use cz_crypto::jcs::{canonicalize, canonicalize_value};
+use cz_crypto::jcs::{JcsError, canonicalize, canonicalize_value};
 
 const DOCS: [(&str, &[u8], &[u8]); 6] = [
     (
@@ -80,4 +80,27 @@ fn jcs_rfc8785_numbers() {
         n += 1;
     }
     assert_eq!(n, 24);
+}
+
+/// serde_json's reserved keys are refused wherever they sit, so canonicalization does not depend
+/// on whether a build has serde_json's `raw_value` feature on (nightly fuzz finding, 2026-12-25:
+/// the canonical form sorted the marker first and then failed to parse).
+#[wasm_bindgen_test::wasm_bindgen_test]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn jcs_refuses_serde_json_reserved_keys() {
+    let found = br#"{"w":{"$serde_json::private::RawValue":0,"JH-":"J-","wooooP-":"J-"}}"#;
+    for doc in [
+        &found[..],
+        br#"{"w":{"JH-":"J-","$serde_json::private::RawValue":0}}"#,
+        br#"{"$serde_json::private::Number":"1"}"#,
+        br#"[{"a":[{"$serde_json::private::RawValue":"x"}]}]"#,
+    ] {
+        assert!(
+            matches!(canonicalize(doc), Err(JcsError::InvalidJson(_))),
+            "{}",
+            String::from_utf8_lossy(doc)
+        );
+    }
+    // A key that only resembles the namespace is ordinary data.
+    assert!(canonicalize(br#"{"$serde_json":1,"serde_json::private::x":2}"#).is_ok());
 }
