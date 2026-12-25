@@ -155,7 +155,10 @@ fn custody_routing() {
             | CaseBody::Accept(_)
             | CaseBody::QueryView { .. }
             | CaseBody::QueryNoninterference { .. }
-            | CaseBody::QuerySubscribe { .. } => return vec![],
+            | CaseBody::QuerySubscribe { .. }
+            | CaseBody::RelationshipStep { .. }
+            | CaseBody::RelationshipTrace { .. }
+            | CaseBody::RelationshipAdmission { .. } => return vec![],
         };
         let base = CaseBody::Route {
             host: Host::Relay,

@@ -47,7 +47,10 @@ fn run(id: &str) -> CaseResult {
         CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
-        | CaseBody::QuerySubscribe { .. } => panic!("{id} is not an authorization case"),
+        | CaseBody::QuerySubscribe { .. }
+        | CaseBody::RelationshipStep { .. }
+        | CaseBody::RelationshipTrace { .. }
+        | CaseBody::RelationshipAdmission { .. } => panic!("{id} is not an authorization case"),
     }
 }
 

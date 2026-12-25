@@ -123,6 +123,36 @@ pub fn try_rust_result(
         } => CaseResult::Outs {
             outs: cz_query::subscribe(&state.authz, grant, *t0, filter, events),
         },
+        CaseBody::RelationshipStep {
+            book,
+            host,
+            now,
+            event,
+        } => {
+            let (book, receipt) = cz_relationship::step(book, *host, *now, event);
+            CaseResult::RelationshipStep { book, receipt }
+        }
+        CaseBody::RelationshipTrace { book, host, events } => {
+            let (book, receipts) = cz_relationship::run(book, *host, events);
+            let accepted = cz_relationship::accepted(&book);
+            CaseResult::RelationshipTrace {
+                book,
+                receipts,
+                accepted,
+            }
+        }
+        CaseBody::RelationshipAdmission {
+            book,
+            state,
+            policy,
+            message,
+        } => CaseResult::RelationshipDecision {
+            decision: cz_authz::decide(
+                &cz_relationship::with_relationships(state, book),
+                policy,
+                message,
+            ),
+        },
         _ => authz_result(c),
     })
 }
@@ -162,7 +192,10 @@ fn authz_result(c: &Case) -> CaseResult {
         },
         CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
-        | CaseBody::QuerySubscribe { .. } => rust_result(c),
+        | CaseBody::QuerySubscribe { .. }
+        | CaseBody::RelationshipStep { .. }
+        | CaseBody::RelationshipTrace { .. }
+        | CaseBody::RelationshipAdmission { .. } => rust_result(c),
     }
 }
 

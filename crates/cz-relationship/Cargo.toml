@@ -1,0 +1,31 @@
+[package]
+name = "cz-relationship"
+description = "The relationship machine (refining Credenza.Relationship.step), TSP control messages as events, and the book in the owner file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+cz-model.workspace = true
+# The owner file and its graph (module `store`, design D10).
+cz-store.workspace = true
+# The receipt write (ingest is the only code that writes owner stores).
+cz-ingest.workspace = true
+# Relationship control messages as `tsp_sdk` opens them (module `tsp`, design D16).
+tsp_sdk.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+
+[dev-dependencies]
+cz-authz.workspace = true
+cz-store-native.workspace = true
+tempfile.workspace = true
+serde = { workspace = true, features = ["std"] }

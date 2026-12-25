@@ -548,6 +548,97 @@ instance : FromJson Out := ⟨fun j => do
 
 end
 
+/-! ## Relationships (m2-relay-relationships)
+
+`RState` and `Actor` are strings; `Mode`, `Event` and `Result` carry their constructor in `t`;
+`Event.approve`'s `by_` is the field `by`; book entries are `[vid, entry]` pairs. -/
+
+section
+open Credenza.Relationship (RState Mode Actor Event Book Receipt)
+
+instance : ToJson RState := ⟨fun
+  | .none => "none" | .requested => "requested" | .pending => "pending"
+  | .accepted => "accepted" | .declined => "declined" | .cancelled => "cancelled"⟩
+instance : FromJson RState := ⟨fun j => do
+  match ← j.getStr? with
+  | "none" => pure .none | "requested" => pure .requested | "pending" => pure .pending
+  | "accepted" => pure .accepted | "declined" => pure .declined | "cancelled" => pure .cancelled
+  | s => throw s!"unknown relationship state '{s}'"⟩
+
+instance : ToJson Actor := ⟨fun | .owner => "owner" | .node => "node"⟩
+instance : FromJson Actor := ⟨fun j => do
+  match ← j.getStr? with
+  | "owner" => pure .owner | "node" => pure .node
+  | s => throw s!"unknown actor '{s}'"⟩
+
+instance : ToJson Mode := ⟨fun
+  | .auto => obj "auto" []
+  | .vpGated pred => obj "vpGated" [("pred", toJson pred)]
+  | .ownerApproved => obj "ownerApproved" []⟩
+instance : FromJson Mode := ⟨fun j => do
+  match ← tag j with
+  | "auto" => pure .auto
+  | "vpGated" => .vpGated <$> field j "pred"
+  | "ownerApproved" => pure .ownerApproved
+  | t => throw s!"unknown mode '{t}'"⟩
+
+instance : ToJson Event := ⟨fun
+  | .request p => obj "request" [("peer", toJson p)]
+  | .recvRequest p a vp o => obj "recvRequest"
+      [("peer", toJson p), ("authOk", toJson a), ("vpOk", toJson vp), ("outer", toJson o)]
+  | .recvAccept p a => obj "recvAccept" [("peer", toJson p), ("authOk", toJson a)]
+  | .approve p by_ => obj "approve" [("peer", toJson p), ("by", toJson by_)]
+  | .decline p => obj "decline" [("peer", toJson p)]
+  | .recvCancel p a => obj "recvCancel" [("peer", toJson p), ("authOk", toJson a)]
+  | .cancel p => obj "cancel" [("peer", toJson p)]
+  | .block p => obj "block" [("peer", toJson p)]
+  | .unblock p => obj "unblock" [("peer", toJson p)]⟩
+instance : FromJson Event := ⟨fun j => do
+  match ← tag j with
+  | "request" => .request <$> field j "peer"
+  | "recvRequest" =>
+    return .recvRequest (← field j "peer") (← field j "authOk") (← field j "vpOk") (← field j "outer")
+  | "recvAccept" => return .recvAccept (← field j "peer") (← field j "authOk")
+  | "approve" => return .approve (← field j "peer") (← field j "by")
+  | "decline" => .decline <$> field j "peer"
+  | "recvCancel" => return .recvCancel (← field j "peer") (← field j "authOk")
+  | "cancel" => .cancel <$> field j "peer"
+  | "block" => .block <$> field j "peer"
+  | "unblock" => .unblock <$> field j "peer"
+  | t => throw s!"unknown relationship event '{t}'"⟩
+
+instance : ToJson Credenza.Relationship.Entry := ⟨fun e => Json.mkObj
+  [("state", toJson e.state), ("since", toJson e.since), ("declinedAt", toJson e.declinedAt),
+   ("outer", toJson e.outer)]⟩
+instance : FromJson Credenza.Relationship.Entry := ⟨fun j => do
+  return { state := ← field j "state", since := ← field j "since",
+           declinedAt := ← field j "declinedAt", outer := ← field j "outer" }⟩
+
+instance : ToJson Book := ⟨fun b => Json.mkObj
+  [("owner", toJson b.owner), ("entries", toJson b.entries), ("blocked", toJson b.blocked),
+   ("mode", toJson b.mode), ("nodeMayAccept", toJson b.nodeMayAccept),
+   ("cooldown", toJson b.cooldown)]⟩
+instance : FromJson Book := ⟨fun j => do
+  return { owner := ← field j "owner", entries := ← field j "entries", blocked := ← field j "blocked",
+           mode := ← field j "mode", nodeMayAccept := ← field j "nodeMayAccept",
+           cooldown := ← field j "cooldown" }⟩
+
+instance : ToJson Credenza.Relationship.Result := ⟨fun
+  | .applied s => obj "applied" [("s", toJson s)]
+  | .ignored rule => obj "ignored" [("rule", toJson rule)]⟩
+instance : FromJson Credenza.Relationship.Result := ⟨fun j => do
+  match ← tag j with
+  | "applied" => .applied <$> field j "s"
+  | "ignored" => .ignored <$> field j "rule"
+  | t => throw s!"unknown relationship result '{t}'"⟩
+
+instance : ToJson Receipt := ⟨fun r => Json.mkObj
+  [("peer", toJson r.peer), ("at", toJson r.at), ("result", toJson r.result)]⟩
+instance : FromJson Receipt := ⟨fun j => do
+  return { peer := ← field j "peer", «at» := ← field j "at", result := ← field j "result" }⟩
+
+end
+
 /-! ## Cases and results -/
 
 /-- The case object without its `id`. -/
@@ -565,6 +656,12 @@ def caseFields : Case → List (String × Json)
       ("stateB", toJson b), ("principal", toJson p), ("request", toJson w), ("at", toJson t)]
   | .querySubscribe s g t0 f evs => [("kind", "query-subscribe"), ("state", toJson s),
       ("grant", toJson g), ("t0", toJson t0), ("filter", toJson f), ("events", toJson evs)]
+  | .relStep b h t e => [("kind", "relationship-step"), ("book", toJson b), ("host", toJson h),
+      ("now", toJson t), ("event", toJson e)]
+  | .relTrace b h es => [("kind", "relationship-trace"), ("book", toJson b), ("host", toJson h),
+      ("events", toJson es)]
+  | .relAdmission b s p m => [("kind", "relationship-admission"), ("book", toJson b),
+      ("state", toJson s), ("policy", toJson p), ("message", toJson m)]
 
 def caseJson (id : String) (c : Case) : Json := Json.mkObj (("id", toJson id) :: caseFields c)
 
@@ -585,6 +682,11 @@ def Case.fromJson? (j : Json) : Except String Case := do
   | "query-subscribe" =>
     return .querySubscribe (← field j "state") (← field j "grant") (← field j "t0") (← field j "filter")
       (← field j "events")
+  | "relationship-step" =>
+    return .relStep (← field j "book") (← field j "host") (← field j "now") (← field j "event")
+  | "relationship-trace" => return .relTrace (← field j "book") (← field j "host") (← field j "events")
+  | "relationship-admission" =>
+    return .relAdmission (← field j "book") (← field j "state") (← field j "policy") (← field j "message")
   | k => throw s!"unknown kind '{k}'"
 
 def resultJson : Result → Json
@@ -597,5 +699,8 @@ def resultJson : Result → Json
   | .responses a b eq veq => Json.mkObj
       [("responseA", toJson a), ("responseB", toJson b), ("equal", toJson eq), ("viewEqual", toJson veq)]
   | .outs os => Json.mkObj [("outs", toJson os)]
+  | .relStep b r => Json.mkObj [("book", toJson b), ("receipt", toJson r)]
+  | .relTrace b rs acc => Json.mkObj [("book", toJson b), ("receipts", toJson rs), ("accepted", toJson acc)]
+  | .relDecision d => Json.mkObj [("decision", toJson d)]
 
 end Oracle

@@ -24,6 +24,8 @@ cz-crypto.workspace = true
 cz-jsonld.workspace = true
 # m1-records-api task 6.1: the record-queries kinds, and the watchdog they run under.
 cz-query.workspace = true
+# The relationship machine, checked by the relationship-* kinds (m2-relay-relationships 6.1).
+cz-relationship.workspace = true
 cz-core.workspace = true
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true, features = ["std"] }

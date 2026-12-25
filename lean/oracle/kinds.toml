@@ -174,3 +174,100 @@ buckets = [
   "out:ended",
   "out:open",
 ]
+
+# relationships (m2-relay-relationships): the per-peer machine `Credenza.Relationship.step`.
+# Buckets of a step (each step of a trace counts too):
+# - row:<event>:<from>          a transition of the design's table, by event and the peer's prior
+#                               state (fresh:accepted|pending for a first inbound request by what the
+#                               mode decided; crossed for an inbound request after our own request;
+#                               nested:<from> for a nested request; cascade for a cancel or block
+#                               that also cancelled a nested peer; idle for a block or unblock that
+#                               changed no state);
+# - ignore:<rule>               every rule that leaves the book unchanged;
+# - mode:<m>, host:<h>          the book's acceptance mode and the host the step ran on;
+# - vp:none|false|true          the presentation of an inbound non-nested request;
+# - cooldown:inside|boundary|past  a request for a declined peer before, at or after
+#                               declinedAt + cooldown.
+[kinds.relationship-step]
+spec = "relationships"
+buckets = [
+  "row:request:none",
+  "row:request:cancelled",
+  "row:request:declined",
+  "row:recvRequest:fresh:accepted",
+  "row:recvRequest:fresh:pending",
+  "row:recvRequest:crossed",
+  "row:recvRequest:nested:none",
+  "row:recvRequest:nested:cancelled",
+  "row:recvAccept:requested",
+  "row:approve:owner",
+  "row:approve:node",
+  "row:decline:pending",
+  "row:cancel:requested",
+  "row:cancel:pending",
+  "row:cancel:accepted",
+  "row:recvCancel:accepted",
+  "row:cancel:cascade",
+  "row:block:accepted",
+  "row:block:idle",
+  "row:unblock:idle",
+  "ignore:relationship-self",
+  "ignore:relationship-unauthenticated",
+  "ignore:relationship-blocked",
+  "ignore:relationship-cooldown",
+  "ignore:relationship-duplicate",
+  "ignore:relationship-outer-required",
+  "ignore:relationship-no-request",
+  "ignore:relationship-not-pending",
+  "ignore:relationship-node-not-delegated",
+  "ignore:relationship-vp-required",
+  "ignore:relationship-vp-invalid",
+  "mode:auto",
+  "mode:vpGated",
+  "mode:ownerApproved",
+  "host:owner",
+  "host:node",
+  "vp:none",
+  "vp:false",
+  "vp:true",
+  "cooldown:inside",
+  "cooldown:boundary",
+  "cooldown:past",
+]
+
+# A trace: the step buckets of each of its steps, plus len:1|short|long (1, 2–5, more than 5
+# events), dup:yes when an event repeats its predecessor at the same node time, nested:yes when the
+# book holds a nested peer at some step, and accepted:empty|some for the final accepted set.
+[kinds.relationship-trace]
+spec = "relationships"
+buckets = [
+  "len:1",
+  "len:short",
+  "len:long",
+  "dup:yes",
+  "nested:yes",
+  "accepted:empty",
+  "accepted:some",
+  "row:cancel:cascade",
+  "row:block:accepted",
+  "row:unblock:idle",
+  "ignore:relationship-duplicate",
+  "ignore:relationship-blocked",
+  "ignore:relationship-cooldown",
+  "ignore:relationship-outer-required",
+]
+
+# `decide (withRelationships state book)`: sender:<state> is the sender's relationship state in the
+# book (owner for the owner VID), decision:admit|refuse:<rule> the result.
+[kinds.relationship-admission]
+spec = "relationships"
+buckets = [
+  "sender:owner",
+  "sender:none",
+  "sender:pending",
+  "sender:accepted",
+  "sender:cancelled",
+  "sender:declined",
+  "decision:admit",
+  "decision:refuse:relationship-required",
+]

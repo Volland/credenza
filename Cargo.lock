@@ -1023,6 +1023,7 @@ dependencies = [
  "cz-model",
  "cz-protocol",
  "cz-query",
+ "cz-relationship",
  "cz-tsp",
  "proptest",
  "rand_core 0.10.1",
@@ -1118,6 +1119,21 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "wasm-bindgen-test",
+]
+
+[[package]]
+name = "cz-relationship"
+version = "0.1.0"
+dependencies = [
+ "cz-authz",
+ "cz-ingest",
+ "cz-model",
+ "cz-store",
+ "cz-store-native",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tsp_sdk",
 ]
 
 [[package]]

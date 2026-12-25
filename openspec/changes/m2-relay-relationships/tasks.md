@@ -89,14 +89,14 @@
 
 ## 4. Oracle (Lean side)
 
-- [ ] 4.1 Register `relationship-step`, `relationship-trace` and `relationship-admission` in `lean/oracle/kinds.toml`, with buckets for every table row and ignore rule. Add their Lean evaluators to `cz-oracle` and the corpus `lean/oracle/cases/relationships/*.jsonl`.
+- [x] 4.1 Register `relationship-step`, `relationship-trace` and `relationship-admission` in `lean/oracle/kinds.toml`, with buckets for every table row and ignore rule. Add their Lean evaluators to `cz-oracle` and the corpus `lean/oracle/cases/relationships/*.jsonl`.
   - **Spec:** design "Capability model" Oracle; [[openspec:differential-oracle#Shared case format]].
   - **Proof:** the cases are checked by the model functions proven in group 3.
   - **Verify:** `(cd lean && lake exe cz-oracle --check oracle/cases/relationships)` → every case passes.
 
 ## 5. Rust
 
-- [ ] 5.1 Create the crate `cz-relationship`: module `machine` (`step`, with names one-to-one with Lean), module `tsp` (control messages → `Event`, outbound effects only from `applied` receipts) and module `store` (`credenza:relationships`).
+- [x] 5.1 Create the crate `cz-relationship`: module `machine` (`step`, with names one-to-one with Lean), module `tsp` (control messages → `Event`, outbound effects only from `applied` receipts) and module `store` (`credenza:relationships`).
   - **Spec:** design D10–D14, "Rust shape".
   - **Proof:** refines `step` (design "Capability model").
   - **Verify:** `cargo test --locked -p cz-relationship` → ok.
@@ -171,7 +171,7 @@
 
 ## 6. Differential
 
-- [ ] 6.1 Add the Rust side of the three relationship kinds to `cz-oracle`, with the generators of the design (four peers plus two pairwise VIDs, all modes, both hosts, duplicated events, steps around `declinedAt + cooldown`).
+- [x] 6.1 Add the Rust side of the three relationship kinds to `cz-oracle`, with the generators of the design (four peers plus two pairwise VIDs, all modes, both hosts, duplicated events, steps around `declinedAt + cooldown`).
   - **Spec:** each `Differential` scenario of `relationships`.
   - **Proof:** agreement with the proven model.
   - **Verify:** `cargo test --locked -p cz-oracle --test relationships` → every case agrees and every bucket is filled.

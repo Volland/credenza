@@ -9,6 +9,8 @@
 //! - [`generate`] and [`mutators`]: generated cases and the mutations the Differential scenarios use.
 //! - [`query_gen`] and [`query_buckets`]: the record-queries kinds' generators and coverage buckets
 //!   (m1-records-api task 6.1).
+//! - [`rel_gen`] and [`rel_buckets`]: the relationship kinds' generators and coverage buckets
+//!   (m2-relay-relationships task 6.1).
 #![forbid(unsafe_code)]
 
 pub mod buckets;
@@ -19,6 +21,8 @@ pub mod lean;
 pub mod mutators;
 pub mod query_buckets;
 pub mod query_gen;
+pub mod rel_buckets;
+pub mod rel_gen;
 pub mod runner;
 
 use std::path::PathBuf;

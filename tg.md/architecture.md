@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships]
 ---
 # Architecture
 
@@ -230,3 +230,18 @@ Envelopes are sealed with X-Wing and signed with ML-DSA-65; the composite author
 Keys and routes come from DID documents through `DidResolver`, which fills the `Resolver` seam over `cz-resolve` (built without its HTTPS client; the host injects the `Fetch`). A document publishes the SDK's X-Wing key as `#key-2`, its ML-DSA-65 envelope key as `#key-3` and a `TSPTransport` endpoint beside the composite author key `#key-1`. Pairwise parties are `did:peer:2` identifiers made by `Pairwise::generate`, resolved without network. On wasm32, `scripts/ci.sh --wasm` runs a direct and a nested round trip and the browser resume under `wasm-bindgen-test`.
 
 Hosts reach all of this through the `credenza` facade (`crates/credenza/src/tsp.rs`), which builds `cz-tsp` without native carriers and `cz-resolve` without its client, and `crates/credenza/tests/tsp_e2e.rs` runs it end to end against a relay fixture.
+
+## Relationships
+
+Each owner keeps a book of per-peer relationship states, changed only by the Lean machine `Credenza.Relationship.step`, whose accepted peers are the `relationships` that `decide` reads.
+
+- cites:: [[decisions-relay#Nested relationships are one level deep]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Cancels cascade whatever the outer peer's state]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Unlisted table cells are ignored with a named rule]] {intent: usesMethodIn}
+- cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
+
+A step applies one event (request, inbound request, accept, approve, decline, cancel, block, unblock) at node time and returns one receipt, `applied <state>` or `ignored <rule>`. Events from the owner's own VID and unauthenticated control messages never change the book. The 21 theorems in `lean/CredenzaProofs/Relationship/` prove the table closed, local, idempotent and invariant-preserving, and that a peer not accepted is refused `relationship-required`. The oracle kinds `relationship-step`, `relationship-trace` and `relationship-admission` run the hand-written corpus `lean/oracle/cases/relationships/`, one case per scenario, covering every table row and ignore rule.
+
+`crates/cz-relationship` is the Rust side. Module `machine` ports `step` name for name, over the serde mirrors in `cz-model::relationship`. Module `tsp` maps `tsp_sdk` control messages to events and derives sends and owner notifications from `applied` receipts only; a cancel moves only the sender or its own nested VIDs. Module `store` reads the book and each peer's receipts back. The write, one receipt item per event under `credenza:relationships` with the changed entries and block list in one owner-file transaction, is `cz_ingest::relationships::record_relationship`, since ingest is the only code that writes owner stores.
+
+On the Rust side, `cz-oracle` runs the same three kinds through `cz-relationship` (`crates/cz-oracle/tests/relationships.rs`). Its generators draw books over four peers and two pairwise VIDs, every mode, both hosts and node times on both sides of `declinedAt + cooldown`. Every trace is replayed with each event delivered twice, and every registered bucket must fill.

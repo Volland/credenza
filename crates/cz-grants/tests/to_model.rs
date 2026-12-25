@@ -74,7 +74,10 @@ fn to_model_round_trip_to_the_model_lean_oracle() {
             CaseBody::Accept(_)
             | CaseBody::QueryView { .. }
             | CaseBody::QueryNoninterference { .. }
-            | CaseBody::QuerySubscribe { .. } => continue,
+            | CaseBody::QuerySubscribe { .. }
+            | CaseBody::RelationshipStep { .. }
+            | CaseBody::RelationshipTrace { .. }
+            | CaseBody::RelationshipAdmission { .. } => continue,
         };
         for g in &mut state.grants {
             let back = round_trip(g);

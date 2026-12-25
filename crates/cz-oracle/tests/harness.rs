@@ -67,6 +67,9 @@ fn kinds_registry_has_buckets() {
             "query-noninterference",
             "query-subscribe",
             "query-view",
+            "relationship-admission",
+            "relationship-step",
+            "relationship-trace",
             "route",
             "visible"
         ]

@@ -12,6 +12,7 @@
 extern crate alloc;
 
 pub mod query;
+pub mod relationship;
 pub mod wire;
 
 use alloc::boxed::Box;
@@ -386,6 +387,30 @@ pub enum CaseBody {
         filter: query::QFilter,
         events: Vec<query::Ev>,
     },
+    /// Kind `relationship-step` (relationships, m2-relay-relationships): one event on a book on a
+    /// host at node time `now`.
+    #[serde(rename = "relationship-step")]
+    RelationshipStep {
+        book: relationship::Book,
+        host: relationship::Actor,
+        now: Time,
+        event: relationship::Event,
+    },
+    /// Kind `relationship-trace`: events in order, each at its node time.
+    #[serde(rename = "relationship-trace")]
+    RelationshipTrace {
+        book: relationship::Book,
+        host: relationship::Actor,
+        events: Vec<(Time, relationship::Event)>,
+    },
+    /// Kind `relationship-admission`: `decide` over `state` with the book's accepted peers.
+    #[serde(rename = "relationship-admission")]
+    RelationshipAdmission {
+        book: relationship::Book,
+        state: State,
+        policy: Policy,
+        message: Message,
+    },
 }
 
 /// One oracle case line (differential-oracle "Shared case format").
@@ -437,6 +462,21 @@ pub enum CaseResult {
     /// `query-subscribe`.
     Outs {
         outs: Vec<query::Out>,
+    },
+    /// `relationship-step`: the new book and the receipt.
+    RelationshipStep {
+        book: relationship::Book,
+        receipt: relationship::Receipt,
+    },
+    /// `relationship-trace`: the final book, one receipt per event, and the accepted peers.
+    RelationshipTrace {
+        book: relationship::Book,
+        receipts: Vec<relationship::Receipt>,
+        accepted: Vec<Vid>,
+    },
+    /// `relationship-admission`: the decision alone.
+    RelationshipDecision {
+        decision: Decision,
     },
 }
 

@@ -999,6 +999,30 @@ impl Gen {
         }
     }
 
+    /// `relationship-step` cases (m2-relay-relationships).
+    pub fn relationship_step(seed: u64) -> Self {
+        Self {
+            strategy: crate::rel_gen::step_body(),
+            seed,
+        }
+    }
+
+    /// `relationship-trace` cases.
+    pub fn relationship_trace(seed: u64) -> Self {
+        Self {
+            strategy: crate::rel_gen::trace_body(),
+            seed,
+        }
+    }
+
+    /// `relationship-admission` cases.
+    pub fn relationship_admission(seed: u64) -> Self {
+        Self {
+            strategy: crate::rel_gen::admission_body(),
+            seed,
+        }
+    }
+
     /// `ORACLE_SEED`, or a fixed default.
     pub fn env_seed() -> u64 {
         std::env::var("ORACLE_SEED")

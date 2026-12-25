@@ -45,6 +45,9 @@ pub fn kind_of(b: &CaseBody) -> &'static str {
         CaseBody::QueryView { .. } => "query-view",
         CaseBody::QueryNoninterference { .. } => "query-noninterference",
         CaseBody::QuerySubscribe { .. } => "query-subscribe",
+        CaseBody::RelationshipStep { .. } => "relationship-step",
+        CaseBody::RelationshipTrace { .. } => "relationship-trace",
+        CaseBody::RelationshipAdmission { .. } => "relationship-admission",
     }
 }
 
@@ -189,6 +192,23 @@ pub fn buckets_of(b: &CaseBody, r: &CaseResult) -> Vec<String> {
             },
             CaseResult::Outs { outs },
         ) => crate::query_buckets::subscribe(state, grant, *t0, filter, events, outs),
+        (
+            CaseBody::RelationshipStep {
+                book,
+                host,
+                now,
+                event,
+            },
+            CaseResult::RelationshipStep { .. },
+        ) => crate::rel_buckets::step(book, *host, *now, event),
+        (
+            CaseBody::RelationshipTrace { book, host, events },
+            CaseResult::RelationshipTrace { .. },
+        ) => crate::rel_buckets::trace(book, *host, events),
+        (
+            CaseBody::RelationshipAdmission { book, message, .. },
+            CaseResult::RelationshipDecision { decision },
+        ) => crate::rel_buckets::admission(book, message, decision),
         _ => vec!["mismatched-result".to_string()],
     }
 }

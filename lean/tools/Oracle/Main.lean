@@ -1,22 +1,25 @@
 /-
 `cz-oracle`: read oracle cases (JSON lines) on standard input and write one result line per case,
-computed by the verified definitions of `Credenza.Authz`, `Credenza.Crypto` and `Credenza.Query`
-(differential-oracle "Lean runner").
+computed by the verified definitions of `Credenza.Authz`, `Credenza.Crypto`, `Credenza.Query` and
+`Credenza.Relationship` (differential-oracle "Lean runner").
 
 `cz-oracle --emit-corpus [capability]` writes the recorded scenario cases instead (those of one
-capability when it is given). The record-queries cases are written only for
-`--emit-corpus record-queries`, each with its expected result under `expect`.
+capability when it is given). The record-queries and relationships cases are written only for
+`--emit-corpus record-queries` and `--emit-corpus relationships`, each with its expected result
+under `expect`.
 
 `cz-oracle --check <dir>` runs every case of `<dir>/*.jsonl` and compares its result with the
 case's `expect`; every case must name a kind registered in `oracle/kinds.toml`.
 
 `cz-oracle --self-test` checks the registry against the kinds the runner implements, the JSON
-round trip of every recorded scenario, and the expected result of every record-queries scenario.
+round trip of every recorded scenario, and the expected result of every record-queries and
+relationships scenario.
 Run both from `lean/`.
 -/
 import Oracle.Json
 import Oracle.Scenarios
 import Oracle.QueryScenarios
+import Oracle.RelationshipScenarios
 
 open Lean (Json toJson)
 open Oracle
@@ -46,7 +49,8 @@ def kindsPath : System.FilePath := "oracle/kinds.toml"
 
 /-- The kinds the runner implements. -/
 def implementedKinds : List String :=
-  ["decide", "route", "visible", "accept", "query-view", "query-noninterference", "query-subscribe"]
+  ["decide", "route", "visible", "accept", "query-view", "query-noninterference", "query-subscribe",
+   "relationship-step", "relationship-trace", "relationship-admission"]
 
 /-- `[kinds.<name>]` tables of the registry with the number of their buckets (a line-level reading:
 the registry's `buckets` arrays hold one quoted string per line). -/
@@ -127,16 +131,20 @@ def selfTest : IO UInt32 := do
   for (k, _) in kinds do
     unless implementedKinds.contains k do
       problems := problems.push s!"kind '{k}' is registered but not implemented"
-  let all := Scenarios.corpus ++ QueryScenarios.scenarios
+  let expected := QueryScenarios.scenarios ++ RelationshipScenarios.scenarios
+  let all := Scenarios.corpus ++ expected
   for sc in all do
     unless roundTrips sc do problems := problems.push s!"{sc.id}: does not round-trip through JSON"
     unless implementedKinds.contains sc.case.kind do
       problems := problems.push s!"{sc.id}: kind '{sc.case.kind}' not implemented"
-  for sc in QueryScenarios.scenarios do
+  for sc in expected do
     unless sc.case.run == sc.want do problems := problems.push s!"{sc.id}: model result differs from the expected one"
   for k in ["query-view", "query-noninterference", "query-subscribe"] do
     unless QueryScenarios.scenarios.any (·.case.kind == k) do
       problems := problems.push s!"kind '{k}' has no record-queries scenario"
+  for k in ["relationship-step", "relationship-trace", "relationship-admission"] do
+    unless RelationshipScenarios.scenarios.any (·.case.kind == k) do
+      problems := problems.push s!"kind '{k}' has no relationships scenario"
   for p in problems do IO.println s!"FAIL {p}"
   if problems.isEmpty then
     IO.println s!"cz-oracle self-test: ok ({kinds.length} kinds, {all.length} scenarios)"
@@ -145,15 +153,19 @@ def selfTest : IO UInt32 := do
     IO.println s!"cz-oracle self-test: {problems.size} problem(s)"
     return 1
 
+/-- Hand-written scenarios with their expected result under `expect`. -/
+def emitExpected (stdout : IO.FS.Stream) (scs : List Scenarios.Scenario) : IO UInt32 := do
+  for sc in scs do
+    let line := Json.mkObj (("id", toJson sc.id) :: caseFields sc.case ++ [("expect", resultJson sc.want)])
+    stdout.putStrLn line.compress
+  return 0
+
 -- @tg: implements:: [[openspec:differential-oracle#Lean runner]]
 def main (args : List String) : IO UInt32 := do
   let stdout ← IO.getStdout
   match args with
-  | ["--emit-corpus", "record-queries"] =>
-    for sc in QueryScenarios.scenarios do
-      let line := Json.mkObj (("id", toJson sc.id) :: caseFields sc.case ++ [("expect", resultJson sc.want)])
-      stdout.putStrLn line.compress
-    return 0
+  | ["--emit-corpus", "record-queries"] => emitExpected stdout QueryScenarios.scenarios
+  | ["--emit-corpus", "relationships"] => emitExpected stdout RelationshipScenarios.scenarios
   | "--emit-corpus" :: cap =>
     for sc in Scenarios.corpus do
       if cap.all (fun c => sc.id.startsWith (c ++ "/")) then

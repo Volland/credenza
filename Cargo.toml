@@ -20,6 +20,7 @@ members = [
     "crates/cz-grants",
     "crates/cz-protocol",
     "crates/cz-query",
+    "crates/cz-relationship",
     "crates/cz-resolve",
     "crates/cz-tsp",
     "crates/cz-push",
@@ -83,6 +84,8 @@ cz-grants = { path = "crates/cz-grants" }
 cz-protocol = { path = "crates/cz-protocol" }
 # Record queries (m1-records-api group 5): query, read and local subscriptions over the grantee view.
 cz-query = { path = "crates/cz-query" }
+# Relationships (m2-relay-relationships task 5.1): the machine, TSP control messages, the book.
+cz-relationship = { path = "crates/cz-relationship" }
 # TSP messaging (m2-tsp-identity group 3): the pinned TSP SDK (prerequisite P10, design "Pins"),
 # without its default `async` feature: that feature pulls aries-askar's SQLite (libsqlite3-sys 0.30),
 # which cannot link beside tiramemsu's rusqlite 0.40, and tokio's `net`, which does not build for

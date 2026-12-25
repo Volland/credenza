@@ -1,10 +1,12 @@
 /-
 Oracle cases and results (differential-oracle "Shared case format"). Shell code: it calls only the
-verified definitions of `Credenza.Authz`, `Credenza.Crypto` and `Credenza.Query`.
+verified definitions of `Credenza.Authz`, `Credenza.Crypto`, `Credenza.Query` and
+`Credenza.Relationship`.
 -/
 import Credenza.Authz
 import Credenza.Crypto
 import Credenza.Query
+import Credenza.Relationship
 
 namespace Oracle
 open Credenza.Authz
@@ -59,6 +61,14 @@ inductive Case
   /-- kind `query-subscribe`: a subscription over a trace -/
   | querySubscribe (s : Credenza.Query.QState) (g : Grant) (t0 : Time) (f : Credenza.Query.QFilter)
       (evs : List Credenza.Query.Ev)
+  /-- kind `relationship-step`: one event on a book at node time `now` (m2-relay-relationships) -/
+  | relStep (b : Credenza.Relationship.Book) (h : Credenza.Relationship.Actor) (now : Time)
+      (e : Credenza.Relationship.Event)
+  /-- kind `relationship-trace`: events in order -/
+  | relTrace (b : Credenza.Relationship.Book) (h : Credenza.Relationship.Actor)
+      (es : List (Time × Credenza.Relationship.Event))
+  /-- kind `relationship-admission`: `decide` over the state with the book's accepted peers -/
+  | relAdmission (b : Credenza.Relationship.Book) (s : State) (p : Policy) (m : Message)
   deriving DecidableEq, Repr
 
 /-- The result of a case. A `decide` result also carries `Policy.wf` of the case's policy, so the
@@ -74,6 +84,13 @@ inductive Result
   construction promises they are). -/
   | responses (a b : Credenza.Query.Response) (equal viewEqual : Bool)
   | outs (os : List Credenza.Query.Out)
+  /-- `relationship-step`: the new book and the receipt. -/
+  | relStep (b : Credenza.Relationship.Book) (r : Credenza.Relationship.Receipt)
+  /-- `relationship-trace`: the final book, the receipts and the accepted peers. -/
+  | relTrace (b : Credenza.Relationship.Book) (rs : List Credenza.Relationship.Receipt)
+      (accepted : List Vid)
+  /-- `relationship-admission`: the decision alone. -/
+  | relDecision (d : Decision)
   deriving DecidableEq, Repr
 
 def Case.kind : Case → String
@@ -84,6 +101,9 @@ def Case.kind : Case → String
   | .queryView .. => "query-view"
   | .queryNoninterference .. => "query-noninterference"
   | .querySubscribe .. => "query-subscribe"
+  | .relStep .. => "relationship-step"
+  | .relTrace .. => "relationship-trace"
+  | .relAdmission .. => "relationship-admission"
 
 /-- Run a case through the verified definitions. -/
 def Case.run : Case → Result
@@ -100,5 +120,13 @@ def Case.run : Case → Result
     .responses ra rb (ra == rb)
       (Credenza.Query.viewSet a p t at_ == Credenza.Query.viewSet b p t at_)
   | .querySubscribe s g t0 f evs => .outs (Credenza.Query.subscribe s g t0 f evs)
+  | .relStep b h t e =>
+    let r := Credenza.Relationship.step b h t e
+    .relStep r.1 r.2
+  | .relTrace b h es =>
+    let r := Credenza.Relationship.run b h es
+    .relTrace r.1 r.2 (Credenza.Relationship.accepted r.1)
+  | .relAdmission b s p m =>
+    .relDecision (Credenza.Authz.decide (Credenza.Relationship.withRelationships s b) p m)
 
 end Oracle

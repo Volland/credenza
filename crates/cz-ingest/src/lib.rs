@@ -19,6 +19,7 @@ mod pipeline;
 mod project;
 mod proofs;
 mod read;
+pub mod relationships;
 mod rules;
 mod state;
 pub mod vocab;
