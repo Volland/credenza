@@ -1,0 +1,113 @@
+//! The relay host (m2-relay-relationships, relay-host capability; design D1–D9, "Rust shape").
+//!
+//! - [`system`]: the system file (registry, routing; quotas and tombstones in later tasks);
+//! - [`tenants`]: one core instance per owner file, each its owner's single writer;
+//! - [`onboard`]: onboarding over TSP with the node delegation grant;
+//! - [`serve`]: messages and grantee reads, bounded by the node delegation;
+//! - [`Relay`]: all of them, under one root directory, for one node VID.
+#![forbid(unsafe_code)]
+
+pub mod onboard;
+pub mod serve;
+pub mod system;
+pub mod tenants;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use system::{Registration, SystemFile};
+use tenants::{Tenant, TenantPool};
+
+/// Why a relay operation failed.
+#[derive(Debug, thiserror::Error)]
+pub enum RelayError {
+    /// No hosted owner for the VID. The same refusal for a VID never hosted and one that left
+    /// (design D5).
+    #[error("unknown-owner")]
+    UnknownOwner,
+    #[error("store: {0}")]
+    Store(#[from] cz_store::StoreError),
+    #[error("ingest: {0}")]
+    Ingest(#[from] cz_ingest::IngestError),
+    #[error("core: {0}")]
+    Core(#[from] cz_core::CoreError),
+    #[error("graph: {0}")]
+    Graph(#[from] cz_store::tiramemsu::Error),
+    #[error("io: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+/// A relay rooted at one directory: `<root>/system/system.tm` and `<root>/owners/…`.
+pub struct Relay {
+    root: PathBuf,
+    /// The relay's node VID: the grantee of every node delegation.
+    node_vid: String,
+    /// The base TSP endpoint owners' endpoints are assigned under.
+    endpoint: String,
+    system: Arc<SystemFile>,
+    tenants: TenantPool,
+}
+
+impl Relay {
+    /// Opens (or creates) the relay of node VID `node_vid` under `root`, serving TSP at
+    /// `endpoint`.
+    ///
+    /// # Errors
+    ///
+    /// An I/O or graph failure.
+    pub fn open(root: &Path, node_vid: &str, endpoint: &str) -> Result<Relay, RelayError> {
+        Ok(Relay {
+            root: root.to_path_buf(),
+            node_vid: node_vid.to_string(),
+            endpoint: endpoint.to_string(),
+            system: Arc::new(SystemFile::open(root)?),
+            tenants: TenantPool::new(root),
+        })
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn node_vid(&self) -> &str {
+        &self.node_vid
+    }
+
+    pub fn system(&self) -> &SystemFile {
+        &self.system
+    }
+
+    pub fn tenants(&self) -> &TenantPool {
+        &self.tenants
+    }
+
+    /// Hosts an owner without onboarding: creates its owner file and registers it. [`Relay::onboard`]
+    /// is the way owners arrive; this is for tests and operator tooling.
+    ///
+    /// # Errors
+    ///
+    /// A store or graph failure.
+    pub fn host_owner(&self, r: &Registration) -> Result<Arc<Tenant>, RelayError> {
+        let t = self.tenants.create(&r.owner_vid)?;
+        self.system.register(r)?;
+        Ok(t)
+    }
+
+    /// The instance of a hosted owner.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownOwner`, or a store failure.
+    pub fn tenant(&self, owner_vid: &str) -> Result<Arc<Tenant>, RelayError> {
+        self.tenants.tenant(&self.system, owner_vid)
+    }
+
+    /// The instance serving a receiver VID, through the routing table.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownOwner`, or a store failure.
+    pub fn for_receiver(&self, receiver: &str) -> Result<Arc<Tenant>, RelayError> {
+        self.tenants.for_receiver(&self.system, receiver)
+    }
+}

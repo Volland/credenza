@@ -31,7 +31,8 @@ pub fn node_delegation_covers(
 }
 
 /// The protocol as a relay routes it: every `node` type the node delegation does not cover
-/// becomes `owner`.
+/// becomes `owner`. The system protocols are held by the relay whatever the delegation covers
+/// (ADR 0010) and keep their `node` custody.
 // @tg: implements:: [[openspec:protocol-definitions#Custody is declared per type]] {note: "relay routing"}
 pub fn relay_view(
     p: &Protocol,
@@ -42,6 +43,9 @@ pub fn relay_view(
     at: Time,
 ) -> Protocol {
     let mut out = p.clone();
+    if crate::system::is_system_hash(&p.hash) {
+        return out;
+    }
     for t in &mut out.rules {
         if t.custody == Custody::Node
             && !node_delegation_covers(&p.hash, &t.path, owner, node, grants, revoked, at)

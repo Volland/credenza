@@ -45,7 +45,8 @@ pub use panic::contain;
 pub use records::{RecordOp, RecordWrite, Subscription};
 pub use store::{
     DidSource, GrantResult, GrantSpec, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
-    Inputs, OpenMode, OwnerSignature, Store, data_cid, peer_did, protocol_hash, signed_message,
+    Inputs, OpenMode, OwnerSignature, Store, data_cid, peer_did, protocol_hash, signed_grant_write,
+    signed_message,
 };
 pub use tsp::{
     DidFetch, FetchFailure, FetchResponse, OwnerDid, ReceiveOutcome, ReceiveResult, ResolvedVid,

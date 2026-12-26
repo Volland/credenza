@@ -159,7 +159,11 @@ pub fn with_inputs<R>(
     let compiled = policy_at(store, at, &Catalogue::builtin(), &InputsRetentions(&grants))?;
     let mut grants = grants.with_max_depth(compiled.settings.max_depth);
     if let Some(n) = node {
-        grants = grants.with_node(n);
+        let held: Vec<&str> = cz_protocol::system::SYSTEM_DOCS
+            .iter()
+            .map(|(_, h, _)| *h)
+            .collect();
+        grants = grants.with_node(n).with_held(&held);
     }
     let inputs = PolicyInputs::new(&grants, compiled);
     Ok(f(&inputs))

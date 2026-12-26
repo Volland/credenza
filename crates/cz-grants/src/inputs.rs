@@ -51,6 +51,8 @@ pub struct GrantInputs<'a> {
     loaded: Vec<LoadedGrant>,
     max_depth: u64,
     node: Option<Vid>,
+    /// Protocols the relay holds whatever the node delegation covers: the system protocols.
+    held: Vec<Hash>,
 }
 
 impl<'a> GrantInputs<'a> {
@@ -90,6 +92,7 @@ impl<'a> GrantInputs<'a> {
             loaded,
             max_depth: base.max_depth(),
             node: None,
+            held: Vec::new(),
         };
         me.compile_protocols();
         Ok(me)
@@ -127,6 +130,15 @@ impl<'a> GrantInputs<'a> {
     #[must_use]
     pub fn with_node(mut self, node: &str) -> Self {
         self.node = Some(node.to_string());
+        self
+    }
+
+    /// On a relay: protocols (hash form) projected whatever the node delegation covers, because
+    /// the relay holds them for the owner: the system protocols (ADR 0010). Their writes stay
+    /// owner-only by their own rules.
+    #[must_use]
+    pub fn with_held(mut self, hashes: &[&str]) -> Self {
+        self.held = hashes.iter().map(|h| (*h).to_string()).collect();
         self
     }
 
@@ -509,6 +521,7 @@ impl GrantHooks for GrantInputs<'_> {
 
     fn relay_may_project(&self, state: &State, m: &ModelMessage) -> bool {
         match &self.node {
+            Some(_) if self.held.contains(&m.protocol) => true,
             Some(node) => node_may_process(state, node, &m.protocol, &m.path, m.at),
             None => true,
         }

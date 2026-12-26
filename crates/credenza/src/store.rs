@@ -488,37 +488,8 @@ impl Store {
         inputs: Option<&Inputs>,
         now_ms: i64,
     ) -> Result<GrantResult, CredenzaError> {
-        let scope: GrantScope = from_json(&spec.scope_json)?;
-        let credential = GrantCredential {
-            context: vec![
-                cz_grants::CREDENTIALS_V2.to_owned(),
-                cz_grants::GRANTS_CONTEXT.to_owned(),
-            ],
-            types: GRANT_TYPES.iter().map(|t| (*t).to_owned()).collect(),
-            issuer: spec.issuer.clone(),
-            subject: CredentialSubject {
-                id: spec.grantee.clone(),
-            },
-            kind: GrantKind::Delegation,
-            parent: spec.parent.clone(),
-            scope,
-            proof: None,
-        };
-        let signed = cz_grants::sign_document(
-            &credential.to_value(),
-            issuer_key.signing_key(),
-            &format!("{}#key-1", spec.issuer),
-            &rfc3339(now_ms)?,
-            cz_grants::proof::ASSERTION,
-            &mut crate::crypto::rng()?,
-        )?;
-        let grant_id = GrantCredential::from_value(signed.clone())
-            .map_err(|e| CredenzaError::DecodeError(e.to_string()))?
-            .id;
-        let data =
-            serde_json::to_vec(&signed).map_err(|e| CredenzaError::InternalError(e.to_string()))?;
-        let w = Write::grants(&spec.issuer, cz_grants::protocol::PATH_GRANT, &data);
-        let result = self.ingest_signed(w.sign(issuer_key, now_ms)?, inputs, now_ms)?;
+        let (grant_id, signed) = signed_grant_write(issuer_key, spec, now_ms)?;
+        let result = self.ingest_signed(signed, inputs, now_ms)?;
         Ok(GrantResult { grant_id, result })
     }
 
@@ -624,6 +595,53 @@ impl<'a> Write<'a> {
         let sig = key.sign_message(&m.to_string())?;
         Ok(cz_ingest::signed_form(&m, &sig, Some(self.data)))
     }
+}
+
+/// A grant issued by `spec.issuer` with `issuer_key` at node time `now_ms`, as the signed
+/// `credenza:grants` write (path `grant`) that carries it, with the grant id. This is what
+/// [`Store::issue_grant`] ingests, and what an owner sends a relay to onboard (relay-host "Owners
+/// onboard over TSP with a node delegation": a delegation to the node VID with `process` and
+/// `read`).
+///
+/// # Errors
+///
+/// A scope that does not parse, or a signing failure.
+pub fn signed_grant_write(
+    issuer_key: &CompositeKey,
+    spec: &GrantSpec,
+    now_ms: i64,
+) -> Result<(String, Vec<u8>), CredenzaError> {
+    let scope: GrantScope = from_json(&spec.scope_json)?;
+    let credential = GrantCredential {
+        context: vec![
+            cz_grants::CREDENTIALS_V2.to_owned(),
+            cz_grants::GRANTS_CONTEXT.to_owned(),
+        ],
+        types: GRANT_TYPES.iter().map(|t| (*t).to_owned()).collect(),
+        issuer: spec.issuer.clone(),
+        subject: CredentialSubject {
+            id: spec.grantee.clone(),
+        },
+        kind: GrantKind::Delegation,
+        parent: spec.parent.clone(),
+        scope,
+        proof: None,
+    };
+    let signed = cz_grants::sign_document(
+        &credential.to_value(),
+        issuer_key.signing_key(),
+        &format!("{}#key-1", spec.issuer),
+        &rfc3339(now_ms)?,
+        cz_grants::proof::ASSERTION,
+        &mut crate::crypto::rng()?,
+    )?;
+    let grant_id = GrantCredential::from_value(signed.clone())
+        .map_err(|e| CredenzaError::DecodeError(e.to_string()))?
+        .id;
+    let data =
+        serde_json::to_vec(&signed).map_err(|e| CredenzaError::InternalError(e.to_string()))?;
+    let w = Write::grants(&spec.issuer, cz_grants::protocol::PATH_GRANT, &data);
+    Ok((grant_id, w.sign(issuer_key, now_ms)?))
 }
 
 /// The RFC 3339 instant of node time `now_ms`.

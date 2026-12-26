@@ -100,19 +100,19 @@
   - **Spec:** design D10–D14, "Rust shape".
   - **Proof:** refines `step` (design "Capability model").
   - **Verify:** `cargo test --locked -p cz-relationship` → ok.
-- [ ] 5.2 `credenza-relay`: one core instance per owner file, and the system file (registry, quotas, routing, tombstones).
+- [x] 5.2 `credenza-relay`: one core instance per owner file, and the system file (registry, quotas, routing, tombstones).
   - **Spec:** [[openspec:relay-host#One core instance per owner file]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay instances` → ok.
-- [ ] 5.3 A system-file dump test: no record content, projections, receipts or owner-custody bytes.
+- [x] 5.3 A system-file dump test: no record content, projections, receipts or owner-custody bytes.
   - **Spec:** [[openspec:relay-host#The system file holds only routing, quotas and registry]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay system_file` → ok.
-- [ ] 5.4 Onboarding as a TSP message carrying the node delegation grant.
+- [x] 5.4 Onboarding as a TSP message carrying the node delegation grant.
   - **Spec:** [[openspec:relay-host#Owners onboard over TSP with a node delegation]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay onboarding` → ok.
-- [ ] 5.5 Bound node-custody processing by the delegation grant's scope.
+- [x] 5.5 Bound node-custody processing by the delegation grant's scope.
   - **Spec:** [[openspec:relay-host#Node-custody processing is bounded by the delegation grant]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay delegation_bound` → ok.
@@ -120,6 +120,7 @@
   - **Spec:** [[openspec:relay-host#Owner files open on demand]]; design D2.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay open_on_demand` → ok.
+  - **Status:** the LRU of handles is in `crates/credenza-relay/src/tenants.rs` and its three scenarios pass; the P11 leases wait on 1.3 (tiramemsu pin), so the task stays open.
 - [ ] 5.7 Envelope-stage quotas (`quota-bytes`, `quota-messages`, `rate-limit`).
   - **Spec:** [[openspec:relay-host#Quotas are enforced at the envelope stage]]; design D4.
   - **Proof:** n/a (ordinary).

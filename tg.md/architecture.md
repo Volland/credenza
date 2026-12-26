@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships, relay-host]
 ---
 # Architecture
 
@@ -245,3 +245,18 @@ A step applies one event (request, inbound request, accept, approve, decline, ca
 `crates/cz-relationship` is the Rust side. Module `machine` ports `step` name for name, over the serde mirrors in `cz-model::relationship`. Module `tsp` maps `tsp_sdk` control messages to events and derives sends and owner notifications from `applied` receipts only; a cancel moves only the sender or its own nested VIDs. Module `store` reads the book and each peer's receipts back. The write, one receipt item per event under `credenza:relationships` with the changed entries and block list in one owner-file transaction, is `cz_ingest::relationships::record_relationship`, since ingest is the only code that writes owner stores.
 
 On the Rust side, `cz-oracle` runs the same three kinds through `cz-relationship` (`crates/cz-oracle/tests/relationships.rs`). Its generators draw books over four peers and two pairwise VIDs, every mode, both hosts and node times on both sides of `declinedAt + cooldown`. Every trace is replayed with each event delivered twice, and every registered bucket must fill.
+
+## Relay host
+
+`credenza-relay` hosts each owner as one tiramemsu file and blob directory, opened by the same `cz-store` and ingest as the device, beside a system file that holds only registry and routing.
+
+- cites:: [[decisions#File per owner VID]] {intent: usesMethodIn}
+- cites:: [[decisions#Node VID and custody]] {intent: usesMethodIn}
+- cites:: [[decisions#Grants as VCs]] {intent: usesMethodIn}
+- cites:: [[decisions-protocols#System protocols are built in]] {intent: usesMethodIn}
+
+Module `tenants` keeps one instance per owner, named by the SHA-256 of the owner VID under `<root>/owners`. Each instance is its owner's single writer: concurrent writes run in one order, each at node time `max(clock, last + 1)`. Files open on demand. At most `maxOpenOwners` (default 1024) stay open, and the least recently used idle one closes to make room. A file whose handle is held, by a write in progress or a live subscription, is never closed; when all are busy the new file opens above the cap with a capacity warning. A reopened instance starts from the highest `receivedAt` in its file, so node time keeps rising across a close. Module `system` is a separate tiramemsu file, `<root>/system/system.tm`. It holds the owner registry (owner VID, store name, node delegation grant id, onboarding and offboarding times) and the routing table from receiver VID to owner. Its subjects are named by VID hashes, and nothing in it comes from a message payload. A receiver VID is routed through that table alone, without opening any other owner file.
+
+Module `onboard` hosts an owner that sends the node VID, over an accepted TSP relationship, its `did:webvh` log (signed for import) and a `credenza:grants` write carrying a delegation to the node VID with `process` and `read`. The shape of the grant is checked before any file exists. Then the file is created, the log imported and the grant ingested through the ordinary pipeline. Any failure refuses `(admission, "onboard-invalid")` and removes the new file. Onboarding again keeps the file and stores the new grant. The owner side builds the write with the facade's `signed_grant_write`, the same function `Store::issue_grant` ingests.
+
+Module `serve` is the relay's message and read path. `Relay::receive` ingests in the owning instance as host `relay` with the node VID. Its inputs relate every peer the owner's relationship book has accepted. A node-custody type is projected only while a node delegation valid at the message's node time covers it with `process` and `read`; otherwise the message is a receipt held for the owner. The system protocols are exempt: the relay holds them for the owner, and their writes stay owner-only. `Relay::serve_read` serves a grantee read under the same bound, refusing `(admission, "no-authority")` from the delegation's revocation on.

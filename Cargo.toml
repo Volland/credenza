@@ -21,6 +21,7 @@ members = [
     "crates/cz-protocol",
     "crates/cz-query",
     "crates/cz-relationship",
+    "crates/credenza-relay",
     "crates/cz-resolve",
     "crates/cz-tsp",
     "crates/cz-push",
