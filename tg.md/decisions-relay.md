@@ -6,7 +6,240 @@ openspec: [relationships]
 ---
 # M2 relay and relationship decisions
 
-Decisions of the `m2-relay-relationships` change. Its design decisions D1–D17 are recorded here with task 9.1; the sections below were made while building the Lean relationship model.
+Decisions of the `m2-relay-relationships` change: its design decisions D1–D17 first, then those made while building it, from the Lean relationship model to the facade.
+
+## One core instance per owner, plus a system file
+
+D1: The relay embeds the same core as the device. Each owner's data lives in its own tiramemsu file and blob directory. The relay's own state (registry, quotas, routing) lives in a separate system file that holds no owner content.
+
+- motivated_by:: [[decisions#File per owner VID]] {weight: primary}
+- motivated_by:: [[constraints#Tiramemsu single writer]]
+
+<option id="core-per-owner" outcome="chosen">
+
+Physical isolation. Backup, export and erasure work per file, and owner files are not read across tenants.
+
+</option>
+
+<option id="shared-database" outcome="rejected">
+
+One database with an owner column. Cross-tenant leaks become one missing `WHERE` away, and per-owner erasure gets harder.
+
+</option>
+
+## Open on demand with an LRU of handles
+
+D2: At most `maxOpenOwners` files (default 1024) are open. Busy files, those with an open transaction or a live subscription, are never evicted.
+
+- motivated_by:: [[decisions#File per owner VID]]
+
+<option id="lru-handles" outcome="chosen">
+
+Bounded file descriptors and memory for thousands of owners.
+
+</option>
+
+<option id="all-open" outcome="rejected">
+
+Keep every file open. Runs out of file descriptors past a few thousand owners.
+
+</option>
+
+## Onboarding is a TSP message carrying the node delegation grant
+
+D3: The owner grants the node VID `process` and `read` on chosen node-custody protocols. Revoking that grant turns off node processing from that node time on.
+
+- motivated_by:: [[decisions#Node VID and custody]] {weight: primary}
+- motivated_by:: [[decisions#Grants as VCs]]
+- motivated_by:: [[decisions#TSP only]]
+
+<option id="grant-onboarding" outcome="chosen">
+
+The node delegation is "just a grant" (ADR 0006), so the authorization model already covers it.
+
+</option>
+
+<option id="web-signup" outcome="rejected">
+
+A web sign-up form. It is a second, non-TSP API, and it would leave no signed evidence of what the owner delegated.
+
+</option>
+
+## Quotas at the envelope stage
+
+D4: Bytes, messages per rolling 24 hours of node time, and per-sender rate are all checked before decryption, so they apply equally to owner-custody messages. The owner is exempt from the rate limit but not from the byte quota.
+
+- motivated_by:: [[decisions#Restrict-only policy]] {weight: primary}
+
+## Indistinguishable unknown owners
+
+D5: A VID that was never hosted and one that has offboarded get byte-identical refusals and no receipt, so the relay is not an oracle for who it hosts.
+
+- motivated_by:: [[decisions#File per owner VID]]
+
+## Consistent per-owner backups
+
+D6: Each backup is a file snapshot at transaction `t` plus the blob set referenced up to `t`. Because blobs are written before the commit, any extra blobs are orphans, collected on restore.
+
+- motivated_by:: [[decisions#Receipts and blobs]] {weight: primary}
+- motivated_by:: [[constraints#Right to erasure]]
+
+## Offboarded owners leave a keyed tombstone
+
+D7: After the grace period the system file keeps `HMAC-SHA-256(relay tombstone key, owner VID)` with the offboarding and deletion times, so the operator can confirm when an owner left (disputes, abuse reports).
+
+- motivated_by:: [[decisions#Node VID and custody]]
+- -contradicts:: [[constraints#Right to erasure]] {reason: "a keyed tombstone of the owner VID outlives deletion; accepted for operator accountability"}
+
+No routing or refusal reads it, so unknown-owner refusals stay identical. The tombstone is pseudonymous, not erased: it remains personal data while the relay holds the key. Settled with the owner on 2026-12-23.
+
+<option id="hmac-tombstone" outcome="chosen">
+
+Keep a keyed hash and the times, indefinitely.
+
+</option>
+
+<option id="no-tombstone" outcome="rejected">
+
+Delete everything and log an anonymous deletion event. Full erasure, but the operator cannot show when an owner left.
+
+</option>
+
+<option id="tombstone-ttl" outcome="rejected">
+
+Keep the tombstone for a fixed period, then delete it. Needs a second deletion job.
+
+</option>
+
+## Refused messages count toward the message quota
+
+D8: Every message that passes the envelope stage counts, admitted or not: decryption and checks cost the relay the same, and refusal must not be a free way to spend relay CPU. The counter lives in the system file, outside the owner transaction.
+
+- motivated_by:: [[decisions#File per owner VID]]
+
+Settled with the owner on 2026-12-23.
+
+## Node acceptance forms a node-VID relationship
+
+D9: Under `nodeMayAccept`, the relay forms the TSP relationship between the peer and the node VID and records `accepted` in the owner's book; the owner's core nests the owner-to-peer relationship over it when next online.
+
+- motivated_by:: [[decisions#Node VID and custody]] {weight: primary}
+
+It works with standard TSP and never needs an owner key on the relay (adr:0010). Until the nested relationship exists, the peer can send node-custody types only. Settled with the owner on 2026-12-23.
+
+<option id="node-vid-then-nest" outcome="chosen">
+
+Standard TSP, no owner key on the relay.
+
+</option>
+
+<option id="intermediary-accept" outcome="rejected">
+
+The relay sends the accept for the owner VID as its intermediary. Needs an SDK feature that may not exist.
+
+</option>
+
+## Relationship book in the owner file, stepped by a verified machine
+
+D10: Relationship state lives in the owner's tiramemsu file under the system protocol `credenza:relationships`, as receipts written by `Credenza.Relationship.step`. The accepted set is what `decide` reads as `State.relationships`.
+
+- motivated_by:: [[decisions#Restrict-only policy]] {weight: primary, note: "first contact needs a TSP relationship"}
+- motivated_by:: [[constraints#TSP wire protocol]]
+- motivated_by:: [[decisions#Lean-guided specification]]
+- motivated_by:: [[constraints#Tiramemsu never forgets]]
+
+<option id="book-in-owner-file" outcome="chosen">
+
+One book per owner file, a closed state machine with one receipt per event. History is a transaction-time query, and the refinement into admission is a single definitional equation (`withRelationships`).
+
+</option>
+
+<option id="tsp-sdk-store-only" outcome="rejected">
+
+Rely on `tsp_sdk`'s own relationship store. It has no acceptance modes, no block list and no history, and its state would have to be mirrored into the Lean model anyway.
+
+</option>
+
+## Who accepts while the owner is offline
+
+D11: Inbound requests usually reach the relay first.
+
+- motivated_by:: [[decisions#Node VID and custody]]
+- motivated_by:: [[decisions#Agents as delegated VIDs]]
+
+The relay's core may approve under `auto` or `vpGated` only if the owner delegated relationship acceptance to the node (`nodeMayAccept`, set by policy and backed by the node's delegation grant including `process` on `credenza:relationships`). Otherwise the request waits as `pending` for an owner device. Under `ownerApproved` the node never accepts.
+
+<option id="node-accepts-under-delegation" outcome="chosen">
+
+Strangers get a timely answer when the owner opts in, and owner keys stay off the relay: the accept is sent by the relay as the owner's TSP intermediary under the node delegation.
+
+</option>
+
+<option id="owner-only-accept" outcome="rejected">
+
+Only an owner device accepts. Simple, but `auto` mode would mean "auto when the phone is online".
+
+</option>
+
+<option id="relay-accepts-always" outcome="rejected">
+
+The relay accepts on any `auto` policy without a delegation. That gives the node authority the owner never granted.
+
+</option>
+
+## Declines are rate limited by a cooldown in node time; blocks are absolute
+
+D12: A declined peer may retry after `cooldown` (policy, default 24 h of node time). A blocked VID can never be accepted, and unblocking does not restore a relationship.
+
+- motivated_by:: [[decisions#Restrict-only policy]]
+
+<option id="cooldown-and-block" outcome="chosen">
+
+Cheap, observable, and provable as two theorems.
+
+</option>
+
+<option id="permanent-decline" outcome="rejected">
+
+A decline that lasts forever turns a mistaken click into a permanent block; the block list already serves that purpose.
+
+</option>
+
+## Nested (pairwise) relationships hang off an accepted outer relationship
+
+D13: A `did:peer:2` pairwise VID formed in TSP nested mode is accepted only under an accepted outer VID and is cancelled with it.
+
+- motivated_by:: [[decisions#VID methods and TSP stack]]
+
+## Failed VP-gated requests write a receipt only
+
+D14: A request refused under `vpGated` leaves an `ignored` receipt in `credenza:relationships` and does not notify the owner, so strangers cannot make the owner's device buzz. An owner who wants a notification adds a post-stage effect in policy.
+
+- motivated_by:: [[decisions#Restrict-only policy]]
+
+Settled with the owner on 2026-12-23.
+
+## Stage-one policy runs here
+
+D15: The two stage-1 policy-records requirements ("Rate limits use node-time windows", "Size, quota and block list at the envelope") are carried here because the envelope first exists on the relay.
+
+- motivated_by:: [[decisions#Restrict-only policy]] {weight: primary}
+
+Their design is `m1-protocols-grants-policy` D21 (stage 1 runs on the relay before decryption) and D22 (sliding per-sender windows in node time). `m1-protocols-grants-policy` already compiles and checks envelope rules (`Policy.wf`); this change evaluates them.
+
+## Built on `m2-tsp-identity`
+
+D16: The relay receives through `cz-tsp`, resolves through `cz-resolve` and wakes devices through `cz-push`. Relationship control messages come from the pinned `tsp_sdk` (P10).
+
+- motivated_by:: [[decisions#TSP only]]
+
+The node-VID acceptance of D9 uses ordinary TSP relationships between the peer and the node VID.
+
+## Lean first for relationships
+
+D17: `relationships` is critical path. Its model, the 21 theorems and the three oracle kinds come before `cz-relationship`. `relay-host` and stage-1 policy are ordinary: they refine M0 `route` and `decide` and are checked through those kinds.
+
+- motivated_by:: [[decisions#Lean-guided specification]] {weight: primary}
 
 ## Nested relationships are one level deep
 

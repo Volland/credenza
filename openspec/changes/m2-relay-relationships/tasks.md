@@ -205,7 +205,7 @@
 
 ## 9. Docs and typed graph
 
-- [ ] 9.1 Record D1–D17 as `type: Decision` sections in a new `tg.md/decisions-relay.md`, with D7's `-contradicts:: [[constraints#Right to erasure]]` edge, and add the `relay-host` and `relationships` sections to `tg.md/architecture.md`.
+- [x] 9.1 Record D1–D17 as `type: Decision` sections in a new `tg.md/decisions-relay.md`, with D7's `-contradicts:: [[constraints#Right to erasure]]` edge, and add the `relay-host` and `relationships` sections to `tg.md/architecture.md`.
   - **Spec:** design "Decisions".
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg check` → all checks passed; `tg ontology check` → agree.

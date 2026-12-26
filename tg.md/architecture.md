@@ -247,6 +247,12 @@ Each owner keeps a book of per-peer relationship states, changed only by the Lea
 - cites:: [[decisions-relay#Cancels cascade whatever the outer peer's state]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#Unlisted table cells are ignored with a named rule]] {intent: usesMethodIn}
 - cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
+- cites:: [[decisions-relay#Relationship book in the owner file, stepped by a verified machine]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Who accepts while the owner is offline]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Declines are rate limited by a cooldown in node time; blocks are absolute]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Nested (pairwise) relationships hang off an accepted outer relationship]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Failed VP-gated requests write a receipt only]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Lean first for relationships]] {intent: usesMethodIn}
 
 A step applies one event (request, inbound request, accept, approve, decline, cancel, block, unblock) at node time and returns one receipt, `applied <state>` or `ignored <rule>`. Events from the owner's own VID and unauthenticated control messages never change the book. The 21 theorems in `lean/CredenzaProofs/Relationship/` prove the table closed, local, idempotent and invariant-preserving, and that a peer not accepted is refused `relationship-required`. The oracle kinds `relationship-step`, `relationship-trace` and `relationship-admission` run the hand-written corpus `lean/oracle/cases/relationships/`, one case per scenario, covering every table row and ignore rule.
 
@@ -264,6 +270,16 @@ Each `relationships` scenario is also named by one Rust test. `crates/cz-relatio
 - cites:: [[decisions#Node VID and custody]] {intent: usesMethodIn}
 - cites:: [[decisions#Grants as VCs]] {intent: usesMethodIn}
 - cites:: [[decisions-protocols#System protocols are built in]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#One core instance per owner, plus a system file]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Open on demand with an LRU of handles]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Onboarding is a TSP message carrying the node delegation grant]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Quotas at the envelope stage]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Indistinguishable unknown owners]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Consistent per-owner backups]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Offboarded owners leave a keyed tombstone]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Refused messages count toward the message quota]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Node acceptance forms a node-VID relationship]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Stage-one policy runs here]] {intent: usesMethodIn}
 
 Module `tenants` keeps one instance per owner, named by the SHA-256 of the owner VID under `<root>/owners`. Each instance is its owner's single writer: concurrent writes run in one order, each at node time `max(clock, last + 1)`. Files open on demand. At most `maxOpenOwners` (default 1024) stay open, and the least recently used idle one closes to make room. A file whose handle is held, by a write in progress or a live subscription, is never closed; when all are busy the new file opens above the cap with a capacity warning. A reopened instance starts from the highest `receivedAt` in its file, so node time keeps rising across a close. Module `system` is a separate tiramemsu file, `<root>/system/system.tm`. It holds the owner registry (owner VID, store name, node delegation grant id, onboarding and offboarding times), the routing table from receiver VID to owner, and per-owner quota settings and per-minute message counts. Its subjects are named by VID hashes, and nothing in it comes from a message payload. A receiver VID is routed through that table alone, without opening any other owner file.
 
