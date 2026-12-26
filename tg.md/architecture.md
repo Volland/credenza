@@ -105,6 +105,8 @@ Artifacts: a Python wheel (maturin, `py3-none`), a Node addon (`bindings/node`),
 
 Since `m2-tsp-identity` the facade also carries TSP: `TspParty`, `OwnerDid.onboard`, `Resolver`, `seal_to_owner`, `chunk_data`, `Store.receive` and `Store.expire_uploads`, with the host's DID fetch lent per call (see [[decisions-bindings#TSP through the facade with a lent host fetch]]).
 
+Since `m2-relay-relationships` it also builds the relay's onboarding and offboarding payloads (`OwnerDid.onboard_payload`, `OwnerDid.offboard_payload`) and steps the owner's relationship book on a `Store`: `relationship_request`, `relationship_receive`, `relationship_approve`, `relationship_decline`, `relationship_cancel`, `relationship_block` and `relationship_state`. Each step returns a `RelationshipResult` with the TSP message to send (see [[decisions-relay#The facade steps the owner's book and returns the TSP message to send]]).
+
 
 ## Owner storage
 

@@ -82,6 +82,10 @@ export declare class OwnerDid {
   log(): Buffer
   /** Publish `party`'s TSP methods and the route in a new version; the new log. */
   onboard(party: TspParty, route: Array<string>, nowMs: number): Buffer
+  /** The relay's `onboard` payload: the log signed for import and the node delegation write. */
+  onboardPayload(assertionKey: CompositeKey, delegation: GrantSpec, nowMs: number): Buffer
+  /** The offboarding request: the revocation of the node delegation `grant_id`. */
+  offboardPayload(assertionKey: CompositeKey, grantId: string, nowMs: number): Buffer
 }
 
 export declare class PinManifest {
@@ -137,6 +141,20 @@ export declare class Store {
   receive(owner: TspParty, envelope: Buffer, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): ReceiveResult
   /** Expire chunked uploads whose window ended; the receipts written. */
   expireUploads(nowMs: number): Array<string>
+  /** The state of the owner's relationship with `peer`. */
+  relationshipState(peer: string): string
+  /** The owner asks `peer` for a relationship; the TSP request to send. */
+  relationshipRequest(owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): RelationshipResult
+  /** Receive `peer`'s relationship request, accept or cancel sent to the owner VID. */
+  relationshipReceive(owner: TspParty, peer: string, envelope: Buffer, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): RelationshipResult
+  /** The owner approves `peer`'s pending request; the TSP accept to send. */
+  relationshipApprove(owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): RelationshipResult
+  /** The owner declines `peer`'s pending request; the peer is not told. */
+  relationshipDecline(peer: string, inputs: Inputs | undefined | null, nowMs: number): RelationshipResult
+  /** The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live. */
+  relationshipCancel(owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): RelationshipResult
+  /** The owner blocks `peer`; the TSP cancel to send, when the relationship was live. */
+  relationshipBlock(owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): RelationshipResult
 }
 
 /**
@@ -376,6 +394,16 @@ export interface RecordWrite {
   grant?: string
   data?: Buffer
   dataFormat?: string
+}
+
+/** What a relationship step did; `envelope` is the TSP message to send to the peer. */
+export interface RelationshipResult {
+  peer: string
+  applied: boolean
+  state: string
+  rule?: string
+  receipt?: string
+  envelope?: Buffer
 }
 
 export interface ResolvedVid {

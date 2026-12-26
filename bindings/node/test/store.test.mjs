@@ -104,3 +104,31 @@ test('records errors are typed', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+// @tg: [[openspec:language-bindings#Same API in every language]]
+test('relay payloads and the relationship book', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'credenza-'))
+  try {
+    const key = core.CompositeKey.generate()
+    const did = core.OwnerDid.create('alice.example.org', key, core.CompositeKey.generate(), core.XWingKey.generate(), 1_800_000_000_000)
+    const owner = did.did()
+    const delegation = {
+      issuer: owner,
+      grantee: 'did:web:relay.example.org',
+      scopeJson: '{"protocol":"P1","protocolPath":[],"actions":["process","read"],"validFrom":"2027-01-01T00:00:00Z"}',
+    }
+    const payload = JSON.parse(did.onboardPayload(key, delegation, 1_800_000_000_100).toString())
+    assert.deepEqual(Object.keys(payload).sort(), ['didLog', 'grantWrite', 'importSignature'])
+    assert.ok(did.offboardPayload(key, 'urn:cz:grant:x', 1_800_000_000_200).length > 0)
+
+    const store = core.Store.open(dir, owner, 'create')
+    assert.equal(store.relationshipState('did:example:bob'), 'none')
+    const r = store.relationshipDecline('did:example:bob', null, 1_800_000_000_300)
+    assert.equal(r.applied, false)
+    assert.ok(r.rule)
+    assert.ok(r.receipt)
+    assert.equal(r.envelope, undefined)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

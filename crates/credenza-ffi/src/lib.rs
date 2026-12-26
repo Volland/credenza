@@ -9,7 +9,8 @@
 use credenza::{
     CanonHash, Custody, ExpandOptions, FetchFailure, FetchResponse, GrantResult, GrantSpec, Host,
     ImportOutcome, ImportResult, IngestOutcome, IngestResult, Limits, OpenMode, OwnerSignature,
-    ReceiveOutcome, ReceiveResult, RecordOp, RecordWrite, ResolvedVid, Sealed, Strength,
+    ReceiveOutcome, ReceiveResult, RecordOp, RecordWrite, RelationshipResult, ResolvedVid, Sealed,
+    Strength,
 };
 use std::sync::Arc;
 
@@ -768,6 +769,141 @@ impl Store {
     pub fn expire_uploads(&self, now_ms: i64) -> Res<Vec<String>> {
         contain(|| self.0.expire_uploads(now_ms))
     }
+
+    /// The state of the owner's relationship with `peer`.
+    pub fn relationship_state(&self, peer: String) -> Res<String> {
+        contain(|| self.0.relationship_state(&peer))
+    }
+
+    /// The owner asks `peer` for a relationship; the TSP request to send.
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_request(
+        &self,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Arc<dyn DidFetch>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<RelationshipResult> {
+        contain(|| {
+            self.0.relationship_request(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(fetch),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_receive(
+        &self,
+        owner: &TspParty,
+        peer: String,
+        envelope: Vec<u8>,
+        resolver: &Resolver,
+        fetch: Arc<dyn DidFetch>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<RelationshipResult> {
+        contain(|| {
+            self.0.relationship_receive(
+                &owner.0,
+                &peer,
+                &envelope,
+                &resolver.0,
+                &HostFetch(fetch),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// The owner approves `peer`'s pending request; the TSP accept to send.
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_approve(
+        &self,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Arc<dyn DidFetch>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<RelationshipResult> {
+        contain(|| {
+            self.0.relationship_approve(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(fetch),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// The owner declines `peer`'s pending request; the peer is not told.
+    pub fn relationship_decline(
+        &self,
+        peer: String,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<RelationshipResult> {
+        contain(|| {
+            self.0
+                .relationship_decline(&peer, inputs.as_deref().map(|i| &i.0), now_ms)
+        })
+    }
+
+    /// The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_cancel(
+        &self,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Arc<dyn DidFetch>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<RelationshipResult> {
+        contain(|| {
+            self.0.relationship_cancel(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(fetch),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_block(
+        &self,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Arc<dyn DidFetch>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<RelationshipResult> {
+        contain(|| {
+            self.0.relationship_block(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(fetch),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
 }
 
 #[uniffi::export]
@@ -850,6 +986,16 @@ pub struct ReceiveResult {
     pub rule: Option<String>,
     pub receipt: Option<String>,
     pub error: Option<String>,
+}
+
+#[uniffi::remote(Record)]
+pub struct RelationshipResult {
+    pub peer: String,
+    pub applied: bool,
+    pub state: String,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+    pub envelope: Option<Vec<u8>>,
 }
 
 /// The host's HTTPS GET for DID resolution (the one network exception besides push): no
@@ -967,6 +1113,29 @@ impl OwnerDid {
     /// Publish `party`'s TSP methods and the route in a new version; the new log.
     pub fn onboard(&self, party: &TspParty, route: Vec<String>, now_ms: i64) -> Res<Vec<u8>> {
         contain(|| self.0.onboard(&party.0, &route, now_ms))
+    }
+
+    /// The relay's `onboard` payload: the log signed for import and the node delegation write.
+    pub fn onboard_payload(
+        &self,
+        assertion_key: &CompositeKey,
+        delegation: GrantSpec,
+        now_ms: i64,
+    ) -> Res<Vec<u8>> {
+        contain(|| {
+            self.0
+                .onboard_payload(&assertion_key.0, &delegation, now_ms)
+        })
+    }
+
+    /// The offboarding request: the revocation of the node delegation `grant_id`.
+    pub fn offboard_payload(
+        &self,
+        assertion_key: &CompositeKey,
+        grant_id: String,
+        now_ms: i64,
+    ) -> Res<Vec<u8>> {
+        contain(|| self.0.offboard_payload(&assertion_key.0, &grant_id, now_ms))
     }
 }
 

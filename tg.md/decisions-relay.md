@@ -158,3 +158,12 @@ A thread table in the system file. It would put correspondents' VIDs in the syst
 Persisting the node's `tsp_sdk` wallet state. That makes a second record of every relationship, which can drift from the book the machine decides on.
 
 </option>
+
+## The facade steps the owner's book and returns the TSP message to send
+
+The `credenza` facade exposes the owner's relationship book on its `Store`: request, receive, approve, decline, cancel and block. Each step returns its receipt and the sealed TSP message for the host to send.
+
+- motivated_by:: [[decisions-bindings#M0 bindings decisions#One facade for every binding]] {weight: primary}
+- motivated_by:: [[decisions-relay#Peer cancels reach the relay through the thread kept in the book]] {note: "the same thread record on the owner's core"}
+
+The facade opens no socket, so a step that the machine says sends something (`SendRequest`, `SendAccept`, `SendCancel`) returns the message sealed with the owner's party. Each request's thread digest is recorded on the peer's entry, as on the relay, so an accept or cancel made later opens in a fresh endpoint. `relationship_receive` takes the VID the message claims to come from, as the relay's `RelationshipRequest` does: TSP introduces a requester by a long-form VID that does not resolve, while the book names the peer by its own VID. The message must open with that VID's keys, or nothing is recorded. `OwnerDid::onboard_payload` and `OwnerDid::offboard_payload` build what the relay's onboarding and offboarding take. The relay's `tests/onboarding.rs` checks the round trip, and `crates/credenza/tests/relationships.rs` covers the book.

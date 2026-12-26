@@ -82,3 +82,31 @@ def test_records_errors_are_typed(tmp_path):
     sub = store.subscribe("", "zQmnope", None, 0)
     assert store.poll(sub, None, 0) == ['{"error":"NoAuthority"}']
     assert json.loads(store.query("{}", None, None, 0))["rows"] == []
+
+
+# @tg: [[openspec:language-bindings#Same API in every language]]
+def test_relay_and_relationships(tmp_path):
+    """The relay payloads and the owner's relationship book (m2-relay-relationships task 7.1)."""
+    key = c.CompositeKey.generate()
+    did = c.OwnerDid.create("alice.example.org", key, c.CompositeKey.generate(), c.XWingKey.generate(), 1_800_000_000_000)
+    owner = did.did()
+    node = "did:web:relay.example.org"
+    delegation = c.GrantSpec(
+        issuer=owner,
+        grantee=node,
+        scope_json='{"protocol":"P1","protocolPath":[],"actions":["process","read"],"validFrom":"2027-01-01T00:00:00Z"}',
+        parent=None,
+    )
+    payload = json.loads(did.onboard_payload(key, delegation, 1_800_000_000_100))
+    assert sorted(payload) == ["didLog", "grantWrite", "importSignature"]
+    assert payload["didLog"].startswith("u") and payload["grantWrite"].startswith("u")
+    assert len(did.offboard_payload(key, "urn:cz:grant:x", 1_800_000_000_200)) > 0
+
+    store = c.Store.open(str(tmp_path), owner, c.OpenMode.CREATE)
+    assert store.relationship_state("did:example:bob") == "none"
+    # nothing to decline: ignored with a named rule, and nothing to send
+    r = store.relationship_decline("did:example:bob", None, 1_800_000_000_300)
+    assert not r.applied
+    assert r.rule
+    assert r.receipt
+    assert r.envelope is None

@@ -676,6 +676,7 @@ dependencies = [
  "cz-policy",
  "cz-protocol",
  "cz-query",
+ "cz-relationship",
  "cz-resolve",
  "cz-store",
  "cz-store-native",
@@ -689,6 +690,7 @@ dependencies = [
  "static_assertions",
  "tempfile",
  "thiserror 2.0.21",
+ "tsp_sdk",
  "url",
  "zeroize",
 ]

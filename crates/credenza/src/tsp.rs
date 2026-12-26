@@ -259,6 +259,10 @@ impl TspParty {
         self.party.vid().to_owned()
     }
 
+    pub(crate) fn party(&self) -> &Party {
+        &self.party
+    }
+
     pub fn endpoint(&self) -> String {
         self.party.endpoint().to_string()
     }

@@ -63,6 +63,16 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   now_ms)` opens a message sealed to the store's owner and admits it, returning a
   `ReceiveResult` (outcome admitted, existing, refused, receiptOnly or pending for a chunk or a
   message waiting for chunks); `Store.expire_uploads(now_ms)` ends incomplete uploads.
+- Relay and relationships: `OwnerDid.onboard_payload(assertion_key, delegation, now_ms)` builds the
+  relay's `onboard` payload (the log signed for import and the node delegation write) and
+  `OwnerDid.offboard_payload(assertion_key, grant_id, now_ms)` the revocation that offboards; the
+  host sends both to the relay's node VID over TSP. The owner's relationship book:
+  `Store.relationship_request`, `relationship_approve`, `relationship_cancel` and
+  `relationship_block` (each `owner, peer, resolver, fetch, inputs, now_ms`),
+  `Store.relationship_decline(peer, inputs, now_ms)`, `Store.relationship_receive(owner, peer,
+  envelope, resolver, fetch, inputs, now_ms)` for a peer's request, accept or cancel, and
+  `Store.relationship_state(peer)`. Each step returns a `RelationshipResult` (`applied`, the
+  peer's `state`, the ignoring `rule`, the `receipt`, and the TSP `envelope` to send, if any).
 - Errors: one `CredenzaError` type (`CredenzaException` in Kotlin) whose `code` is the variant
   name (`MalformedSignature`, `KeyUnwrapFailed`, `StoreLocked`, `InternalError`, …) and whose `detail` is the
   text (Node: the `Error`'s `message`). A panic inside the core surfaces as `InternalError`

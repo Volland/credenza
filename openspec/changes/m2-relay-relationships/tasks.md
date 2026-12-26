@@ -183,7 +183,7 @@
 
 ## 7. API and bindings
 
-- [ ] 7.1 Expose onboarding, relationship request, approve, decline, cancel and block, and offboarding through the `credenza` facade; regenerate the bindings and the API manifest.
+- [x] 7.1 Expose onboarding, relationship request, approve, decline, cancel and block, and offboarding through the `credenza` facade; regenerate the bindings and the API manifest.
   - **Spec:** [[openspec:language-bindings#Same API in every language]].
   - **Proof:** n/a (ordinary).
   - **Verify:** `scripts/ci.sh --bindings` → `ci: all gates passed`.

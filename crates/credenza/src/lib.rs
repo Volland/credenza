@@ -16,6 +16,12 @@
 //! - TSP (m2-tsp-identity task 5.1): [`TspParty`] (pairwise or named), [`Resolver`] over a host
 //!   [`DidFetch`], [`seal_to_owner`] and [`chunk_data`] to send, [`Store::receive`] and
 //!   [`Store::expire_uploads`] to receive, and [`OwnerDid`] to create and onboard an owner DID.
+//! - Relay and relationships (m2-relay-relationships task 7.1): [`OwnerDid::onboard_payload`] and
+//!   [`OwnerDid::offboard_payload`] for the relay, and the owner's relationship book through
+//!   [`Store::relationship_request`], [`Store::relationship_receive`],
+//!   [`Store::relationship_approve`], [`Store::relationship_decline`],
+//!   [`Store::relationship_cancel`] and [`Store::relationship_block`], each returning the TSP
+//!   message to send.
 //! - No transport: the facade opens no socket; the host moves TSP envelope bytes (adr:0020).
 #![forbid(unsafe_code)]
 
@@ -27,6 +33,7 @@ mod keywrap;
 mod model;
 mod panic;
 mod records;
+mod relationships;
 mod store;
 mod tsp;
 
@@ -43,6 +50,7 @@ pub use model::{Decision, Grant, Message, Outcome, Policy, Record, State};
 pub use panic::__panic_for_test;
 pub use panic::contain;
 pub use records::{RecordOp, RecordWrite, Subscription};
+pub use relationships::{NOT_A_RELATIONSHIP_MESSAGE, RelationshipResult};
 pub use store::{
     DidSource, GrantResult, GrantSpec, ImportOutcome, ImportResult, IngestOutcome, IngestResult,
     Inputs, OpenMode, OwnerSignature, Store, data_cid, peer_did, protocol_hash, signed_grant_write,

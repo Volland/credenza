@@ -994,6 +994,175 @@ impl Store {
     pub fn expire_uploads(&self, env: &Env, now_ms: i64) -> napi::Result<Vec<String>> {
         contain(env, || self.0.expire_uploads(now_ms))
     }
+
+    /// The state of the owner's relationship with `peer`.
+    #[napi(catch_unwind)]
+    pub fn relationship_state(&self, env: &Env, peer: String) -> napi::Result<String> {
+        contain(env, || self.0.relationship_state(&peer))
+    }
+
+    /// The owner asks `peer` for a relationship; the TSP request to send.
+    #[napi(
+        catch_unwind,
+        ts_args_type = "owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number"
+    )]
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_request(
+        &self,
+        env: &Env,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Object,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<RelationshipResult> {
+        contain(env, || {
+            self.0.relationship_request(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(&fetch),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(RelationshipResult::from)
+    }
+
+    /// Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+    #[napi(
+        catch_unwind,
+        ts_args_type = "owner: TspParty, peer: string, envelope: Buffer, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number"
+    )]
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_receive(
+        &self,
+        env: &Env,
+        owner: &TspParty,
+        peer: String,
+        envelope: Buffer,
+        resolver: &Resolver,
+        fetch: Object,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<RelationshipResult> {
+        contain(env, || {
+            self.0.relationship_receive(
+                &owner.0,
+                &peer,
+                &envelope,
+                &resolver.0,
+                &HostFetch(&fetch),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(RelationshipResult::from)
+    }
+
+    /// The owner approves `peer`'s pending request; the TSP accept to send.
+    #[napi(
+        catch_unwind,
+        ts_args_type = "owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number"
+    )]
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_approve(
+        &self,
+        env: &Env,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Object,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<RelationshipResult> {
+        contain(env, || {
+            self.0.relationship_approve(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(&fetch),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(RelationshipResult::from)
+    }
+
+    /// The owner declines `peer`'s pending request; the peer is not told.
+    #[napi(catch_unwind)]
+    pub fn relationship_decline(
+        &self,
+        env: &Env,
+        peer: String,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<RelationshipResult> {
+        contain(env, || {
+            self.0
+                .relationship_decline(&peer, inputs.map(|i| &i.0), now_ms)
+        })
+        .map(RelationshipResult::from)
+    }
+
+    /// The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+    #[napi(
+        catch_unwind,
+        ts_args_type = "owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number"
+    )]
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_cancel(
+        &self,
+        env: &Env,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Object,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<RelationshipResult> {
+        contain(env, || {
+            self.0.relationship_cancel(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(&fetch),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(RelationshipResult::from)
+    }
+
+    /// The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+    #[napi(
+        catch_unwind,
+        ts_args_type = "owner: TspParty, peer: string, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number"
+    )]
+    #[allow(clippy::too_many_arguments)]
+    pub fn relationship_block(
+        &self,
+        env: &Env,
+        owner: &TspParty,
+        peer: String,
+        resolver: &Resolver,
+        fetch: Object,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<RelationshipResult> {
+        contain(env, || {
+            self.0.relationship_block(
+                &owner.0,
+                &peer,
+                &resolver.0,
+                &HostFetch(&fetch),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+        .map(RelationshipResult::from)
+    }
 }
 
 #[napi(catch_unwind)]
@@ -1164,6 +1333,30 @@ pub struct ReceiveResult {
     pub error: Option<String>,
 }
 
+/// What a relationship step did; `envelope` is the TSP message to send to the peer.
+#[napi(object)]
+pub struct RelationshipResult {
+    pub peer: String,
+    pub applied: bool,
+    pub state: String,
+    pub rule: Option<String>,
+    pub receipt: Option<String>,
+    pub envelope: Option<Buffer>,
+}
+
+impl From<credenza::RelationshipResult> for RelationshipResult {
+    fn from(r: credenza::RelationshipResult) -> Self {
+        Self {
+            peer: r.peer,
+            applied: r.applied,
+            state: r.state,
+            rule: r.rule,
+            receipt: r.receipt,
+            envelope: r.envelope.map(Buffer::from),
+        }
+    }
+}
+
 impl From<credenza::ReceiveResult> for ReceiveResult {
     fn from(r: credenza::ReceiveResult) -> Self {
         Self {
@@ -1301,6 +1494,38 @@ impl OwnerDid {
         now_ms: i64,
     ) -> napi::Result<Buffer> {
         contain(env, || self.0.onboard(&party.0, &route, now_ms)).map(Buffer::from)
+    }
+
+    /// The relay's `onboard` payload: the log signed for import and the node delegation write.
+    #[napi(catch_unwind)]
+    pub fn onboard_payload(
+        &self,
+        env: &Env,
+        assertion_key: &CompositeKey,
+        delegation: GrantSpec,
+        now_ms: i64,
+    ) -> napi::Result<Buffer> {
+        let delegation = credenza::GrantSpec::from(delegation);
+        contain(env, || {
+            self.0
+                .onboard_payload(&assertion_key.0, &delegation, now_ms)
+        })
+        .map(Buffer::from)
+    }
+
+    /// The offboarding request: the revocation of the node delegation `grant_id`.
+    #[napi(catch_unwind)]
+    pub fn offboard_payload(
+        &self,
+        env: &Env,
+        assertion_key: &CompositeKey,
+        grant_id: String,
+        now_ms: i64,
+    ) -> napi::Result<Buffer> {
+        contain(env, || {
+            self.0.offboard_payload(&assertion_key.0, &grant_id, now_ms)
+        })
+        .map(Buffer::from)
     }
 }
 

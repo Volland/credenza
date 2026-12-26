@@ -116,6 +116,46 @@ impl Endpoint {
             .map_err(sdk)
     }
 
+    /// Restores this endpoint's outstanding request to the known peer `peer`, of thread
+    /// `thread_id`, so the peer's accept of it opens (TSP spec 7.2).
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] for an unknown peer.
+    pub fn relate_requested(&self, peer: &str, thread_id: Digest) -> Result<(), SealError> {
+        self.store
+            .set_relation_and_status_for_vid(
+                peer,
+                tsp_sdk::RelationshipStatus::Unidirectional {
+                    invite_digest: thread_id,
+                },
+                &self.me,
+            )
+            .map_err(sdk)
+    }
+
+    /// Seals a direct relationship request to the known peer `peer`, and returns it with its
+    /// thread id, which the peer's accept and either side's cancel name.
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] when the SDK refuses.
+    pub fn request_with_thread(&self, peer: &str) -> Result<(Vec<u8>, Digest), SealError> {
+        let bytes = self.request(peer)?;
+        match self
+            .store
+            .relation_status_for_vid_pair(&self.me, peer)
+            .map_err(sdk)?
+        {
+            tsp_sdk::RelationshipStatus::Unidirectional { invite_digest } => {
+                Ok((bytes, invite_digest))
+            }
+            _ => Err(SealError::Sdk(
+                "the request left no outstanding thread".into(),
+            )),
+        }
+    }
+
     /// Seals the cancel of this endpoint's direct relationship with `peer`.
     ///
     /// # Errors

@@ -241,3 +241,59 @@ fn onboarding_again_keeps_the_file_and_stores_the_new_grant() {
         "onboarding time is the first one"
     );
 }
+
+// The facade builds the payloads the relay takes (task 7.1): `OwnerDid::onboard_payload` is the
+// closed `onboard` wire form, and `OwnerDid::offboard_payload` the revocation that offboards.
+#[test]
+fn onboarding_from_the_facade_payloads() {
+    let dir = tempfile::tempdir().unwrap();
+    let relay = Relay::open(dir.path(), NODE, ENDPOINT).unwrap();
+    let key = CompositeKey::generate().unwrap();
+    let did = OwnerDid::create(
+        "facade.example.org",
+        &key,
+        &CompositeKey::generate().unwrap(),
+        &XWingKey::generate().unwrap(),
+        NOW,
+    )
+    .unwrap();
+    let delegation = GrantSpec {
+        issuer: did.did(),
+        grantee: NODE.to_owned(),
+        scope_json: format!(
+            r#"{{"protocol":"{P}","protocolPath":[],"actions":["process","read"],
+                 "validFrom":"2027-01-01T00:00:00Z"}}"#
+        ),
+        parent: None,
+    };
+    // a delegation issued by someone else is not this owner's to send
+    let stranger = GrantSpec {
+        issuer: "did:webvh:QmOther:other.example.org".to_owned(),
+        ..delegation.clone()
+    };
+    assert!(did.onboard_payload(&key, &stranger, NOW + 10).is_err());
+
+    let payload = did.onboard_payload(&key, &delegation, NOW + 10).unwrap();
+    let out = relay
+        .onboard_payload(&did.did(), true, &payload, NodeTime(NOW + 100))
+        .unwrap();
+    let OnboardOutcome::Hosted { grant_id, .. } = out else {
+        panic!("{out:?}")
+    };
+    let out = relay
+        .offboard(
+            &credenza_relay::offboard::OffboardRequest {
+                sender: &did.did(),
+                revocation_write: did.offboard_payload(&key, &grant_id, NOW + 200).unwrap(),
+            },
+            NodeTime(NOW + 200),
+        )
+        .unwrap();
+    assert!(
+        matches!(
+            out,
+            credenza_relay::offboard::OffboardOutcome::Offboarded { .. }
+        ),
+        "{out:?}"
+    );
+}

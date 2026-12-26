@@ -2455,9 +2455,19 @@ public protocol OwnerDidProtocol: AnyObject, Sendable {
     func log() throws  -> Data
     
     /**
+     * The offboarding request: the revocation of the node delegation `grant_id`.
+     */
+    func offboardPayload(assertionKey: CompositeKey, grantId: String, nowMs: Int64) throws  -> Data
+    
+    /**
      * Publish `party`'s TSP methods and the route in a new version; the new log.
      */
     func onboard(party: TspParty, route: [String], nowMs: Int64) throws  -> Data
+    
+    /**
+     * The relay's `onboard` payload: the log signed for import and the node delegation write.
+     */
+    func onboardPayload(assertionKey: CompositeKey, delegation: GrantSpec, nowMs: Int64) throws  -> Data
     
 }
 /**
@@ -2551,6 +2561,21 @@ open func log()throws  -> Data  {
 }
     
     /**
+     * The offboarding request: the revocation of the node delegation `grant_id`.
+     */
+open func offboardPayload(assertionKey: CompositeKey, grantId: String, nowMs: Int64)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_ownerdid_offboard_payload(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCompositeKey_lower(assertionKey),
+        FfiConverterString.lower(grantId),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Publish `party`'s TSP methods and the route in a new version; the new log.
      */
 open func onboard(party: TspParty, route: [String], nowMs: Int64)throws  -> Data  {
@@ -2560,6 +2585,21 @@ open func onboard(party: TspParty, route: [String], nowMs: Int64)throws  -> Data
             self.uniffiCloneHandle(),
         FfiConverterTypeTspParty_lower(party),
         FfiConverterSequenceString.lower(route),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The relay's `onboard` payload: the log signed for import and the node delegation write.
+     */
+open func onboardPayload(assertionKey: CompositeKey, delegation: GrantSpec, nowMs: Int64)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_ownerdid_onboard_payload(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeCompositeKey_lower(assertionKey),
+        FfiConverterTypeGrantSpec_lower(delegation),
         FfiConverterInt64.lower(nowMs),uniffiCallStatus
     )
 })
@@ -3322,6 +3362,41 @@ public protocol StoreProtocol: AnyObject, Sendable {
      */
     func receive(owner: TspParty, envelope: Data, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64) throws  -> ReceiveResult
     
+    /**
+     * The owner approves `peer`'s pending request; the TSP accept to send.
+     */
+    func relationshipApprove(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64) throws  -> RelationshipResult
+    
+    /**
+     * The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+     */
+    func relationshipBlock(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64) throws  -> RelationshipResult
+    
+    /**
+     * The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+     */
+    func relationshipCancel(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64) throws  -> RelationshipResult
+    
+    /**
+     * The owner declines `peer`'s pending request; the peer is not told.
+     */
+    func relationshipDecline(peer: String, inputs: Inputs?, nowMs: Int64) throws  -> RelationshipResult
+    
+    /**
+     * Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+     */
+    func relationshipReceive(owner: TspParty, peer: String, envelope: Data, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64) throws  -> RelationshipResult
+    
+    /**
+     * The owner asks `peer` for a relationship; the TSP request to send.
+     */
+    func relationshipRequest(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64) throws  -> RelationshipResult
+    
+    /**
+     * The state of the owner's relationship with `peer`.
+     */
+    func relationshipState(peer: String) throws  -> String
+    
     func revokeGrant(revoker: String, revokerKey: CompositeKey, grantId: String, inputs: Inputs?, nowMs: Int64) throws  -> IngestResult
     
     func subscribe(filterJson: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> Subscription
@@ -3521,6 +3596,125 @@ open func receive(owner: TspParty, envelope: Data, resolver: Resolver, fetch: Di
         FfiConverterTypeDidFetch_lower(fetch),
         FfiConverterOptionTypeInputs.lower(inputs),
         FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The owner approves `peer`'s pending request; the TSP accept to send.
+     */
+open func relationshipApprove(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64)throws  -> RelationshipResult  {
+    return try  FfiConverterTypeRelationshipResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_approve(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeTspParty_lower(owner),
+        FfiConverterString.lower(peer),
+        FfiConverterTypeResolver_lower(resolver),
+        FfiConverterTypeDidFetch_lower(fetch),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+     */
+open func relationshipBlock(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64)throws  -> RelationshipResult  {
+    return try  FfiConverterTypeRelationshipResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_block(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeTspParty_lower(owner),
+        FfiConverterString.lower(peer),
+        FfiConverterTypeResolver_lower(resolver),
+        FfiConverterTypeDidFetch_lower(fetch),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+     */
+open func relationshipCancel(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64)throws  -> RelationshipResult  {
+    return try  FfiConverterTypeRelationshipResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_cancel(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeTspParty_lower(owner),
+        FfiConverterString.lower(peer),
+        FfiConverterTypeResolver_lower(resolver),
+        FfiConverterTypeDidFetch_lower(fetch),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The owner declines `peer`'s pending request; the peer is not told.
+     */
+open func relationshipDecline(peer: String, inputs: Inputs?, nowMs: Int64)throws  -> RelationshipResult  {
+    return try  FfiConverterTypeRelationshipResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_decline(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(peer),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+     */
+open func relationshipReceive(owner: TspParty, peer: String, envelope: Data, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64)throws  -> RelationshipResult  {
+    return try  FfiConverterTypeRelationshipResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_receive(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeTspParty_lower(owner),
+        FfiConverterString.lower(peer),
+        FfiConverterData.lower(envelope),
+        FfiConverterTypeResolver_lower(resolver),
+        FfiConverterTypeDidFetch_lower(fetch),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The owner asks `peer` for a relationship; the TSP request to send.
+     */
+open func relationshipRequest(owner: TspParty, peer: String, resolver: Resolver, fetch: DidFetch, inputs: Inputs?, nowMs: Int64)throws  -> RelationshipResult  {
+    return try  FfiConverterTypeRelationshipResult_lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_request(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeTspParty_lower(owner),
+        FfiConverterString.lower(peer),
+        FfiConverterTypeResolver_lower(resolver),
+        FfiConverterTypeDidFetch_lower(fetch),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The state of the owner's relationship with `peer`.
+     */
+open func relationshipState(peer: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_relationship_state(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(peer),uniffiCallStatus
     )
 })
 }
@@ -4761,6 +4955,76 @@ public func FfiConverterTypeRecordWrite_lift(_ buf: RustBuffer) throws -> Record
 #endif
 @Sendable public func FfiConverterTypeRecordWrite_lower(_ value: RecordWrite) -> RustBuffer {
     return FfiConverterTypeRecordWrite.lower(value)
+}
+
+
+public struct RelationshipResult: Equatable, Hashable {
+    public var peer: String
+    public var applied: Bool
+    public var state: String
+    public var rule: String?
+    public var receipt: String?
+    public var envelope: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(peer: String, applied: Bool, state: String, rule: String?, receipt: String?, envelope: Data?) {
+        self.peer = peer
+        self.applied = applied
+        self.state = state
+        self.rule = rule
+        self.receipt = receipt
+        self.envelope = envelope
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RelationshipResult: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRelationshipResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RelationshipResult {
+        return
+            try RelationshipResult(
+                peer: FfiConverterString.read(from: &buf), 
+                applied: FfiConverterBool.read(from: &buf), 
+                state: FfiConverterString.read(from: &buf), 
+                rule: FfiConverterOptionString.read(from: &buf), 
+                receipt: FfiConverterOptionString.read(from: &buf), 
+                envelope: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RelationshipResult, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.peer, into: &buf)
+        FfiConverterBool.write(value.applied, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterOptionString.write(value.rule, into: &buf)
+        FfiConverterOptionString.write(value.receipt, into: &buf)
+        FfiConverterOptionData.write(value.envelope, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelationshipResult_lift(_ buf: RustBuffer) throws -> RelationshipResult {
+    return try FfiConverterTypeRelationshipResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeRelationshipResult_lower(_ value: RelationshipResult) -> RustBuffer {
+    return FfiConverterTypeRelationshipResult.lower(value)
 }
 
 
@@ -6496,7 +6760,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_credenza_ffi_checksum_method_ownerdid_log() != 2828) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_credenza_ffi_checksum_method_ownerdid_offboard_payload() != 47018) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_credenza_ffi_checksum_method_ownerdid_onboard() != 4233) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_ownerdid_onboard_payload() != 51130) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin() != 52642) {
@@ -6542,6 +6812,27 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_store_receive() != 27453) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_approve() != 2872) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_block() != 57838) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_cancel() != 27236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_decline() != 62145) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_receive() != 41780) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_request() != 8048) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_relationship_state() != 50844) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_store_revoke_grant() != 16638) {

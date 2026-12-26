@@ -726,9 +726,15 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_did.restype = ctypes.c_u
 _UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_log.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_log.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_offboard_payload.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_offboard_payload.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard_payload.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard_payload.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_ownerdid_create.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_constructor_ownerdid_create.restype = ctypes.c_uint16
@@ -792,6 +798,27 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_store_read.restype = ctypes.c_uin
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_receive.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_receive.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_approve.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_approve.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_block.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_block.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_cancel.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_cancel.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_decline.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_decline.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_receive.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_receive.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_request.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_request.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_state.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_relationship_state.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_revoke_grant.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_revoke_grant.restype = ctypes.c_uint16
@@ -1098,6 +1125,14 @@ _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_log.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_log.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_offboard_payload.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_offboard_payload.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard.argtypes = (
     ctypes.c_uint64,
     ctypes.c_uint64,
@@ -1106,6 +1141,14 @@ _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard_payload.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard_payload.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_constructor_ownerdid_create.argtypes = (
     _UniffiRustBuffer,
     ctypes.c_uint64,
@@ -1250,6 +1293,76 @@ _UniffiLib.uniffi_credenza_ffi_fn_method_store_receive.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_receive.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_approve.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_approve.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_block.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_block.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_cancel.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_cancel.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_decline.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_decline.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_receive.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_receive.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_request.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_request.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_state.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_state.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_revoke_grant.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -1718,7 +1831,11 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_ownerdid_log() != 2828:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_ownerdid_offboard_payload() != 47018:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard() != 4233:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard_payload() != 51130:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_constructor_ownerdid_create() != 43096:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -1761,6 +1878,20 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_credenza_ffi_checksum_method_store_read() != 2327:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_receive() != 27453:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_approve() != 2872:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_block() != 57838:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_cancel() != 27236:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_decline() != 62145:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_receive() != 41780:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_request() != 8048:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_relationship_state() != 50844:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_revoke_grant() != 16638:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -2802,6 +2933,66 @@ class _UniffiFfiConverterTypeRecordWrite(_UniffiConverterRustBuffer):
         _UniffiFfiConverterOptionalString.write(value.grant, buf)
         _UniffiFfiConverterOptionalBytes.write(value.data, buf)
         _UniffiFfiConverterOptionalString.write(value.data_format, buf)
+
+@dataclass
+class RelationshipResult:
+    def __init__(self, *, peer:str, applied:bool, state:str, rule:typing.Optional[str], receipt:typing.Optional[str], envelope:typing.Optional[bytes]):
+        self.peer = peer
+        self.applied = applied
+        self.state = state
+        self.rule = rule
+        self.receipt = receipt
+        self.envelope = envelope
+        
+        
+
+    
+    def __str__(self):
+        return "RelationshipResult(peer={}, applied={}, state={}, rule={}, receipt={}, envelope={})".format(self.peer, self.applied, self.state, self.rule, self.receipt, self.envelope)
+    def __eq__(self, other):
+        if self.peer != other.peer:
+            return False
+        if self.applied != other.applied:
+            return False
+        if self.state != other.state:
+            return False
+        if self.rule != other.rule:
+            return False
+        if self.receipt != other.receipt:
+            return False
+        if self.envelope != other.envelope:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeRelationshipResult(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return RelationshipResult(
+            peer=_UniffiFfiConverterString.read(buf),
+            applied=_UniffiFfiConverterBoolean.read(buf),
+            state=_UniffiFfiConverterString.read(buf),
+            rule=_UniffiFfiConverterOptionalString.read(buf),
+            receipt=_UniffiFfiConverterOptionalString.read(buf),
+            envelope=_UniffiFfiConverterOptionalBytes.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterString.check_lower(value.peer)
+        _UniffiFfiConverterBoolean.check_lower(value.applied)
+        _UniffiFfiConverterString.check_lower(value.state)
+        _UniffiFfiConverterOptionalString.check_lower(value.rule)
+        _UniffiFfiConverterOptionalString.check_lower(value.receipt)
+        _UniffiFfiConverterOptionalBytes.check_lower(value.envelope)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterString.write(value.peer, buf)
+        _UniffiFfiConverterBoolean.write(value.applied, buf)
+        _UniffiFfiConverterString.write(value.state, buf)
+        _UniffiFfiConverterOptionalString.write(value.rule, buf)
+        _UniffiFfiConverterOptionalString.write(value.receipt, buf)
+        _UniffiFfiConverterOptionalBytes.write(value.envelope, buf)
 
 @dataclass
 class ResolvedVid:
@@ -5167,6 +5358,19 @@ class _UniffiFfiConverterTypeOutcome:
     def write(cls, value: Outcome, buf: _UniffiRustBuffer):
         buf.write_u64(cls.lower(value))
 
+class _UniffiFfiConverterInt64(_UniffiConverterPrimitiveInt):
+    CLASS_NAME = "i64"
+    VALUE_MIN = -2**63
+    VALUE_MAX = 2**63
+
+    @staticmethod
+    def read(buf):
+        return buf.read_i64()
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_i64(value)
+
 
 class TspPartyProtocol(typing.Protocol):
     """
@@ -5324,19 +5528,6 @@ class _UniffiFfiConverterTypeTspParty:
     def write(cls, value: TspParty, buf: _UniffiRustBuffer):
         buf.write_u64(cls.lower(value))
 
-class _UniffiFfiConverterInt64(_UniffiConverterPrimitiveInt):
-    CLASS_NAME = "i64"
-    VALUE_MIN = -2**63
-    VALUE_MAX = 2**63
-
-    @staticmethod
-    def read(buf):
-        return buf.read_i64()
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_i64(value)
-
 
 class OwnerDidProtocol(typing.Protocol):
     """
@@ -5350,9 +5541,19 @@ class OwnerDidProtocol(typing.Protocol):
         The log as `did.jsonl`.
 """
         raise NotImplementedError
+    def offboard_payload(self, assertion_key: CompositeKey,grant_id: str,now_ms: int) -> bytes:
+        """
+        The offboarding request: the revocation of the node delegation `grant_id`.
+"""
+        raise NotImplementedError
     def onboard(self, party: TspParty,route: typing.List[str],now_ms: int) -> bytes:
         """
         Publish `party`'s TSP methods and the route in a new version; the new log.
+"""
+        raise NotImplementedError
+    def onboard_payload(self, assertion_key: CompositeKey,delegation: GrantSpec,now_ms: int) -> bytes:
+        """
+        The relay's `onboard` payload: the log signed for import and the node delegation write.
 """
         raise NotImplementedError
 
@@ -5437,6 +5638,30 @@ class OwnerDid(OwnerDidProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
+    def offboard_payload(self, assertion_key: CompositeKey,grant_id: str,now_ms: int) -> bytes:
+        """
+        The offboarding request: the revocation of the node delegation `grant_id`.
+"""
+        
+        _UniffiFfiConverterTypeCompositeKey.check_lower(assertion_key)
+
+        _UniffiFfiConverterString.check_lower(grant_id)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeCompositeKey.lower(assertion_key),
+            _UniffiFfiConverterString.lower(grant_id),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_offboard_payload,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def onboard(self, party: TspParty,route: typing.List[str],now_ms: int) -> bytes:
         """
         Publish `party`'s TSP methods and the route in a new version; the new log.
@@ -5458,6 +5683,30 @@ class OwnerDid(OwnerDidProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def onboard_payload(self, assertion_key: CompositeKey,delegation: GrantSpec,now_ms: int) -> bytes:
+        """
+        The relay's `onboard` payload: the log signed for import and the node delegation write.
+"""
+        
+        _UniffiFfiConverterTypeCompositeKey.check_lower(assertion_key)
+
+        _UniffiFfiConverterTypeGrantSpec.check_lower(delegation)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeCompositeKey.lower(assertion_key),
+            _UniffiFfiConverterTypeGrantSpec.lower(delegation),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard_payload,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -6119,6 +6368,41 @@ class StoreProtocol(typing.Protocol):
         Receive a TSP message sealed to the owner (`owner` is the store owner's party).
 """
         raise NotImplementedError
+    def relationship_approve(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner approves `peer`'s pending request; the TSP accept to send.
+"""
+        raise NotImplementedError
+    def relationship_block(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+"""
+        raise NotImplementedError
+    def relationship_cancel(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+"""
+        raise NotImplementedError
+    def relationship_decline(self, peer: str,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner declines `peer`'s pending request; the peer is not told.
+"""
+        raise NotImplementedError
+    def relationship_receive(self, owner: TspParty,peer: str,envelope: bytes,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+"""
+        raise NotImplementedError
+    def relationship_request(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner asks `peer` for a relationship; the TSP request to send.
+"""
+        raise NotImplementedError
+    def relationship_state(self, peer: str) -> str:
+        """
+        The state of the owner's relationship with `peer`.
+"""
+        raise NotImplementedError
     def revoke_grant(self, revoker: str,revoker_key: CompositeKey,grant_id: str,inputs: typing.Optional[Inputs],now_ms: int) -> IngestResult:
         raise NotImplementedError
     def subscribe(self, filter_json: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> Subscription:
@@ -6392,6 +6676,216 @@ class Store(StoreProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_credenza_ffi_fn_method_store_receive,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_approve(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner approves `peer`'s pending request; the TSP accept to send.
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(owner)
+
+        _UniffiFfiConverterString.check_lower(peer)
+
+        _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(owner),
+            _UniffiFfiConverterString.lower(peer),
+            _UniffiFfiConverterTypeResolver.lower(resolver),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeRelationshipResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_approve,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_block(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(owner)
+
+        _UniffiFfiConverterString.check_lower(peer)
+
+        _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(owner),
+            _UniffiFfiConverterString.lower(peer),
+            _UniffiFfiConverterTypeResolver.lower(resolver),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeRelationshipResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_block,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_cancel(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(owner)
+
+        _UniffiFfiConverterString.check_lower(peer)
+
+        _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(owner),
+            _UniffiFfiConverterString.lower(peer),
+            _UniffiFfiConverterTypeResolver.lower(resolver),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeRelationshipResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_cancel,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_decline(self, peer: str,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner declines `peer`'s pending request; the peer is not told.
+"""
+        
+        _UniffiFfiConverterString.check_lower(peer)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(peer),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeRelationshipResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_decline,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_receive(self, owner: TspParty,peer: str,envelope: bytes,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(owner)
+
+        _UniffiFfiConverterString.check_lower(peer)
+
+        _UniffiFfiConverterBytes.check_lower(envelope)
+
+        _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(owner),
+            _UniffiFfiConverterString.lower(peer),
+            _UniffiFfiConverterBytes.lower(envelope),
+            _UniffiFfiConverterTypeResolver.lower(resolver),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeRelationshipResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_receive,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_request(self, owner: TspParty,peer: str,resolver: Resolver,fetch: DidFetch,inputs: typing.Optional[Inputs],now_ms: int) -> RelationshipResult:
+        """
+        The owner asks `peer` for a relationship; the TSP request to send.
+"""
+        
+        _UniffiFfiConverterTypeTspParty.check_lower(owner)
+
+        _UniffiFfiConverterString.check_lower(peer)
+
+        _UniffiFfiConverterTypeResolver.check_lower(resolver)
+
+        _UniffiFfiConverterTypeDidFetch.check_lower(fetch)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterTypeTspParty.lower(owner),
+            _UniffiFfiConverterString.lower(peer),
+            _UniffiFfiConverterTypeResolver.lower(resolver),
+            _UniffiFfiConverterTypeDidFetch.lower(fetch),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeRelationshipResult.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_request,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def relationship_state(self, peer: str) -> str:
+        """
+        The state of the owner's relationship with `peer`.
+"""
+        
+        _UniffiFfiConverterString.check_lower(peer)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(peer),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_state,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -7058,6 +7552,7 @@ __all__ = [
     "OwnerSignature",
     "ReceiveResult",
     "RecordWrite",
+    "RelationshipResult",
     "ResolvedVid",
     "Sealed",
     "accept_composite",

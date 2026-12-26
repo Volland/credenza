@@ -875,7 +875,11 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_ownerdid_log(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_method_ownerdid_offboard_payload(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_method_ownerdid_onboard(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_ownerdid_onboard_payload(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin(
     ): Int
@@ -906,6 +910,20 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_credenza_ffi_checksum_method_store_read(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_receive(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_approve(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_block(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_cancel(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_decline(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_receive(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_request(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_relationship_state(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_revoke_grant(
     ): Int
@@ -1101,7 +1119,11 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_ownerdid_log(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_ownerdid_offboard_payload(`ptr`: Long,`assertionKey`: Long,`grantId`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_ownerdid_onboard(`ptr`: Long,`party`: Long,`route`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_ownerdid_onboard_payload(`ptr`: Long,`assertionKey`: Long,`delegation`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_clone_pinmanifest(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
@@ -1168,6 +1190,20 @@ internal object UniffiLib {
     external fun uniffi_credenza_ffi_fn_method_store_read(`ptr`: Long,`recordId`: RustBuffer.ByValue,`grant`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_store_receive(`ptr`: Long,`owner`: Long,`envelope`: RustBuffer.ByValue,`resolver`: Long,`fetch`: Long,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_approve(`ptr`: Long,`owner`: Long,`peer`: RustBuffer.ByValue,`resolver`: Long,`fetch`: Long,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_block(`ptr`: Long,`owner`: Long,`peer`: RustBuffer.ByValue,`resolver`: Long,`fetch`: Long,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_cancel(`ptr`: Long,`owner`: Long,`peer`: RustBuffer.ByValue,`resolver`: Long,`fetch`: Long,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_decline(`ptr`: Long,`peer`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_receive(`ptr`: Long,`owner`: Long,`peer`: RustBuffer.ByValue,`envelope`: RustBuffer.ByValue,`resolver`: Long,`fetch`: Long,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_request(`ptr`: Long,`owner`: Long,`peer`: RustBuffer.ByValue,`resolver`: Long,`fetch`: Long,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_relationship_state(`ptr`: Long,`peer`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_store_revoke_grant(`ptr`: Long,`revoker`: RustBuffer.ByValue,`revokerKey`: Long,`grantId`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1471,7 +1507,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_credenza_ffi_checksum_method_ownerdid_log() and 0xFFFF) != 2828) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_credenza_ffi_checksum_method_ownerdid_offboard_payload() and 0xFFFF) != 47018) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard() and 0xFFFF) != 4233) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_ownerdid_onboard_payload() and 0xFFFF) != 51130) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_pinmanifest_with_pin() and 0xFFFF) != 52642) {
@@ -1517,6 +1559,27 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_store_receive() and 0xFFFF) != 27453) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_approve() and 0xFFFF) != 2872) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_block() and 0xFFFF) != 57838) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_cancel() and 0xFFFF) != 27236) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_decline() and 0xFFFF) != 62145) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_receive() and 0xFFFF) != 41780) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_request() and 0xFFFF) != 8048) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_relationship_state() and 0xFFFF) != 50844) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_store_revoke_grant() and 0xFFFF) != 16638) {
@@ -5433,9 +5496,19 @@ public interface OwnerDidInterface {
     fun `log`(): kotlin.ByteArray
     
     /**
+     * The offboarding request: the revocation of the node delegation `grant_id`.
+     */
+    fun `offboardPayload`(`assertionKey`: CompositeKey, `grantId`: kotlin.String, `nowMs`: kotlin.Long): kotlin.ByteArray
+    
+    /**
      * Publish `party`'s TSP methods and the route in a new version; the new log.
      */
     fun `onboard`(`party`: TspParty, `route`: List<kotlin.String>, `nowMs`: kotlin.Long): kotlin.ByteArray
+    
+    /**
+     * The relay's `onboard` payload: the log signed for import and the node delegation write.
+     */
+    fun `onboardPayload`(`assertionKey`: CompositeKey, `delegation`: GrantSpec, `nowMs`: kotlin.Long): kotlin.ByteArray
     
     companion object
 }
@@ -5582,6 +5655,26 @@ open class OwnerDid: Disposable, AutoCloseable, OwnerDidInterface
 
     
     /**
+     * The offboarding request: the revocation of the node delegation `grant_id`.
+     */
+    @Throws(CredenzaException::class)override fun `offboardPayload`(`assertionKey`: CompositeKey, `grantId`: kotlin.String, `nowMs`: kotlin.Long): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_offboard_payload(
+        it,
+        
+        FfiConverterTypeCompositeKey.lower(`assertionKey`),
+        FfiConverterString.lower(`grantId`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Publish `party`'s TSP methods and the route in a new version; the new log.
      */
     @Throws(CredenzaException::class)override fun `onboard`(`party`: TspParty, `route`: List<kotlin.String>, `nowMs`: kotlin.Long): kotlin.ByteArray {
@@ -5593,6 +5686,26 @@ open class OwnerDid: Disposable, AutoCloseable, OwnerDidInterface
         
         FfiConverterTypeTspParty.lower(`party`),
         FfiConverterSequenceString.lower(`route`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The relay's `onboard` payload: the log signed for import and the node delegation write.
+     */
+    @Throws(CredenzaException::class)override fun `onboardPayload`(`assertionKey`: CompositeKey, `delegation`: GrantSpec, `nowMs`: kotlin.Long): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_ownerdid_onboard_payload(
+        it,
+        
+        FfiConverterTypeCompositeKey.lower(`assertionKey`),
+        FfiConverterTypeGrantSpec.lower(`delegation`),
         FfiConverterLong.lower(`nowMs`),_status)
 }
     }
@@ -7183,6 +7296,41 @@ public interface StoreInterface {
      */
     fun `receive`(`owner`: TspParty, `envelope`: kotlin.ByteArray, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): ReceiveResult
     
+    /**
+     * The owner approves `peer`'s pending request; the TSP accept to send.
+     */
+    fun `relationshipApprove`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult
+    
+    /**
+     * The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+     */
+    fun `relationshipBlock`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult
+    
+    /**
+     * The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+     */
+    fun `relationshipCancel`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult
+    
+    /**
+     * The owner declines `peer`'s pending request; the peer is not told.
+     */
+    fun `relationshipDecline`(`peer`: kotlin.String, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult
+    
+    /**
+     * Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+     */
+    fun `relationshipReceive`(`owner`: TspParty, `peer`: kotlin.String, `envelope`: kotlin.ByteArray, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult
+    
+    /**
+     * The owner asks `peer` for a relationship; the TSP request to send.
+     */
+    fun `relationshipRequest`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult
+    
+    /**
+     * The state of the owner's relationship with `peer`.
+     */
+    fun `relationshipState`(`peer`: kotlin.String): kotlin.String
+    
     fun `revokeGrant`(`revoker`: kotlin.String, `revokerKey`: CompositeKey, `grantId`: kotlin.String, `inputs`: Inputs?, `nowMs`: kotlin.Long): IngestResult
     
     fun `subscribe`(`filterJson`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): Subscription
@@ -7474,6 +7622,160 @@ open class Store: Disposable, AutoCloseable, StoreInterface
         FfiConverterTypeDidFetch.lower(`fetch`),
         FfiConverterOptionalTypeInputs.lower(`inputs`),
         FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The owner approves `peer`'s pending request; the TSP accept to send.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipApprove`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult {
+            return FfiConverterTypeRelationshipResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_approve(
+        it,
+        
+        FfiConverterTypeTspParty.lower(`owner`),
+        FfiConverterString.lower(`peer`),
+        FfiConverterTypeResolver.lower(`resolver`),
+        FfiConverterTypeDidFetch.lower(`fetch`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The owner blocks `peer`; the TSP cancel to send, when the relationship was live.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipBlock`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult {
+            return FfiConverterTypeRelationshipResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_block(
+        it,
+        
+        FfiConverterTypeTspParty.lower(`owner`),
+        FfiConverterString.lower(`peer`),
+        FfiConverterTypeResolver.lower(`resolver`),
+        FfiConverterTypeDidFetch.lower(`fetch`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The owner cancels its relationship with `peer`; the TSP cancel to send, when it was live.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipCancel`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult {
+            return FfiConverterTypeRelationshipResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_cancel(
+        it,
+        
+        FfiConverterTypeTspParty.lower(`owner`),
+        FfiConverterString.lower(`peer`),
+        FfiConverterTypeResolver.lower(`resolver`),
+        FfiConverterTypeDidFetch.lower(`fetch`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The owner declines `peer`'s pending request; the peer is not told.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipDecline`(`peer`: kotlin.String, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult {
+            return FfiConverterTypeRelationshipResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_decline(
+        it,
+        
+        FfiConverterString.lower(`peer`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Receive `peer`'s relationship request, accept or cancel sent to the owner VID.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipReceive`(`owner`: TspParty, `peer`: kotlin.String, `envelope`: kotlin.ByteArray, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult {
+            return FfiConverterTypeRelationshipResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_receive(
+        it,
+        
+        FfiConverterTypeTspParty.lower(`owner`),
+        FfiConverterString.lower(`peer`),
+        FfiConverterByteArray.lower(`envelope`),
+        FfiConverterTypeResolver.lower(`resolver`),
+        FfiConverterTypeDidFetch.lower(`fetch`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The owner asks `peer` for a relationship; the TSP request to send.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipRequest`(`owner`: TspParty, `peer`: kotlin.String, `resolver`: Resolver, `fetch`: DidFetch, `inputs`: Inputs?, `nowMs`: kotlin.Long): RelationshipResult {
+            return FfiConverterTypeRelationshipResult.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_request(
+        it,
+        
+        FfiConverterTypeTspParty.lower(`owner`),
+        FfiConverterString.lower(`peer`),
+        FfiConverterTypeResolver.lower(`resolver`),
+        FfiConverterTypeDidFetch.lower(`fetch`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The state of the owner's relationship with `peer`.
+     */
+    @Throws(CredenzaException::class)override fun `relationshipState`(`peer`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_relationship_state(
+        it,
+        
+        FfiConverterString.lower(`peer`),_status)
 }
     }
     )
@@ -9074,6 +9376,64 @@ public object FfiConverterTypeRecordWrite: FfiConverterRustBuffer<RecordWrite> {
             FfiConverterOptionalString.write(value.`grant`, buf)
             FfiConverterOptionalByteArray.write(value.`data`, buf)
             FfiConverterOptionalString.write(value.`dataFormat`, buf)
+    }
+}
+
+
+
+data class RelationshipResult (
+    var `peer`: kotlin.String
+    , 
+    var `applied`: kotlin.Boolean
+    , 
+    var `state`: kotlin.String
+    , 
+    var `rule`: kotlin.String?
+    , 
+    var `receipt`: kotlin.String?
+    , 
+    var `envelope`: kotlin.ByteArray?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRelationshipResult: FfiConverterRustBuffer<RelationshipResult> {
+    override fun read(buf: ByteBuffer): RelationshipResult {
+        return RelationshipResult(
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RelationshipResult) = (
+            FfiConverterString.allocationSize(value.`peer`) +
+            FfiConverterBoolean.allocationSize(value.`applied`) +
+            FfiConverterString.allocationSize(value.`state`) +
+            FfiConverterOptionalString.allocationSize(value.`rule`) +
+            FfiConverterOptionalString.allocationSize(value.`receipt`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`envelope`)
+    )
+
+    override fun write(value: RelationshipResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`peer`, buf)
+            FfiConverterBoolean.write(value.`applied`, buf)
+            FfiConverterString.write(value.`state`, buf)
+            FfiConverterOptionalString.write(value.`rule`, buf)
+            FfiConverterOptionalString.write(value.`receipt`, buf)
+            FfiConverterOptionalByteArray.write(value.`envelope`, buf)
     }
 }
 

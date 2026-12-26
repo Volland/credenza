@@ -39,6 +39,8 @@ cz-query.workspace = true
 # carriers (no sockets in the facade: the host moves envelope bytes), and DID resolution logic
 # without its HTTPS client (the host supplies the fetch).
 cz-tsp.workspace = true
+# Relationships (m2-relay-relationships task 7.1): the owner's book as host `owner`.
+cz-relationship.workspace = true
 cz-resolve.workspace = true
 url.workspace = true
 serde = { workspace = true }
@@ -53,6 +55,8 @@ aes-gcm-siv.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+# Peers' TSP wallets in the relationship tests.
+tsp_sdk.workspace = true
 static_assertions.workspace = true
 cz-jsonld.workspace = true
 cz-oracle.workspace = true
