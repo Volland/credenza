@@ -113,7 +113,7 @@ fn cases() -> usize {
 
 // @tg: verifies:: [[openspec:relay-host#Custody routing implements route#Differential with the model]]
 #[test]
-fn routing_differential_with_the_model() {
+fn routing_lean_oracle_differential_with_the_model() {
     let mut oracle = Oracle::from_repo().expect("oracle (run `cd lean && lake build cz-oracle`)");
     oracle.keep_rust = true;
     // every generated route and decide case, replayed as `route relay`

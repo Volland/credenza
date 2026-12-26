@@ -332,7 +332,8 @@ cargo test -p cz-oracle --locked
 cargo test -p cz-ingest --locked --test replay
 # m1-protocols-grants-policy tasks 5.3-5.5, 5.8: compiled policies, wf and receipts against Lean;
 # m1-records-api: store-backed query answers against Lean.
-cargo test -p cz-policy -p cz-core -p cz-grants -p cz-query --locked lean_oracle
+# m2-relay-relationships task 5.9: the relay router against the Lean-checked `route`.
+cargo test -p cz-policy -p cz-core -p cz-grants -p cz-query -p credenza-relay --locked lean_oracle
 # self-test: a seeded witness-order bug must be reported, shrunk and recorded
 cargo test -p cz-oracle --locked --features seed-bug --test seed_bug runner_reports_disagreement
 

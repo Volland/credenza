@@ -54,6 +54,8 @@ Case kinds and their coverage buckets are registered in `lean/oracle/kinds.toml`
 
 The `decide` and `route` corpus also runs through real TSP envelopes (`crates/cz-oracle/tests/tsp.rs`): `sender`, `sealedTo` and `authorSigOk` come from `cz-tsp` sealing, receiving and author-signature verification, and the rebuilt cases must agree.
 
+Tests that need the Lean runner carry `lean_oracle` in their name. The plain `cargo test` gate of `scripts/ci.sh` runs before `lake build` and skips them, and the oracle gate runs them after it. This covers the compiled-policy, grant, query and core checks, and the relay router's `route` differential.
+
 ## Hybrid signatures
 
 `crates/cz-crypto` signs with composite Ed25519 plus ML-DSA-65, seals with X-Wing and canonicalizes with JCS; `lean/src/Credenza/Crypto` decides acceptance and `lean/CredenzaProofs/Crypto` proves it.
