@@ -24,6 +24,8 @@ pub const STORE: &str = "urn:cz:relay:store";
 pub const GRANT: &str = "urn:cz:relay:grant";
 pub const ONBOARDED_AT: &str = "urn:cz:relay:onboardedAt";
 pub const OFFBOARDED_AT: &str = "urn:cz:relay:offboardedAt";
+/// The subject whose buckets count `unknown-owner` refusals.
+pub const UNKNOWN_OWNER_LOG: &str = "urn:cz:relay:unknownOwner";
 /// A route subject's receiver VID.
 pub const RECEIVER: &str = "urn:cz:relay:receiver";
 /// A route subject's owner subject.
@@ -338,7 +340,33 @@ impl SystemFile {
     /// A graph failure.
     // @tg: implements:: [[openspec:relay-host#Refused messages count toward the message quota]]
     pub fn count_message(&self, owner_vid: &str, at: i64) -> Result<(), RelayError> {
-        let owner = owner_iri(owner_vid);
+        self.bump(&owner_iri(owner_vid), at)
+    }
+
+    /// Logs an `unknown-owner` refusal at node time `at`: a count in the minute's bucket of
+    /// [`UNKNOWN_OWNER_LOG`], with neither the payload nor the receiver VID, so the log does not
+    /// tell a VID never hosted from one that offboarded.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn log_unknown_owner(&self, at: i64) -> Result<(), RelayError> {
+        self.bump(UNKNOWN_OWNER_LOG, at)
+    }
+
+    /// `unknown-owner` refusals in the rolling 24 hours of node time ending at `at`.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn unknown_owner_in_day(&self, at: i64) -> Result<u64, RelayError> {
+        self.in_day(UNKNOWN_OWNER_LOG, at)
+    }
+
+    /// Adds one to the bucket of `owner`'s (a subject IRI) minute of `at`, retracting buckets a
+    /// day old.
+    fn bump(&self, owner: &str, at: i64) -> Result<(), RelayError> {
+        let owner = owner.to_string();
         let minute = at.div_euclid(MINUTE_MS);
         let bucket = format!("{owner}:minute:{minute}");
         // read and write under the writer lock, so concurrent counts are not lost
@@ -392,10 +420,14 @@ impl SystemFile {
     ///
     /// A graph failure.
     pub fn messages_in_day(&self, owner_vid: &str, at: i64) -> Result<u64, RelayError> {
+        self.in_day(&owner_iri(owner_vid), at)
+    }
+
+    fn in_day(&self, owner: &str, at: i64) -> Result<u64, RelayError> {
         let minute = at.div_euclid(MINUTE_MS);
         let view = self.db.now();
         let n: i64 = self
-            .buckets(&view, &owner_iri(owner_vid))?
+            .buckets(&view, owner)?
             .into_iter()
             .filter(|(m, _)| *m > minute - DAY_MS / MINUTE_MS && *m <= minute)
             .map(|(_, c)| c)

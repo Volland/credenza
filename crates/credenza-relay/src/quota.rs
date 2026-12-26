@@ -71,6 +71,10 @@ pub enum EnvelopeOutcome {
     Passed,
     /// Refused with `(envelope, rule)`; `receipt` names the refusal receipt in the owner file.
     Refused { rule: String, receipt: String },
+    /// Refused with `(envelope, "unknown-owner")`: no hosted owner serves the receiver. It
+    /// carries nothing, so it is the same for a VID never hosted and one that offboarded, and
+    /// no receipt exists (relay-host "Tenants are isolated", design D5).
+    UnknownOwner,
 }
 
 /// The per-sender rate windows: arrival times within the last minute, per (owner, sender).
@@ -137,7 +141,11 @@ impl Relay {
     /// `UnknownOwner` when no hosted owner serves the receiver, or a store or graph failure.
     // @tg: implements:: [[openspec:relay-host#Quotas are enforced at the envelope stage]]
     pub fn envelope(&self, a: &Arrival<'_>) -> Result<EnvelopeOutcome, RelayError> {
-        let tenant = self.for_receiver(a.receiver)?;
+        let tenant = match self.for_receiver(a.receiver) {
+            Ok(t) => t,
+            Err(RelayError::UnknownOwner) => return self.unknown_owner(a.at),
+            Err(e) => return Err(e),
+        };
         let owner = tenant.owner_vid().to_string();
         let q = self.system.quota(&owner)?;
         let size = u64::try_from(a.envelope.len()).unwrap_or(u64::MAX);

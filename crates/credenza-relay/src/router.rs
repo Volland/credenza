@@ -38,6 +38,8 @@ pub enum Held {
     ReceiptOnly { receipt: String },
     /// Refused at the envelope stage.
     Refused { rule: String, receipt: String },
+    /// Refused `(envelope, "unknown-owner")`, with no receipt.
+    UnknownOwner,
 }
 
 impl Relay {
@@ -49,8 +51,12 @@ impl Relay {
     /// `UnknownOwner`, or a store failure.
     // @tg: implements:: [[openspec:relay-host#Custody routing implements route]] {note: "owner custody"}
     pub fn hold_for_owner(&self, a: &Arrival<'_>, inner: &[u8]) -> Result<Held, RelayError> {
-        if let EnvelopeOutcome::Refused { rule, receipt } = self.envelope(a)? {
-            return Ok(Held::Refused { rule, receipt });
+        match self.envelope(a)? {
+            EnvelopeOutcome::Passed => {}
+            EnvelopeOutcome::Refused { rule, receipt } => {
+                return Ok(Held::Refused { rule, receipt });
+            }
+            EnvelopeOutcome::UnknownOwner => return Ok(Held::UnknownOwner),
         }
         let tenant = self.for_receiver(a.receiver)?;
         let owner = tenant.owner_vid().to_string();

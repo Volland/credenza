@@ -69,6 +69,32 @@ pub struct Hosted {
     pub sender_key: CompositeKey,
 }
 
+/// An owner hosted on a relay, with P installed and a sender accepted.
+pub struct Owner {
+    pub owner: String,
+    pub key: CompositeKey,
+    pub p: String,
+    pub sender: String,
+    pub sender_key: CompositeKey,
+}
+
+impl Owner {
+    /// A sender message at `path` of P.
+    pub fn sender_message(&self, path: &str, body: &str) -> SignedMessage {
+        from(
+            &self.sender,
+            write(
+                &self.sender_key,
+                &self.sender,
+                (P_URI, &self.p),
+                path,
+                body.as_bytes(),
+                "application/json",
+            ),
+        )
+    }
+}
+
 impl Hosted {
     /// A sender message at `path` of P.
     pub fn sender_message(&self, path: &str, body: &str) -> SignedMessage {
@@ -90,9 +116,23 @@ impl Hosted {
 /// a sender accepted.
 pub fn hosted(dir: &std::path::Path) -> Hosted {
     let relay = Relay::open(dir, NODE, "https://relay.example/tsp").unwrap();
+    let o = onboard_owner(&relay, "alice.example.org");
+    Hosted {
+        relay,
+        owner: o.owner,
+        key: o.key,
+        p: o.p,
+        sender: o.sender,
+        sender_key: o.sender_key,
+    }
+}
+
+/// Onboards an owner at `host` on `relay` with a delegation over P, installs P and accepts a
+/// fresh sender.
+pub fn onboard_owner(relay: &Relay, host: &str) -> Owner {
     let key = CompositeKey::generate().unwrap();
     let did = OwnerDid::create(
-        "alice.example.org",
+        host,
         &key,
         &CompositeKey::generate().unwrap(),
         &XWingKey::generate().unwrap(),
@@ -173,8 +213,7 @@ pub fn hosted(dir: &std::path::Path) -> Hosted {
         cz_relationship::store::record(store, Actor::Owner, &e, &book, &after, &r).unwrap();
     });
     drop(tenant);
-    Hosted {
-        relay,
+    Owner {
         owner,
         key,
         p,

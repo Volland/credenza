@@ -28,6 +28,7 @@ fn arrival<'a>(h: &'a common::Hosted, sender: &'a str, env: &'a [u8], at: i64) -
 fn refused(o: &EnvelopeOutcome) -> Option<&str> {
     match o {
         EnvelopeOutcome::Refused { rule, .. } => Some(rule),
+        EnvelopeOutcome::UnknownOwner => Some(credenza_relay::isolation::UNKNOWN_OWNER),
         EnvelopeOutcome::Passed => None,
     }
 }

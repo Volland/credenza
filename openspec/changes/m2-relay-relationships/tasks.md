@@ -137,7 +137,7 @@
   - **Spec:** [[openspec:relay-host#The relay never holds owner keys]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay no_owner_keys` → ok.
-- [ ] 5.11 Tenant isolation, with byte-identical `unknown-owner` refusals.
+- [x] 5.11 Tenant isolation, with byte-identical `unknown-owner` refusals.
   - **Spec:** [[openspec:relay-host#Tenants are isolated]]; design D5.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay isolation` → ok.

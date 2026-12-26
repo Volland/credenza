@@ -2,6 +2,7 @@
 //!
 //! - [`system`]: the system file (registry, routing; quotas and tombstones in later tasks);
 //! - [`tenants`]: one core instance per owner file, each its owner's single writer;
+//! - [`isolation`]: the `unknown-owner` refusal;
 //! - [`keystore`]: the node VID's keys, and nothing else;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
 //! - [`quota`]: the envelope stage: storage, message and rate quotas, and message counting;
@@ -10,6 +11,7 @@
 //! - [`Relay`]: all of them, under one root directory, for one node VID.
 #![forbid(unsafe_code)]
 
+pub mod isolation;
 pub mod keystore;
 pub mod onboard;
 pub mod quota;
