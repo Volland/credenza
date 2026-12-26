@@ -133,7 +133,7 @@
   - **Spec:** [[openspec:relay-host#Custody routing implements route]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay routing` → ok.
-- [ ] 5.10 No owner key in the relay keystore, enforced by type and by a keystore dump test.
+- [x] 5.10 No owner key in the relay keystore, enforced by type and by a keystore dump test.
   - **Spec:** [[openspec:relay-host#The relay never holds owner keys]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay no_owner_keys` → ok.

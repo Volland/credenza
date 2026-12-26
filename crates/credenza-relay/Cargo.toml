@@ -24,6 +24,17 @@ cz-core.workspace = true
 cz-grants.workspace = true
 cz-relationship.workspace = true
 sha2.workspace = true
+# The node keystore (node VID keys only).
+cz-tsp.workspace = true
+cz-crypto.workspace = true
+cz-identity.workspace = true
+url.workspace = true
+serde_json = { workspace = true, features = ["std"] }
+serde.workspace = true
+rand_core.workspace = true
+chacha20.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
 thiserror = { workspace = true, features = ["std"] }
 
 [dev-dependencies]
@@ -33,5 +44,3 @@ credenza.workspace = true
 cz-protocol.workspace = true
 # The `route` differential (generated cases, Lean model).
 cz-oracle.workspace = true
-cz-crypto.workspace = true
-serde_json = { workspace = true, features = ["std"] }

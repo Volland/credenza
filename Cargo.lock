@@ -717,10 +717,12 @@ dependencies = [
 name = "credenza-relay"
 version = "0.1.0"
 dependencies = [
+ "chacha20",
  "credenza",
  "cz-core",
  "cz-crypto",
  "cz-grants",
+ "cz-identity",
  "cz-ingest",
  "cz-model",
  "cz-oracle",
@@ -728,10 +730,16 @@ dependencies = [
  "cz-relationship",
  "cz-store",
  "cz-store-native",
+ "cz-tsp",
+ "getrandom 0.4.4",
+ "rand_core 0.10.1",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "tempfile",
  "thiserror 2.0.21",
+ "url",
+ "zeroize",
 ]
 
 [[package]]

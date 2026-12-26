@@ -2,6 +2,7 @@
 //!
 //! - [`system`]: the system file (registry, routing; quotas and tombstones in later tasks);
 //! - [`tenants`]: one core instance per owner file, each its owner's single writer;
+//! - [`keystore`]: the node VID's keys, and nothing else;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
 //! - [`quota`]: the envelope stage: storage, message and rate quotas, and message counting;
 //! - [`router`]: custody routing, the refinement of `route .relay`, and the owner's mailbox;
@@ -9,6 +10,7 @@
 //! - [`Relay`]: all of them, under one root directory, for one node VID.
 #![forbid(unsafe_code)]
 
+pub mod keystore;
 pub mod onboard;
 pub mod quota;
 pub mod router;
@@ -39,6 +41,8 @@ pub enum RelayError {
     Graph(#[from] cz_store::tiramemsu::Error),
     #[error("io: {0}")]
     Io(#[from] std::io::Error),
+    #[error("keys: {0}")]
+    Keys(String),
 }
 
 /// A relay rooted at one directory: `<root>/system/system.tm` and `<root>/owners/…`.

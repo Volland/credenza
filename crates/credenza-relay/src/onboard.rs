@@ -22,6 +22,21 @@ use crate::{Relay, RelayError};
 
 /// The refusal reason of every failed onboarding.
 pub const ONBOARD_INVALID: &str = "onboard-invalid";
+/// The refusal reason of an `onboard` payload that is not exactly the wire form.
+pub const PAYLOAD_MALFORMED: &str = "payload-malformed";
+
+/// The `onboard` payload on the wire: exactly these fields, binary values in multibase
+/// base64url (`u…`). There is no field for key material, and an unknown field refuses the whole
+/// payload, so an owner's private key can be neither offered nor stored.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct OnboardWire {
+    did_log: String,
+    #[serde(default)]
+    witness: Option<String>,
+    import_signature: String,
+    grant_write: String,
+}
 
 /// An `onboard` request, as received over TSP.
 pub struct OnboardRequest<'a> {
@@ -79,7 +94,57 @@ fn delegation(owner: &str, node_vid: &str, write: &[u8]) -> Option<String> {
     ok.then_some(g.id)
 }
 
+fn malformed() -> OnboardOutcome {
+    OnboardOutcome::Refused {
+        stage: Stage::Admission,
+        reason: PAYLOAD_MALFORMED.to_string(),
+    }
+}
+
 impl Relay {
+    /// Onboards from an `onboard` payload as received over TSP from `sender` (verified by the
+    /// envelope), `related` saying whether the node VID holds an accepted relationship with it. A
+    /// payload that is not exactly the wire form is refused `(admission, "payload-malformed")`
+    /// before anything is stored.
+    ///
+    /// # Errors
+    ///
+    /// As [`Relay::onboard`].
+    // @tg: implements:: [[openspec:relay-host#The relay never holds owner keys]] {note: "closed onboard payload"}
+    pub fn onboard_payload(
+        &self,
+        sender: &str,
+        related: bool,
+        payload: &[u8],
+        now: NodeTime,
+    ) -> Result<OnboardOutcome, RelayError> {
+        let Ok(w) = serde_json::from_slice::<OnboardWire>(payload) else {
+            return Ok(malformed());
+        };
+        let witness = match w.witness.as_deref().map(cz_ingest::decode_base64url) {
+            None => None,
+            Some(Some(b)) => Some(b),
+            Some(None) => return Ok(malformed()),
+        };
+        let (Some(did_log), Some(grant_write)) = (
+            cz_ingest::decode_base64url(&w.did_log),
+            cz_ingest::decode_base64url(&w.grant_write),
+        ) else {
+            return Ok(malformed());
+        };
+        self.onboard(
+            &OnboardRequest {
+                sender,
+                related,
+                did_log: &did_log,
+                witness: witness.as_deref(),
+                import_signature: &w.import_signature,
+                grant_write,
+            },
+            now,
+        )
+    }
+
     /// The TSP endpoint assigned to `owner_vid`: the relay's base endpoint and the owner's store
     /// name.
     pub fn endpoint_of(&self, owner_vid: &str) -> String {
