@@ -166,7 +166,7 @@ fn offboarding_grace_period_then_deletion() {
     verify_export(&late, &keys.author_public(), &h.owner, NODE).unwrap();
     assert!(
         h.relay
-            .sweep_offboarded(NodeTime(t + GRACE_MS - 1))
+            .sweep_offboarded(&keys, NodeTime(t + GRACE_MS - 1))
             .unwrap()
             .is_empty()
     );
@@ -175,7 +175,10 @@ fn offboarding_grace_period_then_deletion() {
     let name = StoreName::for_vid(&h.owner);
     let host = h.relay.tenants().host();
     assert!(host.graph_path(&name).exists());
-    let deleted = h.relay.sweep_offboarded(NodeTime(t + GRACE_MS)).unwrap();
+    let deleted = h
+        .relay
+        .sweep_offboarded(&keys, NodeTime(t + GRACE_MS))
+        .unwrap();
     assert_eq!(deleted, std::slice::from_ref(&h.owner));
     assert!(!host.graph_path(&name).exists());
     assert!(!host.blob_dir(&name).exists());
@@ -185,6 +188,11 @@ fn offboarding_grace_period_then_deletion() {
     assert!(h.relay.system().route(&h.owner).unwrap().is_none());
     let store_hex = name.as_hex();
     let dump = format!("{:?}", h.relay.system().dump().unwrap());
+    assert_eq!(
+        h.relay.system().tombstones().unwrap().len(),
+        1,
+        "a tombstone stays"
+    );
     assert!(!dump.contains(&h.owner), "the system file names the owner");
     assert!(
         !dump.contains(&store_hex),

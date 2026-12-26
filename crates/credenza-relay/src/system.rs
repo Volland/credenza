@@ -2,7 +2,7 @@
 //! registry", design D1): a tiramemsu file of its own, beside the owner files, holding the owner
 //! registry (owner VID, store name, node delegation grant id, onboarding and offboarding times)
 //! the routing table from receiver VID to owner, and per-owner quota settings and message counts
-//! (per-minute buckets). Tombstones join it in a later task. It never holds record content, projections, receipts or owner-custody
+//! (per-minute buckets), and the tombstones of deleted owners (design D7). It never holds record content, projections, receipts or owner-custody
 //! bytes: nothing here is written from a message's payload.
 //!
 //! Subjects are named by the SHA-256 of the VID they describe, so the file's IRIs reveal no VID.
@@ -15,6 +15,7 @@ use cz_store::tiramemsu::{Backend, Db, ObjectId, OpenOptions, TxOptions, Valid, 
 
 use crate::RelayError;
 use crate::quota::{DAY_MS, MINUTE_MS, QuotaSettings};
+use crate::tombstone::Tombstone;
 
 /// The owner registry entry of a subject.
 pub const OWNER_VID: &str = "urn:cz:relay:ownerVid";
@@ -42,6 +43,11 @@ pub const BUCKET_OF: &str = "urn:cz:relay:bucketOf";
 pub const MINUTE: &str = "urn:cz:relay:minute";
 pub const COUNT: &str = "urn:cz:relay:count";
 
+/// A deleted owner's tombstone: its offboarding and deletion node times. The subject is named by
+/// the keyed tag ([`crate::tombstone::TombstoneKey::tag`]), never by the VID or its hash.
+pub const TOMBSTONE_OFFBOARDED_AT: &str = "urn:cz:relay:tombstoneOffboardedAt";
+pub const TOMBSTONE_DELETED_AT: &str = "urn:cz:relay:tombstoneDeletedAt";
+
 /// Every predicate the system file may hold: what its audit (`tests/system_file.rs`) accepts.
 pub const PREDICATES: &[&str] = &[
     OWNER_VID,
@@ -58,7 +64,14 @@ pub const PREDICATES: &[&str] = &[
     MINUTE,
     COUNT,
     SYNC_CURSOR,
+    TOMBSTONE_OFFBOARDED_AT,
+    TOMBSTONE_DELETED_AT,
 ];
+
+/// The subject of a tombstone with keyed tag `tag`.
+pub fn tombstone_iri(tag: &str) -> String {
+    format!("urn:cz:relay:tombstone:{tag}")
+}
 
 /// The subject of an owner's registry entry.
 pub fn owner_iri(owner_vid: &str) -> String {
@@ -253,18 +266,24 @@ impl SystemFile {
         Ok(out)
     }
 
-    /// Removes `owner_vid`'s registry entry, every route to it and its message-count buckets:
-    /// after this the system file names it nowhere (relay-host "Owners can export and leave").
+    /// Replaces `owner_vid`'s registry entry, every route to it and its message-count buckets
+    /// with `tombstone`, in one transaction: after this the system file names the owner only by
+    /// its keyed tag (relay-host "Offboarded owners leave only a tombstone").
     ///
     /// # Errors
     ///
     /// A graph failure.
-    pub fn remove_owner(&self, owner_vid: &str) -> Result<(), RelayError> {
+    // @tg: implements:: [[openspec:relay-host#Offboarded owners leave only a tombstone]] {note: "registry replaced by the tombstone"}
+    pub fn retire_owner(&self, owner_vid: &str, tombstone: &Tombstone) -> Result<(), RelayError> {
+        let stone = tombstone_iri(&tombstone.tag);
         let owner = owner_iri(owner_vid);
         let view = self.db.now();
         let Some(o) = view.encode(&Value::iri(owner.as_str()))? else {
             return Ok(());
         };
+        if self.registration(owner_vid)?.is_none() {
+            return Ok(());
+        }
         let mut subjects = vec![o];
         for p in [ROUTES_TO, BUCKET_OF] {
             if let Some(p) = view.encode(&Value::iri(p))? {
@@ -279,8 +298,69 @@ impl SystemFile {
             for s in &subjects {
                 tx.retract_matching(Some(*s), None, None)?;
             }
-            Ok(())
+            set(
+                tx,
+                &stone,
+                TOMBSTONE_OFFBOARDED_AT,
+                Value::Int(tombstone.offboarded_at),
+            )?;
+            set(
+                tx,
+                &stone,
+                TOMBSTONE_DELETED_AT,
+                Value::Int(tombstone.deleted_at),
+            )
         })
+    }
+
+    /// The tombstone with keyed tag `tag`, if any. Only the operator's check reads it.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn tombstone(&self, tag: &str) -> Result<Option<Tombstone>, RelayError> {
+        let view = self.db.now();
+        let Some(s) = view.encode(&Value::iri(tombstone_iri(tag)))? else {
+            return Ok(None);
+        };
+        let (Some(offboarded_at), Some(deleted_at)) = (
+            int(one(&view, s, TOMBSTONE_OFFBOARDED_AT)?),
+            int(one(&view, s, TOMBSTONE_DELETED_AT)?),
+        ) else {
+            return Ok(None);
+        };
+        Ok(Some(Tombstone {
+            tag: tag.to_string(),
+            offboarded_at,
+            deleted_at,
+        }))
+    }
+
+    /// Every tombstone, by tag.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn tombstones(&self) -> Result<Vec<Tombstone>, RelayError> {
+        let view = self.db.now();
+        let Some(p) = view.encode(&Value::iri(TOMBSTONE_DELETED_AT))? else {
+            return Ok(Vec::new());
+        };
+        let mut tags = Vec::new();
+        for t in view.triples(None, Some(p), None)? {
+            if let Value::Iri(s) = view.decode(t.s)?
+                && let Some(tag) = s.strip_prefix("urn:cz:relay:tombstone:")
+            {
+                tags.push(tag.to_string());
+            }
+        }
+        tags.sort();
+        tags.dedup();
+        let mut out = Vec::new();
+        for tag in tags {
+            out.extend(self.tombstone(&tag)?);
+        }
+        Ok(out)
     }
 
     /// Routes messages for `receiver` (an agent, pairwise or node-facing VID of the owner) to

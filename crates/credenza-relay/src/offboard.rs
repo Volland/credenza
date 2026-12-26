@@ -10,8 +10,8 @@
 //! processing from that node time, and marks the owner offboarded: from then on every message
 //! for it is refused `(envelope, "unknown-owner")`, exactly as for a VID never hosted. For a
 //! 30-day grace period the owner can still export, so its receipts stay available; then
-//! [`Relay::sweep_offboarded`] deletes the owner file, blobs, erasure log and backups and removes
-//! the registry and routing entries.
+//! [`Relay::sweep_offboarded`] deletes the owner file, blobs, erasure log and backups and replaces
+//! the registry and routing entries with a keyed tombstone ([`crate::tombstone`]).
 
 use cz_crypto::composite::CompositePublicKey;
 use cz_ingest::{IngestOutcome, SignedMessage};
@@ -24,6 +24,7 @@ use crate::keystore::NodeKeystore;
 use crate::quota::DAY_MS;
 use crate::system::Registration;
 use crate::tenants::FixedNow;
+use crate::tombstone::Tombstone;
 use crate::{Relay, RelayError};
 
 /// How long an offboarded owner's data is kept: 30 days of node time.
@@ -189,9 +190,7 @@ impl Relay {
         now: NodeTime,
     ) -> Result<ExportBundle, RelayError> {
         self.held(owner_vid, now.0)?;
-        if keys.node_vid() != self.node_vid {
-            return Err(RelayError::Keys("the keystore is not this node's".into()));
-        }
+        self.check_keys(keys)?;
         let tenant = self.tenants.open_held(owner_vid)?;
         let cs = tenant.quiesced(|store| {
             // a file made before origins were set gets the node origin now (idempotent)
@@ -258,14 +257,19 @@ impl Relay {
     }
 
     /// Deletes every owner whose grace period ended by node time `now`: its owner file, blobs,
-    /// erasure log and backups, then its registry, routing and count entries. Returns the owner
-    /// VIDs deleted.
+    /// erasure log and backups, then replaces its registry, routing and count entries with a
+    /// tombstone under `keys`' tombstone key. Returns the owner VIDs deleted.
     ///
     /// # Errors
     ///
     /// An owner file in use, or an I/O or system-file failure.
     // @tg: implements:: [[openspec:relay-host#Owners can export and leave]] {note: "deletion after the grace period"}
-    pub fn sweep_offboarded(&self, now: NodeTime) -> Result<Vec<String>, RelayError> {
+    pub fn sweep_offboarded(
+        &self,
+        keys: &NodeKeystore,
+        now: NodeTime,
+    ) -> Result<Vec<String>, RelayError> {
+        self.check_keys(keys)?;
         let mut deleted = Vec::new();
         for r in self.system.owners()? {
             let Some(t) = r.offboarded_at else { continue };
@@ -285,7 +289,14 @@ impl Relay {
             if backups.exists() {
                 std::fs::remove_dir_all(backups)?;
             }
-            self.system.remove_owner(&r.owner_vid)?;
+            self.system.retire_owner(
+                &r.owner_vid,
+                &Tombstone {
+                    tag: keys.tombstone_key().tag(&r.owner_vid),
+                    offboarded_at: t,
+                    deleted_at: now.0,
+                },
+            )?;
             deleted.push(r.owner_vid);
         }
         Ok(deleted)

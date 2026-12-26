@@ -36,6 +36,7 @@ pub struct KeyEntry {
 pub struct NodeKeystore {
     author: CompositeSigningKey,
     party: Party,
+    tombstone: crate::tombstone::TombstoneKey,
 }
 
 impl std::fmt::Debug for NodeKeystore {
@@ -69,7 +70,11 @@ impl NodeKeystore {
         if !party.public().post_quantum() {
             return Err(key_error("node keys are not the post-quantum suites"));
         }
-        Ok(NodeKeystore { author, party })
+        Ok(NodeKeystore {
+            author,
+            party,
+            tombstone: crate::tombstone::TombstoneKey::generate()?,
+        })
     }
 
     pub fn node_vid(&self) -> &str {
@@ -90,6 +95,12 @@ impl NodeKeystore {
         self.party
             .document(&self.author.public_key())
             .map_err(key_error)
+    }
+
+    /// The relay tombstone key (design D7): symmetric, so it has no public half and is not
+    /// listed by [`NodeKeystore::list`].
+    pub fn tombstone_key(&self) -> &crate::tombstone::TombstoneKey {
+        &self.tombstone
     }
 
     /// The public half of the node's composite author key (`#key-1`).

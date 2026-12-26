@@ -734,6 +734,7 @@ dependencies = [
  "cz-store-native",
  "cz-tsp",
  "getrandom 0.4.4",
+ "hmac",
  "rand_core 0.10.1",
  "serde",
  "serde_json",

@@ -157,7 +157,7 @@
   - **Spec:** [[openspec:relay-host#Owners can export and leave]]; design D7.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay offboarding` → ok.
-- [ ] 5.16 Tombstones as `HMAC-SHA-256` under the relay tombstone key, read by no routing or refusal path.
+- [x] 5.16 Tombstones as `HMAC-SHA-256` under the relay tombstone key, read by no routing or refusal path.
   - **Spec:** [[openspec:relay-host#Offboarded owners leave only a tombstone]]; design D7.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay tombstone` → ok.

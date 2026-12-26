@@ -1,6 +1,6 @@
 //! The relay host (m2-relay-relationships, relay-host capability; design D1–D9, "Rust shape").
 //!
-//! - [`system`]: the system file (registry, routing; quotas and tombstones in later tasks);
+//! - [`system`]: the system file (registry, routing, quotas, message counts and tombstones);
 //! - [`tenants`]: one core instance per owner file, each its owner's single writer;
 //! - [`backup`]: per-owner backups, sealed under the relay backup key, and restore;
 //! - [`isolation`]: the `unknown-owner` refusal;
@@ -23,6 +23,7 @@ pub mod router;
 pub mod serve;
 pub mod system;
 pub mod tenants;
+pub mod tombstone;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

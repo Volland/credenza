@@ -24,6 +24,7 @@ cz-core.workspace = true
 cz-grants.workspace = true
 cz-relationship.workspace = true
 sha2.workspace = true
+hmac.workspace = true
 # The node keystore (node VID keys only).
 cz-tsp.workspace = true
 cz-crypto.workspace = true
