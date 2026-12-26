@@ -13,7 +13,7 @@
 //! owner's core nests over the node relationship when it is next online.
 
 use cz_model::relationship::{Actor, Mode, RState, Receipt, Result as StepResult};
-use cz_relationship::machine::{new_book, step};
+use cz_relationship::machine::{new_book, state_of, step};
 use cz_relationship::store::{load, record};
 use cz_relationship::tsp::{Control, Effect, control_of, effects, event};
 use cz_store::NodeTime;
@@ -64,6 +64,32 @@ fn book_mode(m: &cz_policy::compile::Mode) -> Mode {
         cz_policy::compile::Mode::OwnerApproved => Mode::OwnerApproved,
     }
 }
+
+/// An owner's request to carry its nested relationship request to a peer the node accepted.
+#[derive(Debug, Clone, Copy)]
+pub struct NestRequest<'a> {
+    /// The envelope's verified sender: it must be the owner.
+    pub sender: &'a str,
+    /// The peer, accepted by the node in the owner's book.
+    pub peer: &'a TspKeys,
+    /// The owner's nested VID, which the peer will address its replies to.
+    pub nested_vid: &'a str,
+    /// The signed inner request, made by the owner's core with its nested VID's keys.
+    pub inner: &'a [u8],
+}
+
+/// What the relay did with a nest request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NestOutcome {
+    /// `outer` carries the inner request to the peer from the node VID; the owner's nested VID
+    /// now routes to the owner, so the peer's replies are held for it.
+    Carried { outer: Vec<u8> },
+    /// Not from a hosted owner, or the peer has no node relationship in the owner's book.
+    Refused { reason: String },
+}
+
+/// The refusal reason of a nest request the relay does not carry.
+pub const NEST_INVALID: &str = "nest-invalid";
 
 fn keys_error(e: cz_tsp::seal::SealError) -> RelayError {
     RelayError::Keys(e.to_string())
@@ -148,5 +174,39 @@ impl Relay {
             receipt,
             notify_owner,
         })
+    }
+
+    /// Carries the owner's nested relationship request to a peer the node accepted (design D9):
+    /// routes the owner's nested VID to the owner and seals `req.inner` in an outer message from
+    /// the node VID to the peer. The relay neither makes nor opens the inner request, and holds no
+    /// key of the nested VID.
+    ///
+    /// # Errors
+    ///
+    /// Keys that are not this node's, or a store, system-file or sealing failure.
+    // @tg: implements:: [[openspec:relay-host#Node acceptance forms a node-VID relationship]] {note: "carrying the owner's nested request"}
+    pub fn nest_for_owner(
+        &self,
+        req: &NestRequest<'_>,
+        keys: &NodeKeystore,
+    ) -> Result<NestOutcome, RelayError> {
+        self.check_keys(keys)?;
+        let refused = || NestOutcome::Refused {
+            reason: NEST_INVALID.to_string(),
+        };
+        match self.system.registration(req.sender)? {
+            Some(r) if r.offboarded_at.is_none() => {}
+            _ => return Ok(refused()),
+        }
+        let tenant = self.tenant(req.sender)?;
+        let book = load(tenant.store(), req.sender, Mode::OwnerApproved, false, 0)?;
+        drop(tenant);
+        if state_of(&book, &req.peer.vid) != RState::Accepted {
+            return Ok(refused());
+        }
+        self.system.add_route(req.nested_vid, req.sender)?;
+        let outer =
+            cz_tsp::relationship::nest(keys.party(), req.peer, req.inner).map_err(keys_error)?;
+        Ok(NestOutcome::Carried { outer })
     }
 }

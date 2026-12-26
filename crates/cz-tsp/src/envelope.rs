@@ -178,6 +178,34 @@ pub fn check_suites(p: &Probed, receiver: Option<&Party>, at: Time) -> Result<()
     Ok(())
 }
 
+/// Whether `inner`, probed as `p`, is the inner message of a nested relationship request or
+/// accept: signed with ML-DSA-65 and not sealed, as TSP requires of these (spec 7.2.5), with a
+/// `RelationProposal` or `RelationAffirm` payload. The relay holds such a message for the owner
+/// like a sealed one; any other unsealed inner message is refused `seal-suite`. Its payload is
+/// plaintext by the protocol, so reading its type opens nothing of the owner's.
+// @tg: implements:: [[openspec:relay-host#Node acceptance forms a node-VID relationship]] {note: "the nested accept reaches the owner"}
+pub fn nested_relationship_control(p: &Probed, inner: &[u8]) -> bool {
+    if !matches!(p.crypto, CryptoType::Plaintext) || p.signature != SignatureType::MlDsa65 {
+        return false;
+    }
+    let mut copy = inner.to_vec();
+    let Ok(view) = tsp_sdk::cesr::decode_envelope(&mut copy) else {
+        return false;
+    };
+    let Some(payload) = view
+        .into_opened::<&[u8]>()
+        .ok()
+        .and_then(|o| o.payload_position)
+    else {
+        return false;
+    };
+    matches!(
+        tsp_sdk::cesr::decode_payload(payload).map(|d| d.payload),
+        Ok(tsp_sdk::cesr::Payload::RelationProposal { .. }
+            | tsp_sdk::cesr::Payload::RelationAffirm { .. })
+    )
+}
+
 /// The signature suite of a probed envelope, if it is signed.
 pub fn signature_suite(p: &Probed) -> Option<SignatureSuite> {
     match p.signature {

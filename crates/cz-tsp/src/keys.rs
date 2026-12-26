@@ -219,6 +219,20 @@ impl Party {
         Ok(Party { owned })
     }
 
+    /// A fresh `did:peer:4` with the post-quantum suites, for a nested relationship (TSP nested
+    /// mode): TSP introduces such a VID by its long form and both sides name it by its short form,
+    /// which is this party's VID. The owner's core makes one to nest its own relationship with a
+    /// peer over the peer's relationship with the node VID (m2-relay-relationships design D9).
+    pub fn generate_nested(endpoint: Url) -> Party {
+        Party {
+            owned: OwnedVid::new_did_peer_with_key_types(
+                endpoint,
+                VidSignatureKeyType::MlDsa65,
+                VidEncryptionKeyType::MlKem768X25519,
+            ),
+        }
+    }
+
     /// The DID document this party publishes, with `author` as its composite `#key-1`: for a
     /// `did:peer:2`, the document resolved from the identifier; otherwise the hybrid methods
     /// with the envelope key and the `TSPTransport` endpoint added (notes N8), for a `did:web`

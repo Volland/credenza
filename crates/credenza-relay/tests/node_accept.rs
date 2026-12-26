@@ -10,7 +10,9 @@ mod common;
 
 use common::{Hosted, NODE, NOW, P_URI, from, hosted, write};
 use credenza::{CompositeKey, GrantSpec, signed_grant_write};
-use credenza_relay::accept::{NodeAcceptance, RelationshipRequest};
+use credenza_relay::accept::{
+    NEST_INVALID, NestOutcome, NestRequest, NodeAcceptance, RelationshipRequest,
+};
 use credenza_relay::keystore::NodeKeystore;
 use credenza_relay::tenants::FixedNow;
 use cz_ingest::{IngestOutcome, OwnerSignature};
@@ -18,9 +20,12 @@ use cz_model::relationship::{Mode, RState, Result as StepResult};
 use cz_protocol::system::{POLICY_HASH, POLICY_URI};
 use cz_relationship::machine::state_of;
 use cz_store::NodeTime;
-use cz_tsp::keys::Party;
+use cz_tsp::envelope::Limits;
+use cz_tsp::keys::{Party, StaticResolver};
+use cz_tsp::receive::{NoContext, Node, Received};
 use cz_tsp::relationship::Endpoint;
-use tsp_sdk::definitions::ReceivedTspMessage;
+use cz_tsp::stage_one::NoPolicy;
+use tsp_sdk::definitions::{ReceivedRelationshipDelivery, ReceivedTspMessage};
 
 const ENDPOINT: &str = "https://relay.example/tsp";
 
@@ -297,4 +302,152 @@ fn node_accept_ignores_what_is_not_the_peers_request() {
             )
             .is_err()
     );
+}
+
+/// The relay's envelope stage for `bytes`, with the node's keys and the routing table's VIDs for
+/// the owner (its own and its nested VID).
+fn relay_receives(
+    h: &Hosted,
+    keys: &NodeKeystore,
+    from: &Peer,
+    nested: &str,
+    bytes: &[u8],
+) -> Result<Received, cz_tsp::envelope::Refusal> {
+    let resolver = StaticResolver::new();
+    resolver.publish(from.party.public(), Vec::new());
+    assert_eq!(
+        h.relay.system().route(nested).unwrap().as_deref(),
+        Some(h.owner.as_str()),
+        "the nested VID routes to the owner"
+    );
+    let hosted = vec![h.owner.clone(), nested.to_string()];
+    let node = Node {
+        party: keys.party(),
+        hosted: &hosted,
+        forwards: &[],
+        resolver: &resolver,
+        context: &NoContext,
+        limits: Limits::default(),
+    };
+    node.receive(bytes, u64::try_from(NOW).unwrap() + 700, &NoPolicy)
+}
+
+// @tg: verifies:: [[openspec:relay-host#Node acceptance forms a node-VID relationship#Owner completes the nested relationship]]
+#[test]
+fn node_accept_owner_completes_the_nested_relationship() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = hosted(dir.path());
+    let keys = NodeKeystore::generate(NODE, ENDPOINT).unwrap();
+    delegate_relationships(&h, NOW + 200);
+    policy(&h, true, NOW + 210);
+    let bob = peer(&h, &keys, NOW + 220);
+    let NodeAcceptance::Accepted { accept, .. } = ask(&h, &keys, &bob, NOW + 300) else {
+        panic!("not accepted")
+    };
+    bob.wallet.open(&accept, |_| ()).unwrap();
+
+    // the owner's core comes online: it makes its own nested VID and the inner request
+    let nested = Party::generate_nested(url::Url::parse(ENDPOINT).unwrap());
+    let core = Endpoint::new(&nested).unwrap();
+    core.know(&bob.party.public()).unwrap();
+    let (inner, thread) = core.detached_nested_request(&bob.vid).unwrap();
+
+    // the relay carries it over Bob's node relationship, from the node VID
+    let req = NestRequest {
+        sender: &h.owner,
+        peer: &bob.party.public(),
+        nested_vid: nested.vid(),
+        inner: &inner,
+    };
+    let NestOutcome::Carried { outer } = h.relay.nest_for_owner(&req, &keys).unwrap() else {
+        panic!("not carried")
+    };
+    // Bob's wallet sees a nested request from the owner's nested VID, inside the node relationship
+    let (from, owner_nested, bob_thread) = bob
+        .wallet
+        .open(&outer, |m| match m {
+            ReceivedTspMessage::RequestRelationship {
+                sender,
+                thread_id,
+                delivery: ReceivedRelationshipDelivery::Nested { nested_vid },
+                ..
+            } => Some((sender.clone(), nested_vid.clone(), *thread_id)),
+            _ => None,
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(from, NODE);
+    assert_eq!(owner_nested, nested.vid());
+    assert_eq!(bob_thread, thread);
+
+    // Bob accepts; the relay holds the nested accept for the owner, opaque
+    let (bob_outer, bob_nested) = bob.wallet.nested_accept(&owner_nested, bob_thread).unwrap();
+    let Received::Held(held) = relay_receives(&h, &keys, &bob, nested.vid(), &bob_outer).unwrap()
+    else {
+        panic!("not held")
+    };
+    assert_eq!(held.receipt.inner_receiver, nested.vid());
+    // the owner's core opens it: the nested relationship is formed
+    let peer_nested = core
+        .open_detached_nested_accept(&bob.vid, NODE, &held.inner, thread)
+        .unwrap();
+    assert_eq!(peer_nested, bob_nested);
+
+    // Bob's owner-custody message now reaches the owner, held by the relay, opened by the core
+    let msg = bob
+        .wallet
+        .seal(&bob_nested, nested.vid(), b"for the owner only")
+        .unwrap();
+    let Received::Held(held) = relay_receives(&h, &keys, &bob, nested.vid(), &msg).unwrap() else {
+        panic!("not held")
+    };
+    let node_side = Endpoint::new(keys.party()).unwrap();
+    assert!(
+        node_side.open(&held.inner, |_| ()).is_err(),
+        "the relay cannot open it"
+    );
+    let opened = core
+        .open(&held.inner, |m| match m {
+            ReceivedTspMessage::GenericMessage { message, .. } => Some(message.to_vec()),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(opened.as_deref(), Some(&b"for the owner only"[..]));
+
+    // only a nested relationship request or accept may travel unsealed: signed-only content
+    // nested to the owner is refused
+    let signer = tsp_sdk::OwnedVid::new_did_peer(url::Url::parse("tsp://").unwrap());
+    let plain =
+        tsp_sdk::crypto::sign(&signer, Some(&nested.public().to_sdk()), b"readable").unwrap();
+    let outer = cz_tsp::relationship::nest(&bob.party, &keys.party().public(), &plain).unwrap();
+    let refusal = relay_receives(&h, &keys, &bob, nested.vid(), &outer).unwrap_err();
+    assert_eq!(refusal.rule, "seal-suite");
+}
+
+#[test]
+fn node_accept_nests_only_for_the_owner_and_an_accepted_peer() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = hosted(dir.path());
+    let keys = NodeKeystore::generate(NODE, ENDPOINT).unwrap();
+    delegate_relationships(&h, NOW + 200);
+    policy(&h, false, NOW + 210);
+    let bob = peer(&h, &keys, NOW + 220);
+    ask(&h, &keys, &bob, NOW + 300); // pending, not accepted
+    let nested = Party::generate_nested(url::Url::parse(ENDPOINT).unwrap());
+    let core = Endpoint::new(&nested).unwrap();
+    core.know(&bob.party.public()).unwrap();
+    let (inner, _) = core.detached_nested_request(&bob.vid).unwrap();
+    let refused = NestOutcome::Refused {
+        reason: NEST_INVALID.into(),
+    };
+    for sender in [h.owner.as_str(), h.sender.as_str()] {
+        let req = NestRequest {
+            sender,
+            peer: &bob.party.public(),
+            nested_vid: nested.vid(),
+            inner: &inner,
+        };
+        assert_eq!(h.relay.nest_for_owner(&req, &keys).unwrap(), refused);
+    }
+    assert_eq!(h.relay.system().route(nested.vid()).unwrap(), None);
 }

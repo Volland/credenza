@@ -15,7 +15,20 @@ Credenza builds the SDK with `pq` alone.
 `chrono/clock`, so every feature set still builds. `src/lib.rs` starts with `#![allow(warnings)]`:
 cargo treats a patched path dependency as local and would print upstream's lint warnings in every
 Credenza build. `uv.lock`, `pyproject.toml` and `Cargo.lock` of the published package are not
-copied (Python tooling and a lock file a dependency's build ignores). No other change.
+copied (Python tooling and a lock file a dependency's build ignores).
+
+**Second change: detached nested relationships** (m2-relay-relationships task 5.17, design D9).
+On a relay, the outer relationship of a nested one is the peer's relationship with the node VID,
+held by the relay; the nested relationship is the owner's, formed by the owner's core, whose keys
+never reach the relay. Upstream builds and checks the inner message of a nested request only in
+the wallet that holds the outer relationship. `src/store.rs` adds two public methods:
+`make_detached_nested_relationship_request` (the signed inner request from a caller-held nested
+VID, upstream's `make_signed_nested_request_message` without the outer seal and the pending-request
+record) and `open_detached_nested_relationship_accept` (upstream's nested-accept check, with the
+outer-relationship gate replaced by the request the caller names). A private `NestedGate` selects
+between upstream's checks (`Outer`, unchanged for every existing path) and the detached ones. No
+other change.
 
 **Leaving the fork.** Remove it, and its `[patch.crates-io]` line, when an upstream release puts the
-clock behind `resolve` (or another feature).
+clock behind `resolve` (or another feature) and offers nested relationships whose outer layer
+another party holds.

@@ -161,7 +161,7 @@
   - **Spec:** [[openspec:relay-host#Offboarded owners leave only a tombstone]]; design D7.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay tombstone` → ok.
-- [ ] 5.17 Node acceptance with a node-VID relationship; the owner core nests the owner relationship when online.
+- [x] 5.17 Node acceptance with a node-VID relationship; the owner core nests the owner relationship when online.
   - **Spec:** [[openspec:relay-host#Node acceptance forms a node-VID relationship]]; design D9.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay node_accept` → ok.

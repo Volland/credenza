@@ -124,6 +124,102 @@ impl Endpoint {
     }
 }
 
+impl Endpoint {
+    /// The signed inner message of a nested relationship request from this endpoint's party to
+    /// the known peer `peer`, for an outer relationship another party holds (a relay node wraps
+    /// it with [`nest`]). Returns the inner message and its thread id; the caller keeps the
+    /// request (in the owner's relationship book).
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] when the SDK refuses.
+    pub fn detached_nested_request(&self, peer: &str) -> Result<(Vec<u8>, Digest), SealError> {
+        self.store
+            .make_detached_nested_relationship_request(&self.me, peer)
+            .map_err(sdk)
+    }
+
+    /// Opens `inner`, the inner message of a nested relationship accept that `outer_sender` sent
+    /// `outer_receiver` (the relay node, which held it for the owner), answering this endpoint's
+    /// request `thread_id`. Returns the peer's nested VID; the nested relationship is recorded, so
+    /// the peer's messages in it open.
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] for an inner message that does not verify or answers another request.
+    pub fn open_detached_nested_accept(
+        &self,
+        outer_sender: &str,
+        outer_receiver: &str,
+        inner: &[u8],
+        thread_id: Digest,
+    ) -> Result<String, SealError> {
+        let mut buf = inner.to_vec();
+        let (peer, _) = self
+            .store
+            .open_detached_nested_relationship_accept(
+                outer_sender,
+                outer_receiver,
+                &mut buf,
+                thread_id,
+                &self.me,
+            )
+            .map_err(sdk)?;
+        Ok(peer)
+    }
+
+    /// Accepts the nested relationship request `thread_id` from `nested_peer`, nested in this
+    /// endpoint's relationship with that VID's parent: the outer message and this side's new
+    /// nested VID (what a peer's wallet does).
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] when the SDK refuses.
+    pub fn nested_accept(
+        &self,
+        nested_peer: &str,
+        thread_id: Digest,
+    ) -> Result<(Vec<u8>, String), SealError> {
+        let ((_, bytes), vid) = self
+            .store
+            .make_nested_relationship_accept(&self.me, nested_peer, thread_id)
+            .map_err(sdk)?;
+        Ok((bytes, vid.identifier().to_string()))
+    }
+
+    /// Seals `content` from `sender` (this endpoint's party or a nested VID it made) to `receiver`,
+    /// nested in the outer relationship when the two are nested VIDs.
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] when the SDK refuses.
+    pub fn seal(&self, sender: &str, receiver: &str, content: &[u8]) -> Result<Vec<u8>, SealError> {
+        let (_, bytes) = self
+            .store
+            .seal_message(sender, receiver, content)
+            .map_err(sdk)?;
+        Ok(bytes)
+    }
+}
+
+/// Seals `inner` in an outer message from `sender` to `receiver` (TSP nested mode): how a relay
+/// node carries the owner's nested relationship request over the peer's relationship with the
+/// node VID, without opening or holding anything of the owner's.
+///
+/// # Errors
+///
+/// [`SealError`] when a key is not post-quantum or the SDK refuses.
+pub fn nest(sender: &Party, receiver: &TspKeys, inner: &[u8]) -> Result<Vec<u8>, SealError> {
+    if !receiver.post_quantum() {
+        return Err(SealError::Classical(receiver.vid.clone()));
+    }
+    crate::seal::seal_payload(
+        sender,
+        receiver,
+        tsp_sdk::definitions::Payload::NestedMessage(inner),
+    )
+}
+
 /// The thread id of a relationship request, which its accept names.
 pub fn request_thread<D: AsRef<[u8]>>(m: &ReceivedTspMessage<D>) -> Option<Digest> {
     match m {

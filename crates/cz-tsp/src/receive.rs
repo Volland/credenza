@@ -268,11 +268,14 @@ impl Node<'_> {
         if !self.hosted.contains(&receiver) {
             return Ok(Received::UnknownOwner { owner: receiver });
         }
-        // The relay holds no owner key: only the suites the envelope shows are checked.
-        check_suites(&q, None, at).map_err(|r| Refusal {
-            receipt: refused_outer(outer, at),
-            ..r
-        })?;
+        // The relay holds no owner key: only the suites the envelope shows are checked. A nested
+        // relationship request or accept is signed only, by the protocol.
+        if !crate::envelope::nested_relationship_control(&q, &inner) {
+            check_suites(&q, None, at).map_err(|r| Refusal {
+                receipt: refused_outer(outer, at),
+                ..r
+            })?;
+        }
         let view = self.view(&q.sender, &receiver, Custody::Owner, outer.size, at);
         self.stage_one(policy, &view)?;
         Ok(Received::Held(Held {

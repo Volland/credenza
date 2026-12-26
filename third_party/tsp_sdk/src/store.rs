@@ -212,6 +212,20 @@ fn seal_envelope(
     )?)
 }
 
+/// Credenza patch: how a nested relationship control message is checked. `Outer` is upstream's
+/// behaviour, for a message opened from inside its outer one: the outer relationship must exist
+/// and an accept must answer a request this wallet sent. `Detached` is for an inner message the
+/// outer relationship's holder (a relay node) passed on: the caller vouches for the outer layer
+/// and names the request the accept must answer.
+#[derive(Clone, Copy)]
+enum NestedGate<'a> {
+    Outer,
+    Detached {
+        thread_id: Digest,
+        local_nested_vid: &'a str,
+    },
+}
+
 enum NestedRelationshipEvent {
     Request {
         nested_vid: String,
@@ -1331,6 +1345,21 @@ impl SecureStore {
         outer_receiver: &str,
         inner: &mut [u8],
     ) -> Result<Option<NestedRelationshipEvent>, Error> {
+        self.open_nested_relationship_message_gated(
+            outer_sender,
+            outer_receiver,
+            inner,
+            NestedGate::Outer,
+        )
+    }
+
+    fn open_nested_relationship_message_gated(
+        &self,
+        outer_sender: &str,
+        outer_receiver: &str,
+        inner: &mut [u8],
+        gate: NestedGate<'_>,
+    ) -> Result<Option<NestedRelationshipEvent>, Error> {
         let EnvelopeType::SignedMessage {
             sender: inner_sender,
             receiver: inner_receiver,
@@ -1398,7 +1427,9 @@ impl SecureStore {
             crate::cesr::Payload::RelationProposal { request_digest, .. } => {
                 // a nested relationship is formed on the referral of the outer
                 // one, so there has to be an outer one (spec 7.2.5)
-                self.check_relationship_gate(outer_receiver, outer_sender)?;
+                if let NestedGate::Outer = gate {
+                    self.check_relationship_gate(outer_receiver, outer_sender)?;
+                }
 
                 if inner_receiver.is_some() {
                     return Err(Error::Relationship(
@@ -1420,7 +1451,9 @@ impl SecureStore {
                 request_digest,
                 reply_digest,
             } => {
-                self.check_relationship_gate(outer_receiver, outer_sender)?;
+                if let NestedGate::Outer = gate {
+                    self.check_relationship_gate(outer_receiver, outer_sender)?;
+                }
 
                 let Some(connect_to_vid) = inner_receiver else {
                     return Err(Error::Relationship(
@@ -1431,12 +1464,28 @@ impl SecureStore {
                 if self.get_verified_vid(&nested_vid).is_err() {
                     self.add_nested_vid(&inner_sender)?;
                 }
-                self.set_parent_for_vid(&nested_vid, Some(outer_sender))?;
-                self.consume_pending_nested_request(
-                    outer_sender,
-                    *request_digest.as_bytes(),
-                    &connect_to_vid,
-                )?;
+                match gate {
+                    NestedGate::Outer => {
+                        self.set_parent_for_vid(&nested_vid, Some(outer_sender))?;
+                        self.consume_pending_nested_request(
+                            outer_sender,
+                            *request_digest.as_bytes(),
+                            &connect_to_vid,
+                        )?;
+                    }
+                    NestedGate::Detached {
+                        thread_id,
+                        local_nested_vid,
+                    } => {
+                        if *request_digest.as_bytes() != thread_id
+                            || connect_to_vid != local_nested_vid
+                        {
+                            return Err(Error::Relationship(
+                                "detached nested accept answers another request".into(),
+                            ));
+                        }
+                    }
+                }
 
                 let relation_status =
                     RelationshipStatus::bi(*request_digest.as_bytes(), *reply_digest.as_bytes());
@@ -2235,6 +2284,56 @@ impl SecureStore {
         )?;
 
         Ok(((transport, tsp_message), nested_vid))
+    }
+
+    /// Credenza patch: the signed inner message of a nested relationship request from
+    /// `nested_sender`, a private VID of this wallet, to be carried inside an outer relationship
+    /// with `peer` that another party holds (a relay node seals the outer `NestedMessage`).
+    /// Returns the inner message and its thread id. Nothing is recorded: the caller keeps the
+    /// request and checks the accept with [`Self::open_detached_nested_relationship_accept`].
+    pub fn make_detached_nested_relationship_request(
+        &self,
+        nested_sender: &str,
+        peer: &str,
+    ) -> Result<(Vec<u8>, Digest), Error> {
+        let sender = self.get_private_vid(nested_sender)?;
+        let receiver = self.get_verified_vid(peer)?;
+        let selection = selected_outbound_crypto(&*sender, &*receiver, None);
+        let digest_algorithm = digest_algorithm_for_selection(selection)?;
+        self.make_signed_nested_request_message(&*sender, digest_algorithm)
+    }
+
+    /// Credenza patch: opens `inner`, the signed inner message of a nested relationship accept
+    /// that `outer_sender` sent `outer_receiver` (a relay node, which opened the outer layer and
+    /// passed this on), answering request `thread_id` from this wallet's `local_nested_vid`.
+    /// Verifies its signature and digest as an ordinary nested accept, records the nested
+    /// relationship, and returns the peer's nested VID and the reply thread id.
+    pub fn open_detached_nested_relationship_accept(
+        &self,
+        outer_sender: &str,
+        outer_receiver: &str,
+        inner: &mut [u8],
+        thread_id: Digest,
+        local_nested_vid: &str,
+    ) -> Result<(String, Digest), Error> {
+        match self.open_nested_relationship_message_gated(
+            outer_sender,
+            outer_receiver,
+            inner,
+            NestedGate::Detached {
+                thread_id,
+                local_nested_vid,
+            },
+        )? {
+            Some(NestedRelationshipEvent::Accept {
+                nested_vid,
+                reply_thread_id,
+                ..
+            }) => Ok((nested_vid, reply_thread_id)),
+            _ => Err(Error::Relationship(
+                "not a nested relationship accept".into(),
+            )),
+        }
     }
 
     fn make_propositioning_vid(&self, parent_vid: &str) -> Result<OwnedVid, Error> {

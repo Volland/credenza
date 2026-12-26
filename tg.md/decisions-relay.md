@@ -87,3 +87,38 @@ Recompute the `did:peer:4` form from the peer's keys and compare identifiers. Ne
 
 </option>
 
+## The owner nests its relationship over the node's, through a patched tsp_sdk
+
+The owner's core makes its own `did:peer:4` nested VID and the signed inner request; the relay carries it in an outer message from the node VID to the peer. The peer's nested accept is held for the owner like owner-custody traffic.
+
+- motivated_by:: [[decisions#Node VID and custody]] {weight: primary}
+- motivated_by:: [[decisions-tsp#tsp_sdk is patched to keep the clock optional]] {note: "the fork it extends with a second patch"}
+
+Upstream `tsp_sdk` 0.16 builds and checks a nested relationship's inner message only in the wallet that holds the outer relationship. On a relay that wallet would be the node's, so the node would hold the nested VID's keys. The fork adds `make_detached_nested_relationship_request` and `open_detached_nested_relationship_accept` to `SecureStore`. A private `NestedGate` keeps every existing path on upstream's checks, and the detached path checks the thread and the receiver the caller names instead of the outer relationship. The owner's VID is an SDK `did:peer:4`, so the peer, the relay's routing table and the owner's wallet all name it by the same identifier. Settled with the owner on 2026-12-26.
+
+<option id="patch-fork" outcome="chosen">
+
+Two public methods in the fork (`third_party/tsp_sdk/PATCHES.md`). The owner's keys stay with the owner, as D9 requires.
+
+</option>
+
+<option id="node-held-pairwise" outcome="rejected">
+
+The relay makes the nested VID with the SDK's own nested API. No patch, but the relay would hold the keys of the owner's relationship.
+
+</option>
+
+<option id="defer" outcome="rejected">
+
+Leave the nested relationship to a later owner-side change. Scenario "Owner completes the nested relationship" would stay unverified in M2.
+
+</option>
+
+## Unsealed inner messages reach the owner only as nested relationship control
+
+The relay holds an unsealed inner message for an owner only when it is a nested relationship request or accept (`RelationProposal`, `RelationAffirm`) signed with ML-DSA-65. Any other unsealed inner message is refused `seal-suite`.
+
+- motivated_by:: [[decisions-tsp#Envelopes use tsp_sdk's post-quantum suites]]
+
+TSP requires the inner message of a nested relationship request or accept to be signed and not sealed (spec 7.2.5), so the relay's suite check would refuse the peer's nested accept. Its payload is plaintext by the protocol, so reading its type opens nothing of the owner's. `cz_tsp::envelope::nested_relationship_control` makes the exception, and `tests/node_accept.rs` shows signed-only content is still refused.
+
