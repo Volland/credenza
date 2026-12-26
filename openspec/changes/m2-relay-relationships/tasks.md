@@ -212,15 +212,15 @@
 
 ## 10. Final gate
 
-- [ ] 10.1 `openspec validate m2-relay-relationships --strict` and `scripts/carve-check m2-relay-relationships` pass.
+- [x] 10.1 `openspec validate m2-relay-relationships --strict` and `scripts/carve-check m2-relay-relationships` pass.
   - **Spec:** product-spec task 3.5.
   - **Proof:** n/a (ordinary).
   - **Verify:** both exit 0, with `0 problem(s)`.
-- [ ] 10.2 `lake exe policy-check --change m2-relay-relationships --strict` passes, with every relationships theorem proven.
+- [x] 10.2 `lake exe policy-check --change m2-relay-relationships --strict` passes, with every relationships theorem proven.
   - **Spec:** design D17.
   - **Proof:** all 21 theorems.
   - **Verify:** exit 0 with no pending relationships entry.
-- [ ] 10.3 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64, and the GitHub `ci` run on the final commit succeeds.
+- [x] 10.3 `scripts/ci.sh` is green on macOS arm64 and Linux x86_64, and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a (ordinary).
   - **Verify:** local `ci: all gates passed`; GitHub `ci` → `success`.
