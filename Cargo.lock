@@ -719,9 +719,11 @@ version = "0.1.0"
 dependencies = [
  "credenza",
  "cz-core",
+ "cz-crypto",
  "cz-grants",
  "cz-ingest",
  "cz-model",
+ "cz-oracle",
  "cz-protocol",
  "cz-relationship",
  "cz-store",

@@ -121,15 +121,15 @@
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay open_on_demand` → ok.
   - **Status:** the LRU of handles is in `crates/credenza-relay/src/tenants.rs` and its three scenarios pass; the P11 leases wait on 1.3 (tiramemsu pin), so the task stays open.
-- [ ] 5.7 Envelope-stage quotas (`quota-bytes`, `quota-messages`, `rate-limit`).
+- [x] 5.7 Envelope-stage quotas (`quota-bytes`, `quota-messages`, `rate-limit`).
   - **Spec:** [[openspec:relay-host#Quotas are enforced at the envelope stage]]; design D4.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay quotas` → ok.
-- [ ] 5.8 Message counters in the system file, written outside the owner transaction.
+- [x] 5.8 Message counters in the system file, written outside the owner transaction.
   - **Spec:** [[openspec:relay-host#Refused messages count toward the message quota]]; design D8.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay quota_counts_refused` → ok.
-- [ ] 5.9 Custody routing as the refinement of M0 `route`, checked through the `route` kind.
+- [x] 5.9 Custody routing as the refinement of M0 `route`, checked through the `route` kind.
   - **Spec:** [[openspec:relay-host#Custody routing implements route]]; design D1.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay routing` → ok.

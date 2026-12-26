@@ -44,7 +44,9 @@ pub use inputs::{
     InputsBuilder, InputsError, Layer, MAX_SIZE_CEILING, MapContexts, ShapeCheck, StaticInputs,
     TypeRules, Verified, WriteCheck,
 };
-pub use pipeline::{HeldEnvelope, hold_opaque, ingest, record_revocations, record_timeouts};
+pub use pipeline::{
+    HeldEnvelope, hold_opaque, ingest, record_revocations, record_timeouts, relay_outcome,
+};
 pub use project::{CREDENTIAL_TYPES, JSONLD_TYPES, error_variant};
 pub use proofs::{EDDSA_RDFC_2022, MLDSA65_RDFC_2024, ProofCheck};
 pub use rules::{Refusal, RefusalRule, stage_name};

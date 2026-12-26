@@ -31,4 +31,7 @@ tempfile.workspace = true
 # Owner-side fixtures (DID log, signed grant writes) for the onboarding tests.
 credenza.workspace = true
 cz-protocol.workspace = true
+# The `route` differential (generated cases, Lean model).
+cz-oracle.workspace = true
+cz-crypto.workspace = true
 serde_json = { workspace = true, features = ["std"] }

@@ -1,8 +1,8 @@
 //! The relay's system file (relay-host "The system file holds only routing, quotas and
 //! registry", design D1): a tiramemsu file of its own, beside the owner files, holding the owner
 //! registry (owner VID, store name, node delegation grant id, onboarding and offboarding times)
-//! and the routing table from receiver VID to owner. Quota settings and counters and tombstones
-//! join it in later tasks. It never holds record content, projections, receipts or owner-custody
+//! the routing table from receiver VID to owner, and per-owner quota settings and message counts
+//! (per-minute buckets). Tombstones join it in a later task. It never holds record content, projections, receipts or owner-custody
 //! bytes: nothing here is written from a message's payload.
 //!
 //! Subjects are named by the SHA-256 of the VID they describe, so the file's IRIs reveal no VID.
@@ -14,6 +14,7 @@ use cz_store::StoreName;
 use cz_store::tiramemsu::{Backend, Db, ObjectId, OpenOptions, TxOptions, Valid, Value, View};
 
 use crate::RelayError;
+use crate::quota::{DAY_MS, MINUTE_MS, QuotaSettings};
 
 /// The owner registry entry of a subject.
 pub const OWNER_VID: &str = "urn:cz:relay:ownerVid";
@@ -28,6 +29,15 @@ pub const RECEIVER: &str = "urn:cz:relay:receiver";
 /// A route subject's owner subject.
 pub const ROUTES_TO: &str = "urn:cz:relay:routesTo";
 
+/// An owner's storage quota in bytes, message quota per day and per-sender rate per minute.
+pub const QUOTA_BYTES: &str = "urn:cz:relay:quotaBytes";
+pub const QUOTA_MESSAGES: &str = "urn:cz:relay:quotaMessages";
+pub const RATE_LIMIT: &str = "urn:cz:relay:rateLimit";
+/// A message-count bucket: its owner subject, its minute of node time and its count.
+pub const BUCKET_OF: &str = "urn:cz:relay:bucketOf";
+pub const MINUTE: &str = "urn:cz:relay:minute";
+pub const COUNT: &str = "urn:cz:relay:count";
+
 /// Every predicate the system file may hold: what its audit (`tests/system_file.rs`) accepts.
 pub const PREDICATES: &[&str] = &[
     OWNER_VID,
@@ -37,6 +47,12 @@ pub const PREDICATES: &[&str] = &[
     OFFBOARDED_AT,
     RECEIVER,
     ROUTES_TO,
+    QUOTA_BYTES,
+    QUOTA_MESSAGES,
+    RATE_LIMIT,
+    BUCKET_OF,
+    MINUTE,
+    COUNT,
 ];
 
 /// The subject of an owner's registry entry.
@@ -269,6 +285,122 @@ impl SystemFile {
             return Ok(None);
         };
         Ok(text(one(&view, o, OWNER_VID)?))
+    }
+
+    /// `owner_vid`'s quota settings: the stored ones, else the defaults.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn quota(&self, owner_vid: &str) -> Result<QuotaSettings, RelayError> {
+        let d = QuotaSettings::default();
+        let view = self.db.now();
+        let Some(s) = view.encode(&Value::iri(owner_iri(owner_vid)))? else {
+            return Ok(d);
+        };
+        let get = |p: &str, dflt: u64| -> Result<u64, RelayError> {
+            Ok(int(one(&view, s, p)?)
+                .and_then(|n| u64::try_from(n).ok())
+                .unwrap_or(dflt))
+        };
+        Ok(QuotaSettings {
+            bytes: get(QUOTA_BYTES, d.bytes)?,
+            messages_per_day: get(QUOTA_MESSAGES, d.messages_per_day)?,
+            rate_per_minute: get(RATE_LIMIT, d.rate_per_minute)?,
+        })
+    }
+
+    /// Sets `owner_vid`'s quota settings.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownOwner` when it is not registered, or a graph failure.
+    pub fn set_quota(&self, owner_vid: &str, q: &QuotaSettings) -> Result<(), RelayError> {
+        if self.registration(owner_vid)?.is_none() {
+            return Err(RelayError::UnknownOwner);
+        }
+        let owner = owner_iri(owner_vid);
+        let n = |v: u64| Value::Int(i64::try_from(v).unwrap_or(i64::MAX));
+        self.transact(|tx| {
+            set(tx, &owner, QUOTA_BYTES, n(q.bytes))?;
+            set(tx, &owner, QUOTA_MESSAGES, n(q.messages_per_day))?;
+            set(tx, &owner, RATE_LIMIT, n(q.rate_per_minute))?;
+            Ok(())
+        })
+    }
+
+    /// Counts one message for `owner_vid` at node time `at` (design D8): its own transaction on the
+    /// system file, whatever happens to the message afterwards. Buckets older than a day are
+    /// retracted in the same transaction.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    // @tg: implements:: [[openspec:relay-host#Refused messages count toward the message quota]]
+    pub fn count_message(&self, owner_vid: &str, at: i64) -> Result<(), RelayError> {
+        let owner = owner_iri(owner_vid);
+        let minute = at.div_euclid(MINUTE_MS);
+        let bucket = format!("{owner}:minute:{minute}");
+        // read and write under the writer lock, so concurrent counts are not lost
+        let _w = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        let view = self.db.now();
+        let current = match view.encode(&Value::iri(bucket.as_str()))? {
+            Some(b) => int(one(&view, b, COUNT)?).unwrap_or(0),
+            None => 0,
+        };
+        let stale: Vec<String> = self
+            .buckets(&view, &owner)?
+            .into_iter()
+            .filter(|(m, _)| *m <= minute - DAY_MS / MINUTE_MS)
+            .map(|(m, _)| format!("{owner}:minute:{m}"))
+            .collect();
+        self.db.transact(TxOptions::default(), |tx| {
+            set(tx, &bucket, BUCKET_OF, Value::iri(owner.as_str()))?;
+            set(tx, &bucket, MINUTE, Value::Int(minute))?;
+            set(tx, &bucket, COUNT, Value::Int(current.saturating_add(1)))?;
+            for b in &stale {
+                let sid = tx.encode(Value::iri(b.as_str()))?;
+                tx.retract_matching(Some(sid), None, None)?;
+            }
+            Ok(())
+        })?;
+        Ok(())
+    }
+
+    /// `(minute, count)` of every live bucket of `owner` (an owner subject IRI).
+    fn buckets(&self, view: &View<'_>, owner: &str) -> Result<Vec<(i64, i64)>, RelayError> {
+        let (Some(p), Some(o)) = (
+            view.encode(&Value::iri(BUCKET_OF))?,
+            view.encode(&Value::iri(owner))?,
+        ) else {
+            return Ok(Vec::new());
+        };
+        let mut out = Vec::new();
+        for t in view.triples(None, Some(p), Some(o))? {
+            if let (Some(m), Some(c)) = (int(one(view, t.s, MINUTE)?), int(one(view, t.s, COUNT)?))
+            {
+                out.push((m, c));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Messages counted for `owner_vid` in the rolling 24 hours of node time ending at `at`: the
+    /// buckets of the last 1440 minutes, the current one included.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn messages_in_day(&self, owner_vid: &str, at: i64) -> Result<u64, RelayError> {
+        let minute = at.div_euclid(MINUTE_MS);
+        let view = self.db.now();
+        let n: i64 = self
+            .buckets(&view, &owner_iri(owner_vid))?
+            .into_iter()
+            .filter(|(m, _)| *m > minute - DAY_MS / MINUTE_MS && *m <= minute)
+            .map(|(_, c)| c)
+            .sum();
+        Ok(u64::try_from(n).unwrap_or(0))
     }
 
     /// Every statement live now, decoded as `(subject, predicate, object)` debug strings: the

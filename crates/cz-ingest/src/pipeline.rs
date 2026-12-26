@@ -548,6 +548,25 @@ fn write_checked(d: &Decision) -> bool {
     }
 }
 
+/// The relay's routing of `m` (relay-host "Custody routing implements route"): the proven
+/// `route .relay` of the authorization model, then, for a `projected` outcome, the grant hooks'
+/// node-delegation bound, which may only turn it into `receiptOnly`. Ingest on a relay decides
+/// through this function and nothing else; with no hooks it is exactly `route .relay`.
+// @tg: implements:: [[openspec:relay-host#Custody routing implements route]]
+pub fn relay_outcome(
+    state: &State,
+    policy: &Policy,
+    m: &ModelMessage,
+    hooks: Option<&dyn GrantHooks>,
+) -> Outcome {
+    match cz_authz::route(Host::Relay, state, policy, m) {
+        Outcome::Projected { .. } if hooks.is_some_and(|h| !h.relay_may_project(state, m)) => {
+            Outcome::ReceiptOnly
+        }
+        o => o,
+    }
+}
+
 /// Step 4, `decide` (or `route` on a relay), the proven M0 model, on the compiled inputs, the
 /// presented grants and the store's records; then the inputs' write check, which may only refuse.
 /// On a relay, the grant hooks may keep only a receipt when no node delegation covers the message.
@@ -565,10 +584,7 @@ fn admission(
 ) -> Step<Admission> {
     let decision = match inputs.host() {
         Host::Core => cz_authz::decide(state, policy, m),
-        Host::Relay => match cz_authz::route(Host::Relay, state, policy, m) {
-            Outcome::Projected { .. } if hooks.is_some_and(|h| !h.relay_may_project(state, m)) => {
-                return Ok(Admission::ReceiptOnly);
-            }
+        Host::Relay => match relay_outcome(state, policy, m, hooks) {
             Outcome::Projected { w } => Decision::Admit { w },
             Outcome::ReceiptOnly => return Ok(Admission::ReceiptOnly),
             Outcome::Refused { stage, rule } => Decision::Refuse { stage, rule },

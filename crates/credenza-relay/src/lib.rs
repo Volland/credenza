@@ -3,11 +3,15 @@
 //! - [`system`]: the system file (registry, routing; quotas and tombstones in later tasks);
 //! - [`tenants`]: one core instance per owner file, each its owner's single writer;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
+//! - [`quota`]: the envelope stage: storage, message and rate quotas, and message counting;
+//! - [`router`]: custody routing, the refinement of `route .relay`, and the owner's mailbox;
 //! - [`serve`]: messages and grantee reads, bounded by the node delegation;
 //! - [`Relay`]: all of them, under one root directory, for one node VID.
 #![forbid(unsafe_code)]
 
 pub mod onboard;
+pub mod quota;
+pub mod router;
 pub mod serve;
 pub mod system;
 pub mod tenants;
@@ -46,6 +50,8 @@ pub struct Relay {
     endpoint: String,
     system: Arc<SystemFile>,
     tenants: TenantPool,
+    /// Per-sender rate windows (memory only).
+    rates: quota::RateWindows,
 }
 
 impl Relay {
@@ -62,6 +68,7 @@ impl Relay {
             endpoint: endpoint.to_string(),
             system: Arc::new(SystemFile::open(root)?),
             tenants: TenantPool::new(root),
+            rates: quota::RateWindows::default(),
         })
     }
 
