@@ -145,7 +145,7 @@
   - **Spec:** [[openspec:relay-host#System protocols are owner-authored only]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay system_protocols` → ok.
-- [ ] 5.13 Consistent per-owner backups.
+- [x] 5.13 Consistent per-owner backups.
   - **Spec:** [[openspec:relay-host#Per-owner backups are consistent]]; design D6.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay backups` → ok.

@@ -24,6 +24,8 @@ pub const STORE: &str = "urn:cz:relay:store";
 pub const GRANT: &str = "urn:cz:relay:grant";
 pub const ONBOARDED_AT: &str = "urn:cz:relay:onboardedAt";
 pub const OFFBOARDED_AT: &str = "urn:cz:relay:offboardedAt";
+/// An owner's inbound sync cursor: the owner transaction time of the last change set merged.
+pub const SYNC_CURSOR: &str = "urn:cz:relay:syncCursor";
 /// The subject whose buckets count `unknown-owner` refusals.
 pub const UNKNOWN_OWNER_LOG: &str = "urn:cz:relay:unknownOwner";
 /// A route subject's receiver VID.
@@ -55,6 +57,7 @@ pub const PREDICATES: &[&str] = &[
     BUCKET_OF,
     MINUTE,
     COUNT,
+    SYNC_CURSOR,
 ];
 
 /// The subject of an owner's registry entry.
@@ -329,6 +332,33 @@ impl SystemFile {
             set(tx, &owner, RATE_LIMIT, n(q.rate_per_minute))?;
             Ok(())
         })
+    }
+
+    /// `owner_vid`'s inbound sync cursor (0 before any change set is merged). Owner sync (M3)
+    /// advances it; a restore sets it back to the backup's.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn sync_cursor(&self, owner_vid: &str) -> Result<i64, RelayError> {
+        let view = self.db.now();
+        let Some(s) = view.encode(&Value::iri(owner_iri(owner_vid)))? else {
+            return Ok(0);
+        };
+        Ok(int(one(&view, s, SYNC_CURSOR)?).unwrap_or(0))
+    }
+
+    /// Sets `owner_vid`'s inbound sync cursor.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownOwner` when it is not registered, or a graph failure.
+    pub fn set_sync_cursor(&self, owner_vid: &str, cursor: i64) -> Result<(), RelayError> {
+        if self.registration(owner_vid)?.is_none() {
+            return Err(RelayError::UnknownOwner);
+        }
+        let owner = owner_iri(owner_vid);
+        self.transact(|tx| set(tx, &owner, SYNC_CURSOR, Value::Int(cursor)))
     }
 
     /// Counts one message for `owner_vid` at node time `at` (design D8): its own transaction on the

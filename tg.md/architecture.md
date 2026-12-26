@@ -34,6 +34,8 @@ A requirement is proven exactly when it has a `Machine-checked` scenario and `le
 - cites:: [[decisions-authz#Lean authorization model]] {intent: usesMethodIn}
 - cites:: [[decisions-authz#Node time and timestamped revocation]] {intent: usesMethodIn}
 - cites:: [[decisions-authz#Relay routing on the envelope]] {intent: usesMethodIn}
+- cites:: [[decisions#Receipts and blobs]] {intent: usesMethodIn}
+- cites:: [[decisions-storage#Erasure log of signed requests, replayed on restore]] {intent: usesMethodIn}
 - cites:: [[decisions-authz#Rust refinement of the model]] {intent: usesMethodIn}
 - cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
 - cites:: [[decisions#Relay grants]] {intent: citesAsAuthority}
@@ -268,6 +270,8 @@ Module `keystore` holds the node VID's keys and nothing else. `NodeKeystore::gen
 Module `isolation` keeps tenants apart. Every operation names one owner and reaches only that owner's file, so a record CID that exists only in another owner's file reads as one that exists nowhere. A receiver no hosted owner serves, never hosted or offboarded, gets `EnvelopeOutcome::UnknownOwner` before any owner file is opened. Its reply bytes are the constant `{"rule":"unknown-owner","stage":"envelope"}`, no receipt is written, and the system file counts it per minute with neither payload nor receiver, so the relay does not reveal whom it hosts.
 
 On a relay the system protocols (`credenza:protocols`, `credenza:grants`, `credenza:policy`, `credenza:relationships`, `credenza:did`) are owner-authored only. `CompiledInputs::owner_only` defaults to no protocol, and the relay's protocol layer marks the system hashes, which the grant and policy layers pass through. `cz-ingest` admission then refuses a record of one by any author but the owner VID with `(admission, "system-protocol")`, writing a receipt. The check only refuses and runs before `route` and the grant hooks, so no grant can widen it, and the proven routing stays unchanged.
+
+Module `backup` takes per-owner backups and restores them. `Relay::backup_owner` runs `OwnerStore::backup` while the owner's writer is paused, so the graph snapshot as of transaction `t` and the blobs live items reference are one node time. Each file under `<root>/backups/<store>/<label>/` is sealed with ChaCha20-Poly1305 under the operator's `BackupKey`, which is never stored under the relay root, with associated data binding it to its owner store, backup and role. `Relay::restore_owner` closes and clears one owner's file and restores it through a staging store, re-applying its erasure log. It then sets that owner's inbound sync cursor (`urn:cz:relay:syncCursor`, advanced by M3 owner sync) back to the backup's value, so the owner re-sends what the relay lost.
 
 Module `quota` is the envelope stage, run before decryption. Per owner it checks the storage quota (file, SQLite sidecars and blobs), the message quota over a rolling 24 hours of node time, and a per-sender rate over a rolling minute. A breach refuses `(envelope, "quota-bytes" | "quota-messages" | "rate-limit")` and writes a refusal receipt in the owner file. The owner counts toward every quota but is never rate limited. A message that passes is counted at once, in its own system-file transaction, so a later refusal at admission still counts. Rate windows stay in memory: they span a minute, and keeping them out of the system file keeps correspondents' VIDs out of it.
 

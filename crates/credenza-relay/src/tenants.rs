@@ -65,6 +65,13 @@ impl Tenant {
         *last = t;
         f(&self.store, NodeTime(t))
     }
+
+    /// Runs `f` holding the owner's writer, handing out no node time: no write for the owner
+    /// starts or is in flight while it runs (a backup).
+    pub fn quiesced<R>(&self, f: impl FnOnce(&OwnerStore) -> R) -> R {
+        let _w = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        f(&self.store)
+    }
 }
 
 /// The default cap on open owner files (design D2).
@@ -84,7 +91,7 @@ struct Open {
 
 /// The highest node time recorded in `store` (`receivedAt` of every item), so a reopened instance
 /// hands out node times greater than every one before it closed.
-fn high_water(store: &OwnerStore) -> Result<i64, RelayError> {
+pub(crate) fn high_water(store: &OwnerStore) -> Result<i64, RelayError> {
     let view = store.db().now();
     let Some(p) = view.encode(&cz_store::tiramemsu::Value::iri(
         cz_store::vocab::RECEIVED_AT,
@@ -168,6 +175,31 @@ impl TenantPool {
         &self.host
     }
 
+    /// The host, shared (a restore opens the new file through it).
+    pub fn host_arc(&self) -> Arc<dyn cz_store::StoreHost> {
+        self.host.clone()
+    }
+
+    /// Closes `owner_vid`'s instance, if open.
+    ///
+    /// # Errors
+    ///
+    /// An I/O error of kind `ResourceBusy` when the instance is in use.
+    pub fn close(&self, owner_vid: &str) -> Result<(), RelayError> {
+        let name = StoreName::for_vid(owner_vid);
+        let mut open = self.lock();
+        if let Some(slot) = open.slots.get(&name)
+            && Arc::strong_count(&slot.tenant) > 1
+        {
+            return Err(RelayError::Io(std::io::Error::new(
+                std::io::ErrorKind::ResourceBusy,
+                "owner file in use",
+            )));
+        }
+        drop(open.slots.remove(&name));
+        Ok(())
+    }
+
     /// Creates the owner file of a newly registered owner and opens its instance.
     ///
     /// # Errors
@@ -204,7 +236,9 @@ impl TenantPool {
     }
 
     /// Closes `owner_vid`'s instance and deletes its owner file, blob directory and lock: undoes a
-    /// [`TenantPool::create`] whose onboarding failed. Never called for a registered owner.
+    /// [`TenantPool::create`] whose onboarding failed, and clears a registered owner's file for a
+    /// restore ([`Relay::restore_owner`](crate::Relay::restore_owner)), which reads its erasure
+    /// log first.
     ///
     /// # Errors
     ///

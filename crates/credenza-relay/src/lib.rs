@@ -2,6 +2,7 @@
 //!
 //! - [`system`]: the system file (registry, routing; quotas and tombstones in later tasks);
 //! - [`tenants`]: one core instance per owner file, each its owner's single writer;
+//! - [`backup`]: per-owner backups, sealed under the relay backup key, and restore;
 //! - [`isolation`]: the `unknown-owner` refusal;
 //! - [`keystore`]: the node VID's keys, and nothing else;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
@@ -11,6 +12,7 @@
 //! - [`Relay`]: all of them, under one root directory, for one node VID.
 #![forbid(unsafe_code)]
 
+pub mod backup;
 pub mod isolation;
 pub mod keystore;
 pub mod onboard;
@@ -45,6 +47,8 @@ pub enum RelayError {
     Io(#[from] std::io::Error),
     #[error("keys: {0}")]
     Keys(String),
+    #[error("host: {0}")]
+    Host(#[from] cz_store::HostError),
 }
 
 /// A relay rooted at one directory: `<root>/system/system.tm` and `<root>/owners/…`.
