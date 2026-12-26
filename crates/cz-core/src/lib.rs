@@ -14,6 +14,7 @@ pub mod facts;
 pub mod policy;
 pub mod post;
 mod read;
+pub mod stage1;
 pub mod watchdog;
 
 #[cfg(not(target_family = "wasm"))]

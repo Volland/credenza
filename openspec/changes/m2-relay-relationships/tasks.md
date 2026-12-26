@@ -165,7 +165,7 @@
   - **Spec:** [[openspec:relay-host#Node acceptance forms a node-VID relationship]]; design D9.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay node_accept` → ok.
-- [ ] 5.18 Evaluate stage-1 policy on the relay: sliding per-sender rate windows in node time, and size, quota and block list on `EnvelopeView` only.
+- [x] 5.18 Evaluate stage-1 policy on the relay: sliding per-sender rate windows in node time, and size, quota and block list on `EnvelopeView` only.
   - **Spec:** [[openspec:policy-records#Rate limits use node-time windows]], [[openspec:policy-records#Size, quota and block list at the envelope]]; design D15.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p cz-core stage1` → ok at the `w-1`, `w` and `w+1` ms boundaries.

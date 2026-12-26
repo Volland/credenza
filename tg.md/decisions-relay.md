@@ -122,3 +122,12 @@ The relay holds an unsealed inner message for an owner only when it is a nested 
 
 TSP requires the inner message of a nested relationship request or accept to be signed and not sealed (spec 7.2.5), so the relay's suite check would refuse the peer's nested accept. Its payload is plaintext by the protocol, so reading its type opens nothing of the owner's. `cz_tsp::envelope::nested_relationship_control` makes the exception, and `tests/node_accept.rs` shows signed-only content is still refused.
 
+
+## The owner's envelope rules run after the operator's quotas
+
+At the envelope stage the relay checks the operator's quotas first, then the owner's compiled envelope rules on an `EnvelopeView` of that envelope alone. Either refusal writes the same receipt.
+
+- motivated_by:: [[decisions-protocols#M1 protocol, grant and policy decisions#Stage 1 runs on the relay before decryption (M2); stages 2–3 in the core (M1)]] {weight: primary}
+- motivated_by:: [[decisions-protocols#M1 protocol, grant and policy decisions#Stage-1 envelope rules wait for TSP]]
+
+The operator's limits protect the host, so they come first. `quota-exceeded` compares the owner's file and blobs with the owner's own limit, which is separate from the operator's. The rate rule counts the sender's passed messages in the window `(at − w, at]` of node time (`cz_core::stage1::SenderWindows`). A refused message is not counted, so a refusal does not keep a sender locked out. The windows are kept in memory only, which keeps correspondents' VIDs out of any file. A restart forgets them, and that can only let messages through. The owner VID is never refused by a rate rule. Tests are in `cz-core/tests/stage1.rs`, `credenza-relay/tests/stage_one.rs` and `tests/node_accept.rs`.

@@ -103,11 +103,19 @@ fn delegate_relationships(h: &Hosted, at: i64) {
 
 /// The owner's policy: relationship mode `auto`, with `nodeMayAccept` as given.
 fn policy(h: &Hosted, node_may_accept: bool, at: i64) {
-    let doc = serde_json::json!({
+    policy_with(h, node_may_accept, serde_json::json!({}), at);
+}
+
+/// The owner's policy as [`policy`], with the members of `extra` (rules, block list) added.
+fn policy_with(h: &Hosted, node_may_accept: bool, extra: serde_json::Value, at: i64) {
+    let mut doc = serde_json::json!({
         "@context": cz_policy::POLICY_CONTEXT,
         "type": "PolicyDocument",
         "relationships": {"mode": "auto", "nodeMayAccept": node_may_accept},
     });
+    for (k, v) in extra.as_object().unwrap() {
+        doc[k] = v.clone();
+    }
     let w = write(
         &h.key,
         &h.owner,
@@ -450,4 +458,48 @@ fn node_accept_nests_only_for_the_owner_and_an_accepted_peer() {
         assert_eq!(h.relay.nest_for_owner(&req, &keys).unwrap(), refused);
     }
     assert_eq!(h.relay.system().route(nested.vid()).unwrap(), None);
+}
+
+// The block list holds at the envelope even for a peer the node has accepted (task 5.18).
+// @tg: verifies:: [[openspec:policy-records#Size, quota and block list at the envelope#Blocked sender with relationship]]
+#[test]
+fn stage_one_blocked_sender_with_a_relationship() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = hosted(dir.path());
+    let keys = NodeKeystore::generate(NODE, ENDPOINT).unwrap();
+    delegate_relationships(&h, NOW + 200);
+    let bob = peer(&h, &keys, NOW + 205);
+    policy_with(
+        &h,
+        true,
+        serde_json::json!({
+            "blocked": [bob.vid],
+            "rules": [{"id": "no-bob", "stage": "envelope",
+                       "deny": {"fact": {"pred": "blocked", "who": "sender"}}}],
+        }),
+        NOW + 210,
+    );
+    let out = ask(&h, &keys, &bob, NOW + 300);
+    assert!(matches!(out, NodeAcceptance::Accepted { .. }), "{out:?}");
+    assert_eq!(book_state(&h, &bob.vid), RState::Accepted);
+    let at = |t: i64| credenza_relay::quota::Arrival {
+        receiver: &h.owner,
+        sender: &bob.vid,
+        envelope: b"opaque",
+        at: NodeTime(t),
+    };
+    let refused = h.relay.envelope(&at(NOW + 400)).unwrap();
+    let credenza_relay::quota::EnvelopeOutcome::Refused { rule, .. } = &refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(rule, "no-bob");
+    // another sender passes
+    let other = h
+        .relay
+        .envelope(&credenza_relay::quota::Arrival {
+            sender: "did:web:carol.example",
+            ..at(NOW + 401)
+        })
+        .unwrap();
+    assert_eq!(other, credenza_relay::quota::EnvelopeOutcome::Passed);
 }

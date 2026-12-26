@@ -67,6 +67,8 @@ pub struct Relay {
     tenants: TenantPool,
     /// Per-sender rate windows (memory only).
     rates: quota::RateWindows,
+    /// Per-owner, per-sender windows of the owners' stage-one rate rules (memory only).
+    stage1: std::sync::Mutex<std::collections::BTreeMap<String, cz_core::stage1::SenderWindows>>,
 }
 
 impl Relay {
@@ -84,6 +86,7 @@ impl Relay {
             system: Arc::new(SystemFile::open(root)?),
             tenants: TenantPool::new(root),
             rates: quota::RateWindows::default(),
+            stage1: std::sync::Mutex::default(),
         })
     }
 

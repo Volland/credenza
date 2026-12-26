@@ -12,6 +12,14 @@
 //! in per-minute buckets; the rolling 24 hours are the buckets of the last 1440 minutes. The
 //! per-sender rate windows are held in memory only: they span a minute, and keeping them out of the
 //! system file keeps correspondents' VIDs out of it too.
+//!
+//! After the operator's quotas, the owner's own envelope rules run (policy-records "Rate limits use
+//! node-time windows", "Size, quota and block list at the envelope"; design D15): the compiled
+//! policy in force at the node time, evaluated by `cz_tsp::stage_one::EnvelopePolicy` on an
+//! `EnvelopeView` of this envelope alone. Its rate rule counts the sender's passed messages in
+//! `(at − w, at]` (`cz_core::stage1`); its quota rule is the owner's file and blobs against the
+//! owner's limit, apart from the operator's. A refusal writes the same receipt with the owner's
+//! rule id. The owner VID is never refused by a rate rule, as by the operator's.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Mutex, PoisonError};
@@ -150,16 +158,18 @@ impl Relay {
         let q = self.system.quota(&owner)?;
         let size = u64::try_from(a.envelope.len()).unwrap_or(u64::MAX);
         let at = a.at.0;
-        let rule = if self.stored_bytes(&owner).saturating_add(size) > q.bytes {
-            Some(QUOTA_BYTES)
+        let stored = self.stored_bytes(&owner);
+        let rule = if stored.saturating_add(size) > q.bytes {
+            Some(QUOTA_BYTES.to_string())
         } else if self.system.messages_in_day(&owner, at)? >= q.messages_per_day {
-            Some(QUOTA_MESSAGES)
+            Some(QUOTA_MESSAGES.to_string())
         } else if a.sender != owner && self.rates.full(&owner, a.sender, at, q.rate_per_minute) {
-            Some(RATE_LIMIT)
+            Some(RATE_LIMIT.to_string())
         } else {
-            None
+            self.owner_stage_one(&tenant, a, size, stored)?
         };
         if let Some(rule) = rule {
+            let rule = rule.as_str();
             let receipt = tenant.write(&FixedNow(at), |store, now| {
                 store.write_refusal(&cz_store::Refusal {
                     sender: a.sender,
@@ -177,7 +187,79 @@ impl Relay {
         if a.sender != owner {
             self.rates.push(&owner, a.sender, at);
         }
+        self.stage1
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(owner.clone())
+            .or_default()
+            .record(a.sender, at);
         self.system.count_message(&owner, at)?;
         Ok(EnvelopeOutcome::Passed)
+    }
+
+    /// The owner's envelope rules on `a`: the refusing rule's id, or `None`. `stored` is the
+    /// bytes the owner's file and blobs take now.
+    // @tg: implements:: [[openspec:policy-records#Size, quota and block list at the envelope]] {note: "on the relay"}
+    // @tg: implements:: [[openspec:policy-records#Rate limits use node-time windows]] {note: "on the relay"}
+    fn owner_stage_one(
+        &self,
+        tenant: &crate::tenants::Tenant,
+        a: &Arrival<'_>,
+        size: u64,
+        stored: u64,
+    ) -> Result<Option<String>, RelayError> {
+        let owner = tenant.owner_vid();
+        let store = tenant.store();
+        let base = crate::serve::base_of(store)?;
+        let compiled = cz_core::PolicyInputs::at(store, &base, a.at)?
+            .compiled()
+            .clone();
+        let rate = compiled.limits.rate;
+        let policy = cz_tsp::stage_one::EnvelopePolicy::of(&compiled);
+        let recent = match rate {
+            // the owner VID is never refused by a rate rule
+            Some(r) if a.sender != owner => self
+                .stage1
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(owner.to_string())
+                .or_default()
+                .recent(a.sender, a.at.0, r.window_ms),
+            _ => 0,
+        };
+        let relationship = if cz_relationship::store::load(
+            store,
+            owner,
+            cz_model::relationship::Mode::Auto,
+            false,
+            0,
+        )
+        .map(|b| cz_relationship::accepted(&b).iter().any(|v| v == a.sender))?
+        {
+            cz_tsp::envelope::RelationshipState::Established
+        } else {
+            cz_tsp::envelope::RelationshipState::None
+        };
+        let view = cz_tsp::envelope::EnvelopeView {
+            sender: a.sender.to_string(),
+            receiver: a.receiver.to_string(),
+            // stage-one rules never read it: the envelope shows who it is sealed to only by the
+            // receiver it names
+            sealed_to: if a.receiver == self.node_vid {
+                cz_model::Custody::Node
+            } else {
+                cz_model::Custody::Owner
+            },
+            size,
+            at: u64::try_from(a.at.0).unwrap_or(0),
+            relationship,
+            counters: cz_tsp::envelope::SenderCounters {
+                recent,
+                stored_bytes: stored,
+            },
+        };
+        Ok(cz_tsp::stage_one::StageOne::check(&policy, &view)
+            .err()
+            .map(|(_, rule)| rule))
     }
 }
