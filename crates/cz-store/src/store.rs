@@ -249,6 +249,7 @@ impl OwnerStore {
     /// `ReadOnly`, `ItemExists`, `StorageFull` (nothing is committed), or a graph failure
     /// (including one returned by `extra`), in which case nothing is committed.
     // @tg: implements:: [[openspec:owner-storage#Blob before graph]]
+    // @tg: implements:: [[openspec:relay-host#Crash recovery keeps write order]] {note: "blob durable before the commit that references it"}
     // @tg: implements:: [[openspec:owner-storage#Blobs are content addressed]]
     // @tg: implements:: [[openspec:owner-storage#Blob content is encrypted under the record key]]
     pub fn commit<F>(&self, items: &[ItemWrite<'_>], extra: F) -> Result<CommitReport, StoreError>
@@ -767,6 +768,7 @@ impl OwnerStore {
     }
 
     /// Deletes every blob no non-erased, non-expired item references.
+    // @tg: implements:: [[openspec:relay-host#Crash recovery keeps write order]] {note: "orphans of an interrupted write deleted at open"}
     fn collect_orphans(&self) -> Result<(u64, u64), StoreError> {
         let refs = graph::live_refs(&self.db.now())?;
         let mut n = 0u64;

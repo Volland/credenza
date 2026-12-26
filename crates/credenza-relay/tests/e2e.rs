@@ -278,6 +278,9 @@ fn owner_nests(relay: &Relay, keys: &NodeKeystore, alice: &Owner, bob: &Peer, at
 
 // @tg: verifies:: [[openspec:relationships#Cancel ends a relationship immediately#Peer cancels, then writes]]
 // @tg: verifies:: [[openspec:relationships#Control messages must be authenticated#Forged cancel cannot end a relationship]]
+// @tg: verifies:: [[openspec:relationships#Accepted peers are exactly the admission relationships#Pending peer writes]]
+// @tg: verifies:: [[openspec:relationships#Accepted peers are exactly the admission relationships#Accepted peer writes]]
+// @tg: verifies:: [[openspec:relationships#Cancel ends a relationship immediately#Messages admitted before the cancel stay]]
 #[test]
 fn e2e_two_owners_three_correspondents() {
     let dir = tempfile::tempdir().unwrap();

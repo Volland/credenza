@@ -190,15 +190,15 @@
 
 ## 8. Annotations
 
-- [ ] 8.1 Annotate the code implementing each `relay-host` requirement with `@tg: implements:: [[openspec:relay-host#<Requirement>]]`, and each scenario's test with `@tg: verifies:: [[openspec:relay-host#<Requirement>#<Scenario>]]`.
+- [x] 8.1 Annotate the code implementing each `relay-host` requirement with `@tg: implements:: [[openspec:relay-host#<Requirement>]]`, and each scenario's test with `@tg: verifies:: [[openspec:relay-host#<Requirement>#<Scenario>]]`.
   - **Spec:** the 16 carved `relay-host` requirements.
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg trace relay-host --gaps` → no gap for this change's 16 requirements.
-- [ ] 8.2 Annotate the code implementing each `relationships` requirement with `@tg: implements:: [[openspec:relationships#<Requirement>]]`, and each scenario's test with `@tg: verifies:: [[openspec:relationships#<Requirement>#<Scenario>]]`.
+- [x] 8.2 Annotate the code implementing each `relationships` requirement with `@tg: implements:: [[openspec:relationships#<Requirement>]]`, and each scenario's test with `@tg: verifies:: [[openspec:relationships#<Requirement>#<Scenario>]]`.
   - **Spec:** the 14 carved `relationships` requirements.
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg trace relationships --gaps` → no gap for this change's 14 requirements.
-- [ ] 8.3 Annotate the code implementing each `policy-records` requirement with `@tg: implements:: [[openspec:policy-records#<Requirement>]]`, and each scenario's test with `@tg: verifies:: [[openspec:policy-records#<Requirement>#<Scenario>]]`.
+- [x] 8.3 Annotate the code implementing each `policy-records` requirement with `@tg: implements:: [[openspec:policy-records#<Requirement>]]`, and each scenario's test with `@tg: verifies:: [[openspec:policy-records#<Requirement>#<Scenario>]]`.
   - **Spec:** the 2 carved `policy-records` requirements.
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg trace policy-records --gaps` → no gap for this change's 2 requirements.

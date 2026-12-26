@@ -40,6 +40,7 @@ impl NodeClock for FixedNow {
 }
 
 /// One owner's core instance.
+// @tg: implements:: [[openspec:relay-host#One core instance per owner file]]
 pub struct Tenant {
     owner_vid: String,
     store: OwnerStore,
@@ -59,6 +60,7 @@ impl Tenant {
 
     /// Runs `f` as the owner's single writer, at a node time later than every earlier write's:
     /// `max(clock, last + 1)`. Concurrent writes for one owner are applied in one order.
+    // @tg: implements:: [[openspec:relay-host#One core instance per owner file]] {note: "single writer"}
     pub fn write<R>(&self, clock: &dyn NodeClock, f: impl FnOnce(&OwnerStore, NodeTime) -> R) -> R {
         let mut last = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
         let t = clock.now_ms().max(last.saturating_add(1));
@@ -291,6 +293,7 @@ impl TenantPool {
             .contains_key(&StoreName::for_vid(owner_vid))
     }
 
+    // @tg: implements:: [[openspec:relay-host#Owner files open on demand]]
     fn get(&self, owner_vid: &str, mode: OpenMode) -> Result<Arc<Tenant>, RelayError> {
         let name = StoreName::for_vid(owner_vid);
         let mut open = self.lock();

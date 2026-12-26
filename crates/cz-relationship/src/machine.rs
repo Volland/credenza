@@ -92,6 +92,7 @@ pub fn accepted_set(b: &Book) -> BTreeSet<Vid> {
 }
 
 /// The admission state for a book (refinement into M0 `decide`).
+// @tg: implements:: [[openspec:relationships#Accepted peers are exactly the admission relationships]]
 pub fn with_relationships(s: &State, b: &Book) -> State {
     State {
         relationships: accepted(b),
@@ -121,6 +122,7 @@ pub fn entry(s: RState, t: Time, outer: Option<Vid>) -> Entry {
 
 /// A declined peer's cooldown is over at node time `t` (D12). `d + cooldown` past `u64::MAX` is
 /// later than every node time.
+// @tg: implements:: [[openspec:relationships#Declined peers wait out a cooldown]]
 pub fn past_cooldown(b: &Book, e: &Entry, t: Time) -> bool {
     match e.declined_at {
         None => true,
@@ -139,6 +141,7 @@ pub fn mode_admits(b: &Book, h: Actor, vp: Option<bool>) -> bool {
 }
 
 /// A cancel of `p` ends `w`: `p` itself or a peer nested under it, while live.
+// @tg: implements:: [[openspec:relationships#An event moves only its own peer]] {note: "a cancel reaches only the peer and its nested VIDs"}
 pub fn cancels(b: &Book, p: &str, w: &str) -> bool {
     (w == p || entry_of(b, w).outer.as_deref() == Some(p)) && live(state_of(b, w))
 }
@@ -177,6 +180,7 @@ pub enum Move {
 
 /// A first inbound request: no relationship, a cancelled one, or a decline past its cooldown.
 /// Under `vpGated` a missing or failing presentation is ignored, not queued.
+// @tg: implements:: [[openspec:relationships#VP-gated acceptance requires a verified presentation]]
 pub fn fresh(b: &Book, h: Actor, t: Time, p: &str, vp: Option<bool>) -> Move {
     match (&b.mode, vp) {
         (Mode::VpGated { .. }, None) => Move::Ignore("relationship-vp-required"),
@@ -199,6 +203,9 @@ fn blocked(b: &Book, p: &str) -> bool {
 /// The transition table, for an event from a peer other than the owner that passed
 /// authentication.
 // @tg: implements:: [[decisions-relay#Unlisted table cells are ignored with a named rule]]
+// @tg: implements:: [[openspec:relationships#Relationship state is a closed machine per peer]]
+// @tg: implements:: [[openspec:relationships#Duplicate control messages are idempotent]]
+// @tg: implements:: [[openspec:relationships#Nested relationships require an accepted outer relationship]]
 pub fn apply(b: &Book, h: Actor, t: Time, e: &Event) -> Move {
     match e {
         Event::Request { peer: p } => {
@@ -315,6 +322,8 @@ pub fn apply(b: &Book, h: Actor, t: Time, e: &Event) -> Move {
 }
 
 /// One event on host `h` at node time `t`: the new book and its receipt.
+// @tg: implements:: [[openspec:relationships#Relationship state is a closed machine per peer]] {note: "self and unauthenticated events are ignored first"}
+// @tg: implements:: [[openspec:relationships#An event moves only its own peer]]
 pub fn step(b: &Book, h: Actor, t: Time, e: &Event) -> (Book, Receipt) {
     let p = peer_of(e).clone();
     let ignored = |rule: &str, p: Vid| {

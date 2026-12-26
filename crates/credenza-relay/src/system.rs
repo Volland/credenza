@@ -102,6 +102,7 @@ pub struct Registration {
 }
 
 /// The system file.
+// @tg: implements:: [[openspec:relay-host#The system file holds only routing, quotas and registry]]
 pub struct SystemFile {
     db: Db,
     path: PathBuf,

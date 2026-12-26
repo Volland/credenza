@@ -254,6 +254,8 @@ A step applies one event (request, inbound request, accept, approve, decline, ca
 
 On the Rust side, `cz-oracle` runs the same three kinds through `cz-relationship` (`crates/cz-oracle/tests/relationships.rs`). Its generators draw books over four peers and two pairwise VIDs, every mode, both hosts and node times on both sides of `declinedAt + cooldown`. Every trace is replayed with each event delivered twice, and every registered bucket must fill.
 
+Each `relationships` scenario is also named by one Rust test. `crates/cz-relationship/tests/scenarios.rs` covers the cells the machine alone decides. The relay's `tests/e2e.rs` covers the scenarios that need admission: pending and accepted peers writing, and records that stay after a cancel. `tg trace relationships`, `relay-host` and `policy-records` show no gap.
+
 ## Relay host
 
 `credenza-relay` hosts each owner as one tiramemsu file and blob directory, opened by the same `cz-store` and ingest as the device, beside a system file that holds only registry and routing.
