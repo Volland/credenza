@@ -23,8 +23,8 @@ use cz_model::Time;
 
 pub use cz_ingest::relationships::{
     AT, BLOCKED, BOOK, DECLINED_AT, ENTRY, EVENT, HOST, OUTER, PEER, PROTOCOL,
-    RELATIONSHIPS_PROTOCOL, RESULT, RULE, SEQ, SINCE, STATE, entry_iri,
-    record_relationship as record,
+    RELATIONSHIPS_PROTOCOL, RESULT, RULE, SEQ, SINCE, STATE, THREAD, entry_iri,
+    record_relationship as record, record_thread, thread_hex,
 };
 
 fn time(v: &Value) -> Option<Time> {
@@ -112,6 +112,33 @@ pub fn load(
         node_may_accept,
         cooldown,
     })
+}
+
+/// The TSP thread digest recorded for `peer`'s relationship request, if any.
+///
+/// # Errors
+///
+/// A graph failure.
+pub fn thread_of(store: &OwnerStore, peer: &str) -> Result<Option<[u8; 32]>, StoreError> {
+    let view = store.db().now();
+    let Some(sid) = view.encode(&Value::iri(entry_iri(peer)))? else {
+        return Ok(None);
+    };
+    Ok(one(&view, sid, THREAD)?
+        .as_ref()
+        .and_then(text)
+        .and_then(|h| parse_thread(&h)))
+}
+
+fn parse_thread(h: &str) -> Option<[u8; 32]> {
+    let mut out = [0u8; 32];
+    if h.len() != 64 {
+        return None;
+    }
+    for (i, b) in out.iter_mut().enumerate() {
+        *b = u8::from_str_radix(h.get(2 * i..2 * i + 2)?, 16).ok()?;
+    }
+    Some(out)
 }
 
 /// The receipts of `peer`, in the order they were written.

@@ -131,3 +131,30 @@ At the envelope stage the relay checks the operator's quotas first, then the own
 - motivated_by:: [[decisions-protocols#M1 protocol, grant and policy decisions#Stage-1 envelope rules wait for TSP]]
 
 The operator's limits protect the host, so they come first. `quota-exceeded` compares the owner's file and blobs with the owner's own limit, which is separate from the operator's. The rate rule counts the sender's passed messages in the window `(at − w, at]` of node time (`cz_core::stage1::SenderWindows`). A refused message is not counted, so a refusal does not keep a sender locked out. The windows are kept in memory only, which keeps correspondents' VIDs out of any file. A restart forgets them, and that can only let messages through. The owner VID is never refused by a rate rule. Tests are in `cz-core/tests/stage1.rs`, `credenza-relay/tests/stage_one.rs` and `tests/node_accept.rs`.
+
+## Peer cancels reach the relay through the thread kept in the book
+
+The relay records each applied relationship request's TSP thread digest on the peer's entry in the owner file. A cancel names its relationship by that digest, so the relay restores it before opening the cancel with the node's keys.
+
+- motivated_by:: [[decisions-relay#Relay owner files take the node origin]] {note: "the book is in the owner file"}
+- motivated_by:: [[decisions-relay#The owner's envelope rules run after the operator's quotas]] {note: "no correspondent VIDs in the system file"}
+
+The relay builds a fresh `tsp_sdk` endpoint for every message, so no relationship lives in TSP state. `tsp_sdk` refuses a cancel for a relationship it does not know (spec 7.3), which leaves the book as the only record. `Endpoint::relate` restores the relationship through `tsp_sdk`'s public `set_relation_and_status_for_vid`, so no third fork patch is needed. `Relay::relationship_cancel` then steps `recvCancel` as host `node`, and the machine cascades the cancel to nested VIDs. A cancel that does not open with the named peer's keys, or that names a peer with no recorded thread, changes nothing. `tests/e2e.rs` runs it between two owners and three correspondents.
+
+<option id="book-thread" outcome="chosen">
+
+The thread digest goes on the peer's entry in the owner file, next to the state it belongs to. It leaves with the owner's export and is deleted with the owner.
+
+</option>
+
+<option id="system-file" outcome="rejected">
+
+A thread table in the system file. It would put correspondents' VIDs in the system file, which the quota decision keeps free of them.
+
+</option>
+
+<option id="persist-wallet" outcome="rejected">
+
+Persisting the node's `tsp_sdk` wallet state. That makes a second record of every relationship, which can drift from the book the machine decides on.
+
+</option>

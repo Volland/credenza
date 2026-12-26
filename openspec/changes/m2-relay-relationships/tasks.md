@@ -176,7 +176,7 @@
   - **Spec:** each `Differential` scenario of `relationships`.
   - **Proof:** agreement with the proven model.
   - **Verify:** `cargo test --locked -p cz-oracle --test relationships` → every case agrees and every bucket is filled.
-- [ ] 6.2 End-to-end: a relay with two owners and three correspondents runs the onboarding, request, accept (owner and node), write, cancel and offboarding flows over TSP.
+- [x] 6.2 End-to-end: a relay with two owners and three correspondents runs the onboarding, request, accept (owner and node), write, cancel and offboarding flows over TSP.
   - **Spec:** design "Evidence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay --test e2e` → ok.

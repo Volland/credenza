@@ -46,6 +46,8 @@ pub const EVENT: &str = "urn:cz:rel:event";
 pub const HOST: &str = "urn:cz:rel:host";
 /// Receipt → the store's transaction number before the write (orders receipts).
 pub const SEQ: &str = "urn:cz:rel:seq";
+/// Entry → the TSP thread digest of the peer's relationship request (64 hex digits).
+pub const THREAD: &str = "urn:cz:rel:thread";
 
 /// The subject of a peer's entry.
 pub fn entry_iri(peer: &str) -> String {
@@ -83,6 +85,28 @@ fn set(tx: &mut tiramemsu::Tx<'_>, s: &Value, p: &str, o: Option<Value>) -> tira
     if let Some(o) = o {
         tx.assert(sid, pid, o, Valid::ALWAYS)?;
     }
+    Ok(())
+}
+
+/// The hex form of a thread digest.
+pub fn thread_hex(thread: &[u8; 32]) -> String {
+    thread.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Record the TSP thread digest of `peer`'s relationship request on its entry, so a later cancel,
+/// which names the relationship by that digest, can be checked against it (TSP spec 7.3). The
+/// digest is part of the relationship and stays in the owner file.
+///
+/// # Errors
+///
+/// A store failure (`ReadOnly`, or a graph failure: nothing is committed).
+// @tg: implements:: [[openspec:relationships#Cancel ends a relationship immediately]] {note: "the thread a cancel names"}
+pub fn record_thread(store: &OwnerStore, peer: &str, thread: &[u8; 32]) -> Result<(), IngestError> {
+    let hex = thread_hex(thread);
+    store.commit(&[], |tx| {
+        let s = Value::iri(entry_iri(peer));
+        set(tx, &s, THREAD, Some(Value::str(hex.as_str())))
+    })?;
     Ok(())
 }
 

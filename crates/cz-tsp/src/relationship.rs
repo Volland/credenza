@@ -95,6 +95,40 @@ impl Endpoint {
             && v.encryption_key().as_ref() == w.encryption_key().as_ref()
     }
 
+    /// Restores the direct relationship with the known peer `peer` whose request had thread
+    /// `thread_id`, so a cancel naming that thread opens (TSP spec 7.3). A relay rebuilds its
+    /// endpoint for each message; the relationship itself is kept in the owner's book.
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] for an unknown peer.
+    pub fn relate(&self, peer: &str, thread_id: Digest) -> Result<(), SealError> {
+        self.store
+            .set_relation_and_status_for_vid(
+                peer,
+                tsp_sdk::RelationshipStatus::Bidirectional {
+                    invite_digest: thread_id,
+                    reply_digest: thread_id,
+                    outstanding_nested_requests: Vec::new(),
+                },
+                &self.me,
+            )
+            .map_err(sdk)
+    }
+
+    /// Seals the cancel of this endpoint's direct relationship with `peer`.
+    ///
+    /// # Errors
+    ///
+    /// [`SealError::Sdk`] when there is no relationship to cancel.
+    pub fn cancel(&self, peer: &str) -> Result<Vec<u8>, SealError> {
+        let (_, bytes) = self
+            .store
+            .make_relationship_cancel(&self.me, peer)
+            .map_err(sdk)?;
+        Ok(bytes)
+    }
+
     /// Seals a direct relationship request to the known peer `peer`.
     ///
     /// # Errors

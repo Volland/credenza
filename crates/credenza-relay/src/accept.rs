@@ -8,13 +8,19 @@
 //! step accepts, the relay seals the TSP accept from the node VID to the peer, with the node's
 //! keys alone: the relationship is between the peer and the node VID, and no owner key is used.
 //!
+//! The request's TSP thread digest is recorded on the peer's entry. A later cancel from the peer
+//! names its relationship by that digest; the relay restores it from the book, opens the cancel
+//! with the node's keys and steps `recvCancel` (relationships "Cancel ends a relationship
+//! immediately"). A cancel that does not open, or names no relationship the book holds, changes
+//! nothing ("Control messages must be authenticated").
+//!
 //! The accepted peer then feeds `decide` as related (`serve::base_of`), so its node-custody
 //! writes are admitted. Owner-custody messages need the owner's own relationship, which the
 //! owner's core nests over the node relationship when it is next online.
 
 use cz_model::relationship::{Actor, Mode, RState, Receipt, Result as StepResult};
 use cz_relationship::machine::{new_book, state_of, step};
-use cz_relationship::store::{load, record};
+use cz_relationship::store::{load, record, record_thread, thread_of};
 use cz_relationship::tsp::{Control, Effect, control_of, effects, event};
 use cz_store::NodeTime;
 use cz_tsp::keys::TspKeys;
@@ -52,6 +58,15 @@ pub enum NodeAcceptance {
     },
     /// Not a direct relationship request from that peer to the node VID: nothing recorded.
     NotARequest,
+}
+
+/// What the node did with a relationship cancel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NodeCancel {
+    /// The cancel was authenticated and stepped; `receipt` says what it did.
+    Recorded { receipt: Receipt },
+    /// Not a cancel from that peer of a relationship the owner's book holds: nothing recorded.
+    NotACancel,
 }
 
 /// The relationship machine's mode of the compiled policy's.
@@ -153,9 +168,19 @@ impl Relay {
                 settings.node_may_accept && delegated,
                 settings.cooldown,
             )?;
-            let e = event(Control::Request { peer, outer: None }, true, req.vp_ok);
+            let e = event(
+                Control::Request {
+                    peer: peer.clone(),
+                    outer: None,
+                },
+                true,
+                req.vp_ok,
+            );
             let (after, r) = step(&book, Actor::Node, t, &e);
             record(store, Actor::Node, &e, &book, &after, &r)?;
+            if matches!(r.result, StepResult::Applied { .. }) {
+                record_thread(store, &peer, &thread)?;
+            }
             Ok::<_, RelayError>((r.clone(), effects(&book, &e, &r)))
         })?;
         if matches!(
@@ -174,6 +199,67 @@ impl Relay {
             receipt,
             notify_owner,
         })
+    }
+
+    /// Handles `req`, a relationship cancel from a peer, at node time `now` with the node's keys.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownOwner` when no hosted owner serves the receiver, keys that are not this node's, or
+    /// a store failure.
+    // @tg: implements:: [[openspec:relationships#Cancel ends a relationship immediately]] {note: "on the relay"}
+    // @tg: implements:: [[openspec:relationships#Control messages must be authenticated]] {note: "cancel on the relay"}
+    pub fn relationship_cancel(
+        &self,
+        req: &RelationshipRequest<'_>,
+        keys: &NodeKeystore,
+        now: NodeTime,
+    ) -> Result<NodeCancel, RelayError> {
+        self.check_keys(keys)?;
+        let tenant = self.for_receiver(req.receiver)?;
+        let peer = req.peer.vid.clone();
+        let Some(thread) = thread_of(tenant.store(), &peer)? else {
+            return Ok(NodeCancel::NotACancel);
+        };
+        let book = load(
+            tenant.store(),
+            tenant.owner_vid(),
+            Mode::OwnerApproved,
+            false,
+            0,
+        )?;
+        let node = cz_tsp::relationship::Endpoint::new(keys.party()).map_err(keys_error)?;
+        let opened = node
+            .know(req.peer)
+            .and_then(|()| node.relate(&peer, thread))
+            .and_then(|()| {
+                node.open(req.envelope, |m| {
+                    control_of(m, &book, |d| (*d == thread).then(|| peer.clone()))
+                })
+            });
+        let Ok(Some(Control::Cancel { peer: target })) = opened else {
+            return Ok(NodeCancel::NotACancel);
+        };
+        let receipt = tenant.write(&FixedNow(now.0), |store, at| {
+            let t = u64::try_from(at.0).unwrap_or(0);
+            let base = base_of(store)?;
+            let settings = cz_core::PolicyInputs::at(store, &base, at)?
+                .compiled()
+                .settings
+                .clone();
+            let book = load(
+                store,
+                store.vid(),
+                book_mode(&settings.mode),
+                settings.node_may_accept,
+                settings.cooldown,
+            )?;
+            let e = event(Control::Cancel { peer: target }, true, None);
+            let (after, r) = step(&book, Actor::Node, t, &e);
+            record(store, Actor::Node, &e, &book, &after, &r)?;
+            Ok::<_, RelayError>(r)
+        })?;
+        Ok(NodeCancel::Recorded { receipt })
     }
 
     /// Carries the owner's nested relationship request to a peer the node accepted (design D9):
