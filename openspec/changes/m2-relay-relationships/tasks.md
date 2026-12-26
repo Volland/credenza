@@ -149,7 +149,7 @@
   - **Spec:** [[openspec:relay-host#Per-owner backups are consistent]]; design D6.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay backups` → ok.
-- [ ] 5.14 Crash recovery that keeps write order, checked by kill-and-restart tests.
+- [x] 5.14 Crash recovery that keeps write order, checked by kill-and-restart tests.
   - **Spec:** [[openspec:relay-host#Crash recovery keeps write order]]; design D6.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay crash` → ok.

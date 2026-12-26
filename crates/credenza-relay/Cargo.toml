@@ -40,6 +40,8 @@ chacha20poly1305.workspace = true
 thiserror = { workspace = true, features = ["std"] }
 
 [dev-dependencies]
+# Kill-and-restart tests (task 5.14) arm the store's write-point failpoints.
+cz-store = { workspace = true, features = ["failpoints"] }
 tempfile.workspace = true
 # Owner-side fixtures (DID log, signed grant writes) for the onboarding tests.
 credenza.workspace = true
