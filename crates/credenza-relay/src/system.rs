@@ -253,6 +253,36 @@ impl SystemFile {
         Ok(out)
     }
 
+    /// Removes `owner_vid`'s registry entry, every route to it and its message-count buckets:
+    /// after this the system file names it nowhere (relay-host "Owners can export and leave").
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn remove_owner(&self, owner_vid: &str) -> Result<(), RelayError> {
+        let owner = owner_iri(owner_vid);
+        let view = self.db.now();
+        let Some(o) = view.encode(&Value::iri(owner.as_str()))? else {
+            return Ok(());
+        };
+        let mut subjects = vec![o];
+        for p in [ROUTES_TO, BUCKET_OF] {
+            if let Some(p) = view.encode(&Value::iri(p))? {
+                subjects.extend(
+                    view.triples(None, Some(p), Some(o))?
+                        .into_iter()
+                        .map(|t| t.s),
+                );
+            }
+        }
+        self.transact(|tx| {
+            for s in &subjects {
+                tx.retract_matching(Some(*s), None, None)?;
+            }
+            Ok(())
+        })
+    }
+
     /// Routes messages for `receiver` (an agent, pairwise or node-facing VID of the owner) to
     /// `owner_vid`'s instance.
     ///

@@ -644,6 +644,22 @@ pub fn signed_grant_write(
     Ok((grant_id, w.sign(issuer_key, now_ms)?))
 }
 
+/// A signed `credenza:grants` revocation write of grant `grant_id` by `revoker`, signed with
+/// `revoker_key`: what an owner sends a relay to revoke its node delegation when it offboards.
+///
+/// # Errors
+///
+/// A signing failure.
+pub fn signed_revocation_write(
+    revoker: &str,
+    revoker_key: &CompositeKey,
+    grant_id: &str,
+    now_ms: i64,
+) -> Result<Vec<u8>, CredenzaError> {
+    let data = cz_grants::RevocationDoc::of(grant_id).to_bytes();
+    Write::grants(revoker, cz_grants::protocol::PATH_REVOCATION, &data).sign(revoker_key, now_ms)
+}
+
 /// The RFC 3339 instant of node time `now_ms`.
 pub(crate) fn rfc3339(now_ms: i64) -> Result<String, CredenzaError> {
     u64::try_from(now_ms)

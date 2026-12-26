@@ -33,7 +33,7 @@ pub enum ReadOutcome {
 
 /// The relay's inputs for `store`: host `relay`, related to every peer the owner's relationship
 /// book has accepted (relationships "Accepted peers feed decide").
-fn base_of(store: &cz_store::OwnerStore) -> Result<Base, RelayError> {
+pub(crate) fn base_of(store: &cz_store::OwnerStore) -> Result<Base, RelayError> {
     let book = cz_relationship::store::load(
         store,
         store.vid(),

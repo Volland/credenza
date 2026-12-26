@@ -153,7 +153,7 @@
   - **Spec:** [[openspec:relay-host#Crash recovery keeps write order]]; design D6.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay crash` → ok.
-- [ ] 5.15 Export as signed change-set bundles, then offboarding with a 30-day grace period.
+- [x] 5.15 Export as signed change-set bundles, then offboarding with a 30-day grace period.
   - **Spec:** [[openspec:relay-host#Owners can export and leave]]; design D7.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay offboarding` → ok.

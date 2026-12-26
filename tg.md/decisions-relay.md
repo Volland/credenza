@@ -45,3 +45,24 @@ Where the design's transition table names no outcome, the model ignores the even
 - motivated_by:: [[decisions#Lean-guided specification]] {since: "m2-relay-relationships"}
 
 Outbound requests from `requested`, `pending` or `accepted`, and nested requests from any state but `none` or `cancelled`, get `relationship-duplicate`; outbound requests inside a decline's cooldown get `relationship-cooldown`. `Allowed` also requires `authOk = true` for control messages.
+
+## Relay owner files take the node origin
+
+Every owner file the relay holds has tiramemsu origin 2, the node origin; the owner's core file takes origin 1, the owner origin. The relay sets it when it creates the file, and again, idempotently, before an export.
+
+- motivated_by:: [[architecture#Relay host]] {since: "m2-relay-relationships", note: "task 5.15"}
+
+A tiramemsu change set names each statement by `<origin>.<counter>`, so a file must have an origin number to export, and two files merge each other's change sets only when their numbers differ. The relay file and the core file are separate roots, not forks, so each takes its own number with `set_origin`. The owner-sync capability (M3) speaks of the same two origins, owner and node, when it resolves conflicts.
+
+<option id="fixed-numbers" outcome="chosen">
+
+Fixed numbers per side: 1 for the owner's core, 2 for the relay. Simple, and the same for every owner, so no registry exchange is needed before the first export.
+
+</option>
+
+<option id="make-peer" outcome="rejected">
+
+Create the relay file as a fork of the core file (`make_peer`). The relay file is created at onboarding from the owner's DID log and delegation, not copied from the core, so there is no fork to make.
+
+</option>
+

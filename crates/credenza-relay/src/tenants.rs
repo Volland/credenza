@@ -74,6 +74,13 @@ impl Tenant {
     }
 }
 
+/// The tiramemsu origin number of every owner file the relay holds (the node origin); the owner's
+/// core file takes [`OWNER_ORIGIN`]. Distinct numbers are what let the two files merge each
+/// other's change sets (export now, owner sync in M3).
+pub const RELAY_ORIGIN: u16 = 2;
+/// The tiramemsu origin number of the owner's core file (the owner origin).
+pub const OWNER_ORIGIN: u16 = 1;
+
 /// The default cap on open owner files (design D2).
 pub const DEFAULT_MAX_OPEN_OWNERS: usize = 1024;
 
@@ -221,6 +228,17 @@ impl TenantPool {
         }
     }
 
+    /// The instance of an owner whose data is still held, offboarded or not: the caller checked
+    /// the grace period ([`Relay::export_owner`](crate::Relay::export_owner)). No message path
+    /// uses it.
+    ///
+    /// # Errors
+    ///
+    /// A store failure.
+    pub(crate) fn open_held(&self, owner_vid: &str) -> Result<Arc<Tenant>, RelayError> {
+        self.get(owner_vid, OpenMode::Write)
+    }
+
     /// The instance serving `receiver`, found through the routing table alone.
     ///
     /// # Errors
@@ -286,6 +304,9 @@ impl TenantPool {
         }
         let host: Arc<dyn StoreHost> = self.host.clone();
         let store = OwnerStore::open(host, owner_vid, mode)?;
+        if mode == OpenMode::Create {
+            store.db().set_origin(RELAY_ORIGIN)?;
+        }
         let last = high_water(&store)?;
         let t = Arc::new(Tenant {
             owner_vid: owner_vid.to_string(),

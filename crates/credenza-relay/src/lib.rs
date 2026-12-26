@@ -5,6 +5,7 @@
 //! - [`backup`]: per-owner backups, sealed under the relay backup key, and restore;
 //! - [`isolation`]: the `unknown-owner` refusal;
 //! - [`keystore`]: the node VID's keys, and nothing else;
+//! - [`offboard`]: export, offboarding and deletion after the grace period;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
 //! - [`quota`]: the envelope stage: storage, message and rate quotas, and message counting;
 //! - [`router`]: custody routing, the refinement of `route .relay`, and the owner's mailbox;
@@ -15,6 +16,7 @@
 pub mod backup;
 pub mod isolation;
 pub mod keystore;
+pub mod offboard;
 pub mod onboard;
 pub mod quota;
 pub mod router;

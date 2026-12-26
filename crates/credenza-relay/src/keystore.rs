@@ -50,6 +50,12 @@ fn key_error(e: impl std::fmt::Display) -> RelayError {
     RelayError::Keys(e.to_string())
 }
 
+fn rng() -> Result<chacha20::ChaCha20Rng, RelayError> {
+    let mut seed = zeroize::Zeroizing::new([0u8; 32]);
+    getrandom::fill(seed.as_mut_slice()).map_err(key_error)?;
+    Ok(chacha20::ChaCha20Rng::from_seed(*seed))
+}
+
 impl NodeKeystore {
     /// Fresh keys for node VID `node_vid` (a `did:web` or `did:webvh`) reached at `endpoint`.
     ///
@@ -58,10 +64,7 @@ impl NodeKeystore {
     /// An endpoint that is not a URL, or a failure to make a key.
     pub fn generate(node_vid: &str, endpoint: &str) -> Result<NodeKeystore, RelayError> {
         let url = url::Url::parse(endpoint).map_err(key_error)?;
-        let mut seed = zeroize::Zeroizing::new([0u8; 32]);
-        getrandom::fill(seed.as_mut_slice()).map_err(key_error)?;
-        let mut rng = chacha20::ChaCha20Rng::from_seed(*seed);
-        let author = CompositeSigningKey::generate(&mut rng);
+        let author = CompositeSigningKey::generate(&mut rng()?);
         let party = Party::generate(node_vid, url);
         if !party.public().post_quantum() {
             return Err(key_error("node keys are not the post-quantum suites"));
@@ -86,6 +89,22 @@ impl NodeKeystore {
     pub fn document(&self) -> Result<Value, RelayError> {
         self.party
             .document(&self.author.public_key())
+            .map_err(key_error)
+    }
+
+    /// The public half of the node's composite author key (`#key-1`).
+    pub fn author_public(&self) -> cz_crypto::composite::CompositePublicKey {
+        self.author.public_key()
+    }
+
+    /// Signs the JSON `payload_json` (canonicalized first) with the node's composite author key.
+    ///
+    /// # Errors
+    ///
+    /// A payload that is not JSON, or a random-generator failure.
+    pub fn sign(&self, payload_json: &[u8]) -> Result<String, RelayError> {
+        self.author
+            .sign(payload_json, &mut rng()?)
             .map_err(key_error)
     }
 
