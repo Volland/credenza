@@ -231,6 +231,9 @@ impl CompiledInputs for GrantInputs<'_> {
     fn host(&self) -> Host {
         self.base.host()
     }
+    fn owner_only(&self, protocol: &str) -> bool {
+        self.base.owner_only(protocol)
+    }
     fn contexts(&self) -> &dyn ContextStore {
         self.base.contexts()
     }

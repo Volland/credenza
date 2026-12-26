@@ -352,6 +352,9 @@ impl CompiledInputs for PolicyInputs<'_> {
     fn host(&self) -> Host {
         self.inner.host()
     }
+    fn owner_only(&self, protocol: &str) -> bool {
+        self.inner.owner_only(protocol)
+    }
     fn contexts(&self) -> &dyn ContextStore {
         self.inner.contexts()
     }

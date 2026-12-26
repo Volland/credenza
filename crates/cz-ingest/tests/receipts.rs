@@ -112,6 +112,22 @@ fn trigger(rule: RefusalRule) {
     let b = bob();
     let inputs = open_inputs();
     match rule {
+        RefusalRule::SystemProtocol => {
+            env.import_peer(&b.did);
+            let relay = open_builder()
+                .host(cz_model::Host::Relay)
+                .owner_only(P1)
+                .build()
+                .unwrap();
+            refuse(
+                &env,
+                signed(&b, &msg(&b.did, "create", &["thread"]), None),
+                &relay,
+                rule,
+            );
+            // the owner's own record of the same protocol is not refused by it
+            admitted(&env.ingest(signed(o, &msg(&o.did, "create", &["thread"]), None), &relay));
+        }
         RefusalRule::MalformedMessage => {
             refuse(
                 &env,
@@ -392,6 +408,7 @@ per_rule! {
     receipts_invalid_validity => InvalidValidity,
     receipts_import_not_owner => ImportNotOwner,
     receipts_did_log_forked => DidLogForked,
+    receipts_system_protocol => SystemProtocol,
 }
 
 // @tg: verifies:: [[openspec:record-ingest#Every refusal writes a receipt#Refused message leaves only a receipt]]

@@ -584,6 +584,10 @@ fn admission(
 ) -> Step<Admission> {
     let decision = match inputs.host() {
         Host::Core => cz_authz::decide(state, policy, m),
+        // Only refuses, and before `route`: a system-protocol record by anyone but the owner.
+        Host::Relay if inputs.owner_only(&m.protocol) && m.author != store.vid() => {
+            return Err(Halt::Refuse(Refusal::by(RefusalRule::SystemProtocol)));
+        }
         Host::Relay => match relay_outcome(state, policy, m, hooks) {
             Outcome::Projected { w } => Decision::Admit { w },
             Outcome::ReceiptOnly => return Ok(Admission::ReceiptOnly),

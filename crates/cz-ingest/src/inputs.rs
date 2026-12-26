@@ -186,6 +186,14 @@ pub trait CompiledInputs {
     fn write_check(&self) -> Option<&dyn WriteCheck> {
         None
     }
+    /// Whether records of `protocol` may be authored by the owner VID alone on this host: the
+    /// system protocols on a relay (relay-host "System protocols are owner-authored only").
+    /// Admission refuses any other author with `(admission, "system-protocol")` before `route`.
+    /// Default: no protocol.
+    fn owner_only(&self, protocol: &str) -> bool {
+        let _ = protocol;
+        false
+    }
 }
 
 /// What envelope predicates see: the sender, the author, the envelope's size and node time.
@@ -322,6 +330,7 @@ pub struct StaticInputs {
     host: Host,
     contexts: MapContexts,
     pins: PinManifest,
+    owner_only: Vec<Hash>,
 }
 
 impl StaticInputs {
@@ -366,6 +375,9 @@ impl CompiledInputs for StaticInputs {
     fn pins(&self) -> &PinManifest {
         &self.pins
     }
+    fn owner_only(&self, protocol: &str) -> bool {
+        self.owner_only.iter().any(|p| p == protocol)
+    }
 }
 
 /// Builds [`StaticInputs`] (the test builders of design D18).
@@ -399,6 +411,7 @@ impl InputsBuilder {
                 host: Host::Core,
                 contexts: MapContexts::builtin(),
                 pins: PinManifest::builtin(),
+                owner_only: Vec::new(),
             },
         }
     }
@@ -518,6 +531,12 @@ impl InputsBuilder {
     #[must_use]
     pub fn host(mut self, h: Host) -> Self {
         self.inner.host = h;
+        self
+    }
+
+    /// Makes `protocol` owner-authored only ([`CompiledInputs::owner_only`]).
+    pub fn owner_only(mut self, protocol: &str) -> Self {
+        self.inner.owner_only.push(protocol.to_string());
         self
     }
 

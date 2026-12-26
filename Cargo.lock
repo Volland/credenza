@@ -726,6 +726,7 @@ dependencies = [
  "cz-ingest",
  "cz-model",
  "cz-oracle",
+ "cz-policy",
  "cz-protocol",
  "cz-relationship",
  "cz-store",

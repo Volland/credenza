@@ -141,7 +141,7 @@
   - **Spec:** [[openspec:relay-host#Tenants are isolated]]; design D5.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay isolation` → ok.
-- [ ] 5.12 Accept system-protocol writes only from the owner.
+- [x] 5.12 Accept system-protocol writes only from the owner.
   - **Spec:** [[openspec:relay-host#System protocols are owner-authored only]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay system_protocols` → ok.

@@ -44,11 +44,13 @@ pub enum RefusalRule {
     ImportNotOwner,
     /// A re-imported did:webvh log is shorter than, or rewrites, the stored log.
     DidLogForked,
+    /// On a relay, a record of a system protocol authored by a VID other than the owner.
+    SystemProtocol,
 }
 
 impl RefusalRule {
     /// Every built-in rule, in declaration order.
-    pub const ALL: [RefusalRule; 19] = [
+    pub const ALL: [RefusalRule; 20] = [
         RefusalRule::MalformedMessage,
         RefusalRule::DataCidMismatch,
         RefusalRule::DataTooLarge,
@@ -68,6 +70,7 @@ impl RefusalRule {
         RefusalRule::InvalidValidity,
         RefusalRule::ImportNotOwner,
         RefusalRule::DidLogForked,
+        RefusalRule::SystemProtocol,
     ];
 
     /// The rule id written to receipts.
@@ -92,6 +95,7 @@ impl RefusalRule {
             RefusalRule::InvalidValidity => "invalid-validity",
             RefusalRule::ImportNotOwner => "import-not-owner",
             RefusalRule::DidLogForked => "did-log-forked",
+            RefusalRule::SystemProtocol => "system-protocol",
         }
     }
 

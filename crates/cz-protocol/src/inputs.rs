@@ -299,6 +299,11 @@ impl CompiledInputs for ProtocolInputs<'_> {
     fn host(&self) -> Host {
         self.base.host()
     }
+    // @tg: implements:: [[openspec:relay-host#System protocols are owner-authored only]]
+    fn owner_only(&self, protocol: &str) -> bool {
+        (self.base.host() == Host::Relay && crate::system::is_system_hash(protocol))
+            || self.base.owner_only(protocol)
+    }
     fn contexts(&self) -> &dyn ContextStore {
         self.base.contexts()
     }

@@ -42,5 +42,6 @@ tempfile.workspace = true
 # Owner-side fixtures (DID log, signed grant writes) for the onboarding tests.
 credenza.workspace = true
 cz-protocol.workspace = true
+cz-policy.workspace = true
 # The `route` differential (generated cases, Lean model).
 cz-oracle.workspace = true
