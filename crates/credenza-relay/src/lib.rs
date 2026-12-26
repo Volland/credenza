@@ -5,6 +5,7 @@
 //! - [`backup`]: per-owner backups, sealed under the relay backup key, and restore;
 //! - [`isolation`]: the `unknown-owner` refusal;
 //! - [`keystore`]: the node VID's keys, and nothing else;
+//! - [`accept`]: node acceptance, a peer's relationship with the node VID;
 //! - [`offboard`]: export, offboarding and deletion after the grace period;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
 //! - [`quota`]: the envelope stage: storage, message and rate quotas, and message counting;
@@ -13,6 +14,7 @@
 //! - [`Relay`]: all of them, under one root directory, for one node VID.
 #![forbid(unsafe_code)]
 
+pub mod accept;
 pub mod backup;
 pub mod isolation;
 pub mod keystore;

@@ -29,6 +29,7 @@ pub mod keys;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 pub mod native;
 pub mod receive;
+pub mod relationship;
 pub mod resolve;
 pub mod rules;
 pub mod seal;

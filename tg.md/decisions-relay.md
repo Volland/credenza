@@ -66,3 +66,24 @@ Create the relay file as a fork of the core file (`make_peer`). The relay file i
 
 </option>
 
+## Introduced peer VIDs are bound by their keys
+
+A relationship request may name its sender by the `did:peer:4` VID that TSP introduced it with. The relay accepts it as the peer's request only when that VID carries the peer's own signing and sealing keys, then records the peer under its own VID.
+
+- motivated_by:: [[architecture#Relay host]] {since: "m2-relay-relationships", note: "task 5.17"}
+- motivated_by:: [[decisions-tsp#Envelopes use tsp_sdk's post-quantum suites]]
+
+`tsp_sdk` introduces a `did:peer` sender in its long `did:peer:4` form, so an endpoint that has never seen it can resolve it, and names it by the short form after opening. Credenza peers author records under their `did:peer:2` VID, and `decide` relates peers by that VID, so the book must name the peer as Credenza knows it. The accept goes to that VID too, because the peer's wallet refuses an accept addressed to the introduced form. The SDK exports its `did:peer:4` encoders only under its `resolve` feature, which the fork keeps off (`decisions-tsp#tsp_sdk is patched to keep the clock optional`), so the relay compares keys rather than recomputing the identifier.
+
+<option id="compare-keys" outcome="chosen">
+
+Compare the introduced VID's keys with the peer's resolved keys, using `SecureStore::get_verified_vid`, which needs no SDK change.
+
+</option>
+
+<option id="recompute-identifier" outcome="rejected">
+
+Recompute the `did:peer:4` form from the peer's keys and compare identifiers. Needs the SDK's `resolve` feature, or another patch to the fork.
+
+</option>
+

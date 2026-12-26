@@ -23,6 +23,8 @@ cz-ingest.workspace = true
 cz-core.workspace = true
 cz-grants.workspace = true
 cz-relationship.workspace = true
+cz-protocol.workspace = true
+cz-policy.workspace = true
 sha2.workspace = true
 hmac.workspace = true
 # The node keystore (node VID keys only).
@@ -46,7 +48,7 @@ cz-store = { workspace = true, features = ["failpoints"] }
 tempfile.workspace = true
 # Owner-side fixtures (DID log, signed grant writes) for the onboarding tests.
 credenza.workspace = true
-cz-protocol.workspace = true
-cz-policy.workspace = true
+# Peers' TSP wallets in the node-acceptance tests.
+tsp_sdk.workspace = true
 # The `route` differential (generated cases, Lean model).
 cz-oracle.workspace = true
