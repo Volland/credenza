@@ -749,6 +749,31 @@ fn shapes(
     }
 }
 
+/// The receipt already kept for the same sender, payload CID and outcome, if any: a relay keeps
+/// one receipt per opaque message whenever it is retransmitted (mailbox "Duplicate arrivals are
+/// idempotent", m2-mailbox task 5.3).
+fn kept_receipt(
+    store: &OwnerStore,
+    sender: &str,
+    payload: &Cid,
+    outcome: &str,
+) -> Result<Option<String>, IngestError> {
+    let view = store.db().now();
+    for s in read::subjects(
+        &view,
+        cz_store::vocab::PAYLOAD_CID,
+        &Value::str(payload.to_string()),
+    )? {
+        if read::string(read::one(&view, s, cz_store::vocab::SENDER)?).as_deref() == Some(sender)
+            && read::string(read::one(&view, s, vocab::OUTCOME)?).as_deref() == Some(outcome)
+            && let Value::Iri(r) = view.decode(s)?
+        {
+            return Ok(Some(r));
+        }
+    }
+    Ok(None)
+}
+
 /// On a relay, an owner-custody message is kept as a receipt only.
 fn receipt_only(
     store: &OwnerStore,
@@ -757,6 +782,9 @@ fn receipt_only(
     now: NodeTime,
 ) -> Step<IngestOutcome> {
     let payload = Cid::of(&signed.payload);
+    if let Some(receipt) = kept_receipt(store, sender, &payload, "receiptOnly")? {
+        return Ok(IngestOutcome::ReceiptOnly { receipt });
+    }
     let mut id = b"credenza/receipt-only/v1\0".to_vec();
     id.extend_from_slice(sender.as_bytes());
     id.push(0);
@@ -812,7 +840,8 @@ pub struct HeldEnvelope<'a> {
 /// Writes the receipt of a held owner-custody message: sender VID, inner receiver VID, envelope
 /// size, CID of the opaque inner bytes and node time, with the inner bytes as its blob, and
 /// nothing from the inner payload. A receipt, not a record: ingest stays the only record write
-/// path. Idempotent per sender, inner bytes and node time. Returns the receipt IRI.
+/// path. Idempotent per sender and inner bytes: a retransmission returns the receipt already kept
+/// (mailbox "Duplicate arrivals are idempotent"). Returns the receipt IRI.
 ///
 /// # Errors
 ///
@@ -824,6 +853,9 @@ pub fn hold_opaque(
     now: NodeTime,
 ) -> Result<String, IngestError> {
     let inner = Cid::of(held.inner);
+    if let Some(receipt) = kept_receipt(store, held.sender, &inner, vocab::HELD)? {
+        return Ok(receipt);
+    }
     let mut id = b"credenza/held/v1\0".to_vec();
     id.extend_from_slice(held.sender.as_bytes());
     id.push(0);
@@ -1156,15 +1188,16 @@ fn stage_grants(tx: &mut Tx<'_>, rec_iri: &str, a: &Admitted<'_>) -> tiramemsu::
 }
 
 /// Writes `timedOut` with the deadline's node time on each request record of `due` (record IRI,
-/// deadline) that is a stored record and carries none yet, in one transaction; nothing is
-/// retracted (protocol-definitions "Request and response pairs"). Returns how many were written
-/// (no transaction when none).
+/// deadline) that is a stored record and carries none yet, one transaction per request in
+/// deadline order (then by IRI), so that each timeout has its own transaction number, which is its
+/// mailbox sequence (m2-mailbox design D1, D6); nothing is retracted (protocol-definitions "Request
+/// and response pairs"). Returns how many were written.
 ///
 /// # Errors
 ///
-/// A store failure.
+/// A store failure; the timeouts committed before it stay.
 pub fn record_timeouts(store: &OwnerStore, due: &[(String, i64)]) -> Result<u64, IngestError> {
-    let todo: Vec<(String, i64)> = {
+    let mut todo: Vec<(String, i64)> = {
         let view = store.db().now();
         let mut todo = Vec::new();
         for (rec, deadline) in due {
@@ -1180,20 +1213,18 @@ pub fn record_timeouts(store: &OwnerStore, due: &[(String, i64)]) -> Result<u64,
         }
         todo
     };
-    if todo.is_empty() {
-        return Ok(0);
-    }
-    store.commit(&[], |tx| {
-        for (rec, deadline) in &todo {
+    todo.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    for (rec, deadline) in &todo {
+        store.commit(&[], |tx| {
             tx.assert(
                 iri(rec),
                 iri(vocab::TIMED_OUT),
                 Value::Int(*deadline),
                 Valid::ALWAYS,
             )?;
-        }
-        Ok(())
-    })?;
+            Ok(())
+        })?;
+    }
     Ok(u64::try_from(todo.len()).unwrap_or(u64::MAX))
 }
 
@@ -1223,6 +1254,12 @@ fn commit(store: &OwnerStore, inputs: &dyn CompiledInputs, a: Admitted<'_>) -> S
             received_at: a.now,
         });
     }
+    // A revocation releases the entry leases held under the grants it revokes (the whole subtree),
+    // in its own transaction (m2-mailbox design D7, task 5.7).
+    let stale_leases = match &a.effect {
+        Effect::Revoke { ids, .. } => crate::mailbox::leases_under(store, ids, a.now)?,
+        _ => Vec::new(),
+    };
     let mut crash = Crash::default();
     let result = store.commit(&items, |tx| {
         stage_record(tx, &rec, &a)?;
@@ -1244,6 +1281,7 @@ fn commit(store: &OwnerStore, inputs: &dyn CompiledInputs, a: Admitted<'_>) -> S
         }
         crash.at("ingest:after-projection")?;
         stage_grants(tx, &rec_iri, &a)?;
+        crate::mailbox::stage_release(tx, &stale_leases)?;
         stage_revocations(tx, inputs, a.now)?;
         Ok(())
     });

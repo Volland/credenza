@@ -73,6 +73,17 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   envelope, resolver, fetch, inputs, now_ms)` for a peer's request, accept or cancel, and
   `Store.relationship_state(peer)`. Each step returns a `RelationshipResult` (`applied`, the
   peer's `state`, the ignoring `rule`, the `receipt`, and the TSP `envelope` to send, if any).
+- Mailbox (m2-mailbox): `Store.mailbox_pull(cursor, filter_json, limit, grant, inputs, now_ms)`,
+  `mailbox_ack(target_json, …)`, `mailbox_claim(hash, duration_ms, …)`, `mailbox_release(hash, …)`
+  and `mailbox_subscribe(cursor, filter_json, …)`, each also taking `grant, inputs, now_ms`. They act
+  as the owner (`grant` null) or as the grantee of `grant`, on the owner's store (host `core`).
+  Arguments and results are JCS JSON in the mailbox encoding:
+  - a filter is `{"protocol"?, "sender"?}`;
+  - an ack target is `{"t":"one","h":..}` or `{"t":"upTo","seq":..}`;
+  - a reply is `{"t":"entries","es":[..]}`, `{"t":"acked","n":..}`, `{"t":"leased","expires":..}`, `{"t":"released"}` or
+    `{"t":"error","rule":..}` (`lease-held`, `ack-not-permitted`, `no-authority`, …);
+  - a subscription step is `{"entries":[..],"ended":null|"grant-revoked"}`, and the host calls it again
+    after each commit with the last sequence it delivered.
 - Errors: one `CredenzaError` type (`CredenzaException` in Kotlin) whose `code` is the variant
   name (`MalformedSignature`, `KeyUnwrapFailed`, `StoreLocked`, `InternalError`, …) and whose `detail` is the
   text (Node: the `Error`'s `message`). A panic inside the core surfaces as `InternalError`

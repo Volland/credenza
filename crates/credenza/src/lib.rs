@@ -30,6 +30,7 @@ mod crypto;
 mod error;
 mod jsonld;
 mod keywrap;
+mod mailbox;
 mod model;
 mod panic;
 mod records;

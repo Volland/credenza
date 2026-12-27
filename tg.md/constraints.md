@@ -86,6 +86,15 @@ Source: tiramemsu never-forget and crypto-shredding specs.
 - constrains:: [[adr:0007]] {strength: must}
 - constrains:: [[adr:0006]] {strength: must, note: "revoked writes are flagged, not removed"}
 
+## Tiramemsu leases carry no value
+
+A tiramemsu lease is `(holder, claimed_at, expires_at)` on `(subject, key)`, with no value field, and tiramemsu judges its liveness by expiry alone.
+
+Source: tiramemsu leases (v0.15.1), `tm_core::lease`.
+
+- constrains:: [[openspec:mailbox#Leases are exclusive and expire at node time]] {strength: must, note: "what a lease means is encoded in its holder IRI"}
+- constrains:: [[openspec:mailbox#Leases end when their grant is revoked]] {strength: must, note: "revocation is checked by the mailbox, not by tiramemsu"}
+
 ## Peer sync is file-wide
 
 Tiramemsu peer sync (`export_changes`, `merge`) exports a whole file today; partial replication needs a filtered export landed in tiramemsu.

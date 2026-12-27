@@ -94,6 +94,15 @@ fn node_ms(now_ms: i64) -> Result<u64, CredenzaError> {
 }
 
 impl Store {
+    /// The authorization state at `now_ms` (the mailbox's decision state too).
+    pub(crate) fn authz_state(
+        &self,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> Result<cz_model::State, CredenzaError> {
+        self.authz(inputs, now_ms)
+    }
+
     /// The authorization state queries judge visibility in at `now_ms`: the store's composed
     /// inputs over `inputs`.
     fn authz(

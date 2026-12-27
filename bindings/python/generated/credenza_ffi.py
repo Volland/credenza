@@ -783,6 +783,21 @@ _UniffiLib.uniffi_credenza_ffi_checksum_method_store_install_protocol.restype = 
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_issue_grant.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_issue_grant.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_ack.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_ack.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_claim.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_claim.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_pull.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_pull.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_release.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_release.restype = ctypes.c_uint16
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe.argtypes = (
+)
+_UniffiLib.uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe.restype = ctypes.c_uint16
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_owner_vid.argtypes = (
 )
 _UniffiLib.uniffi_credenza_ffi_checksum_method_store_owner_vid.restype = ctypes.c_uint16
@@ -1251,6 +1266,55 @@ _UniffiLib.uniffi_credenza_ffi_fn_method_store_issue_grant.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_issue_grant.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_ack.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_ack.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_claim.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_claim.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_pull.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_pull.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_release.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_release.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_subscribe.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_int64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_subscribe.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_credenza_ffi_fn_method_store_owner_vid.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -1868,6 +1932,16 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_credenza_ffi_checksum_method_store_install_protocol() != 26570:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_issue_grant() != 36236:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_mailbox_ack() != 36245:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_mailbox_claim() != 17674:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_mailbox_pull() != 48134:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_mailbox_release() != 62448:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe() != 50108:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_credenza_ffi_checksum_method_store_owner_vid() != 60179:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -6355,6 +6429,32 @@ class StoreProtocol(typing.Protocol):
         raise NotImplementedError
     def issue_grant(self, issuer_key: CompositeKey,spec: GrantSpec,inputs: typing.Optional[Inputs],now_ms: int) -> GrantResult:
         raise NotImplementedError
+    def mailbox_ack(self, target_json: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+"""
+        raise NotImplementedError
+    def mailbox_claim(self, hash: str,duration_ms: int,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+"""
+        raise NotImplementedError
+    def mailbox_pull(self, cursor: int,filter_json: str,limit: int,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+        pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+"""
+        raise NotImplementedError
+    def mailbox_release(self, hash: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        Release the caller's lease on entry `hash`: `{"t":"released"}`.
+"""
+        raise NotImplementedError
+    def mailbox_subscribe(self, cursor: int,filter_json: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+"""
+        raise NotImplementedError
     def owner_vid(self, ) -> str:
         raise NotImplementedError
     def poll(self, subscription: Subscription,inputs: typing.Optional[Inputs],now_ms: int) -> typing.List[str]:
@@ -6562,6 +6662,154 @@ class Store(StoreProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_credenza_ffi_fn_method_store_issue_grant,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def mailbox_ack(self, target_json: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+"""
+        
+        _UniffiFfiConverterString.check_lower(target_json)
+
+        _UniffiFfiConverterOptionalString.check_lower(grant)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(target_json),
+            _UniffiFfiConverterOptionalString.lower(grant),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_ack,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def mailbox_claim(self, hash: str,duration_ms: int,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+"""
+        
+        _UniffiFfiConverterString.check_lower(hash)
+
+        _UniffiFfiConverterUInt64.check_lower(duration_ms)
+
+        _UniffiFfiConverterOptionalString.check_lower(grant)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(hash),
+            _UniffiFfiConverterUInt64.lower(duration_ms),
+            _UniffiFfiConverterOptionalString.lower(grant),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_claim,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def mailbox_pull(self, cursor: int,filter_json: str,limit: int,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+        pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+"""
+        
+        _UniffiFfiConverterUInt64.check_lower(cursor)
+
+        _UniffiFfiConverterString.check_lower(filter_json)
+
+        _UniffiFfiConverterUInt64.check_lower(limit)
+
+        _UniffiFfiConverterOptionalString.check_lower(grant)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterUInt64.lower(cursor),
+            _UniffiFfiConverterString.lower(filter_json),
+            _UniffiFfiConverterUInt64.lower(limit),
+            _UniffiFfiConverterOptionalString.lower(grant),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_pull,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def mailbox_release(self, hash: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        Release the caller's lease on entry `hash`: `{"t":"released"}`.
+"""
+        
+        _UniffiFfiConverterString.check_lower(hash)
+
+        _UniffiFfiConverterOptionalString.check_lower(grant)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(hash),
+            _UniffiFfiConverterOptionalString.lower(grant),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_release,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def mailbox_subscribe(self, cursor: int,filter_json: str,grant: typing.Optional[str],inputs: typing.Optional[Inputs],now_ms: int) -> str:
+        """
+        What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+"""
+        
+        _UniffiFfiConverterUInt64.check_lower(cursor)
+
+        _UniffiFfiConverterString.check_lower(filter_json)
+
+        _UniffiFfiConverterOptionalString.check_lower(grant)
+
+        _UniffiFfiConverterOptionalTypeInputs.check_lower(inputs)
+
+        _UniffiFfiConverterInt64.check_lower(now_ms)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterUInt64.lower(cursor),
+            _UniffiFfiConverterString.lower(filter_json),
+            _UniffiFfiConverterOptionalString.lower(grant),
+            _UniffiFfiConverterOptionalTypeInputs.lower(inputs),
+            _UniffiFfiConverterInt64.lower(now_ms),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeCredenzaError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_subscribe,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)

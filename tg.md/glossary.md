@@ -97,15 +97,23 @@ A graph statement that a message arrived, was refused, acked or timed out, with 
 
 ## Mailbox sequence
 
-The per-owner monotonic cursor over receipts, backed by the tiramemsu transaction number.
+The per-owner monotonic cursor over receipts: the tiramemsu transaction number of each entry's arrival or timeout. Numbers only increase, and gaps are allowed.
 
 - defines:: [[adr:0012]]
+- defines:: [[openspec:mailbox#The mailbox sequence is the transaction number]]
 
 ## Lease
 
-A short claim on a mailbox message by one agent, held in the tiramemsu volatile table so it leaves no history.
+A short, exclusive claim on a mailbox entry by the owner or one grantee, held in the tiramemsu volatile table so it leaves no history. Its holder IRI names the grant, and it ends at expiry or when that grant's chain is revoked.
 
 - defines:: [[adr:0012]]
+- defines:: [[openspec:mailbox#Leases are exclusive and expire at node time]]
+
+## Pull filter
+
+A narrowing of a mailbox pull or subscription to at most one protocol and one sender. It runs after `mayPull`, so it can hide entries but never show one the grant does not allow.
+
+- defines:: [[openspec:mailbox#Pull returns visible entries after the cursor]]
 
 ## Change set
 
@@ -147,9 +155,10 @@ How a pending inbound relationship is decided: `auto`, `vp-gated` (a verified pr
 
 ## Mailbox entry
 
-The receipt of one accepted arrival at one mailbox sequence number; acks and retention change only its `acked` and `blob` fields, never remove it.
+The receipt of one accepted arrival, or a request's timeout, at one mailbox sequence number; acks and retention change only its `acked` and `blob` fields, never remove it.
 
 - defines:: [[adr:0012]]
+- defines:: [[openspec:mailbox#Every accepted arrival has exactly one entry]]
 
 ## Named query
 

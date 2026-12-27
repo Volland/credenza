@@ -713,6 +713,61 @@ impl OwnerStore {
         out.ok_or_else(|| StoreError::Inconsistent("lease claim returned no outcome".into()))
     }
 
+    /// Releases an item's blob at node time `now`, whatever its retention: in one transaction,
+    /// shreds its key and records `expiredAt`, then deletes the blob (m2-mailbox design D10, D11:
+    /// acked opaque entries and unfetched opaque payloads). The item, its CIDs and provenance stay.
+    /// False, with nothing written, when the item has no blob or its content is already gone.
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, `ItemNotFound`, or a host or graph failure.
+    pub fn release_blob(&self, item_iri: &str, now: NodeTime) -> Result<bool, StoreError> {
+        let _w = self.writable()?;
+        let info = graph::item_info(&self.db.now(), item_iri)?.ok_or_else(|| {
+            StoreError::ItemNotFound {
+                iri: item_iri.to_string(),
+            }
+        })?;
+        if info.data_cid.is_none() || info.expired_at.is_some() || info.erased_at.is_some() {
+            return Ok(false);
+        }
+        graph::shred(
+            &self.db,
+            &*self.blobs,
+            &[item_iri.to_string()],
+            &Shred::Expire,
+            now,
+            "expire:after-graph-commit",
+        )?;
+        Ok(true)
+    }
+
+    /// [`Self::claim_lease`], first releasing `replace`'s lease on `(subject, key)` in the same
+    /// transaction (m2-mailbox design D7: a lease whose grant chain is revoked is not live, so a
+    /// claim releases it before claiming).
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, or a graph failure (`InvalidLease` when `until <= at`).
+    pub fn claim_lease_replacing(
+        &self,
+        subject: &str,
+        key: &str,
+        replace: &str,
+        holder: &str,
+        at: NodeTime,
+        until: i64,
+    ) -> Result<tiramemsu::LeaseClaim, StoreError> {
+        let _w = self.writable()?;
+        let mut out = None;
+        self.db.transact(TxOptions::default(), |tx| {
+            tx.release_lease(iri(subject), iri(key), iri(replace))?;
+            out = Some(tx.claim_lease(iri(subject), iri(key), iri(holder), at.0, until)?);
+            Ok(())
+        })?;
+        out.ok_or_else(|| StoreError::Inconsistent("lease claim returned no outcome".into()))
+    }
+
     /// Releases `holder`'s lease on `(subject, key)`, live or expired; false when there is none
     /// or another holder has it.
     ///

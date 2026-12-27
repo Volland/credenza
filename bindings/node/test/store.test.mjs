@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { core, ownerStoreCase, protocolGrantCase, recordsCase } from './helpers.mjs'
+import { core, ownerStoreCase, protocolGrantCase, recordsCase, RECORDS } from './helpers.mjs'
 
 // @tg: [[openspec:language-bindings#Same API in every language]]
 test('owner store: import own DID, admit, re-ingest, refuse malformed', () => {
@@ -128,6 +128,54 @@ test('relay payloads and the relationship book', () => {
     assert.ok(r.rule)
     assert.ok(r.receipt)
     assert.equal(r.envelope, undefined)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// @tg: [[openspec:language-bindings#Same API in every language]]
+test('mailbox: pull, claim, release, ack and subscribe as owner and grantee', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'credenza-'))
+  try {
+    const NOW = 1_800_000_000_000
+    const owner = core.CompositeKey.generate()
+    const agent = core.CompositeKey.generate()
+    const ownerDid = core.peerDid(owner.publicMultikey())
+    const agentDid = core.peerDid(agent.publicMultikey())
+    const store = core.Store.open(dir, ownerDid, 'create')
+    for (const did of [ownerDid, agentDid]) {
+      const source = core.DidSource.peer(did)
+      store.importDid(source, { signer: ownerDid, signature: owner.sign(source.importRequest()) }, NOW)
+    }
+    const hash = core.protocolHash(RECORDS)
+    store.installProtocol(owner, RECORDS, NOW + 1)
+    const scope = JSON.stringify({ protocol: hash, protocolPath: ['note'], actions: ['read', 'process'], validFrom: '2027-01-01T00:00:00Z' })
+    const grant = store.issueGrant(owner, { issuer: ownerDid, grantee: agentDid, scopeJson: scope }, null, NOW + 2).grantId
+    const write = (p, n) => store.writeRecord(owner, {
+      op: 'create',
+      author: ownerDid,
+      protocolUri: 'https://example.org/records',
+      protocolHash: hash,
+      path: [p],
+      data: Buffer.from(JSON.stringify({ n })),
+      dataFormat: 'application/json'
+    }, null, NOW + 4 + n).recordCid
+    const n1 = write('note', 1)
+    const p1 = write('private', 2)
+    const pulled = JSON.parse(store.mailboxPull(0, '', 50, grant, null, NOW + 10))
+    assert.deepEqual(pulled.es.map((e) => e.hash), [n1])
+    const ownerView = JSON.parse(store.mailboxPull(0, JSON.stringify({ protocol: hash }), 50, null, null, NOW + 10))
+    assert.deepEqual(ownerView.es.map((e) => e.hash), [n1, p1])
+    assert.equal(store.mailboxClaim(n1, 30000, grant, null, NOW + 20), `{"expires":${NOW + 30020},"t":"leased"}`)
+    assert.equal(store.mailboxClaim(n1, 30000, null, null, NOW + 21), '{"rule":"lease-held","t":"error"}')
+    assert.equal(store.mailboxRelease(n1, grant, null, NOW + 22), '{"t":"released"}')
+    assert.equal(store.mailboxAck(JSON.stringify({ t: 'one', h: n1 }), grant, null, NOW + 23), '{"n":1,"t":"acked"}')
+    const sub = JSON.parse(store.mailboxSubscribe(0, '', grant, null, NOW + 24))
+    assert.equal(sub.ended, null)
+    assert.deepEqual(sub.entries.map((e) => e.hash), [n1])
+    assert.equal(store.mailboxPull(0, '', 50, 'zQmnope', null, NOW + 25), '{"rule":"no-authority","t":"error"}')
+    assert.throws(() => store.mailboxPull(-1, '', 50, null, null, NOW), (e) => e.code === 'DecodeError')
+    assert.throws(() => store.mailboxAck('{}', null, null, NOW), (e) => e.code === 'DecodeError')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

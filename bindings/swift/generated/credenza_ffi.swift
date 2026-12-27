@@ -3349,6 +3349,32 @@ public protocol StoreProtocol: AnyObject, Sendable {
     
     func issueGrant(issuerKey: CompositeKey, spec: GrantSpec, inputs: Inputs?, nowMs: Int64) throws  -> GrantResult
     
+    /**
+     * Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+     */
+    func mailboxAck(targetJson: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
+    /**
+     * Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+     */
+    func mailboxClaim(hash: String, durationMs: UInt64, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
+    /**
+     * The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+     * pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+     */
+    func mailboxPull(cursor: UInt64, filterJson: String, limit: UInt64, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
+    /**
+     * Release the caller's lease on entry `hash`: `{"t":"released"}`.
+     */
+    func mailboxRelease(hash: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
+    /**
+     * What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+     */
+    func mailboxSubscribe(cursor: UInt64, filterJson: String, grant: String?, inputs: Inputs?, nowMs: Int64) throws  -> String
+    
     func ownerVid() throws  -> String
     
     func poll(subscription: Subscription, inputs: Inputs?, nowMs: Int64) throws  -> [String]
@@ -3529,6 +3555,91 @@ open func issueGrant(issuerKey: CompositeKey, spec: GrantSpec, inputs: Inputs?, 
             self.uniffiCloneHandle(),
         FfiConverterTypeCompositeKey_lower(issuerKey),
         FfiConverterTypeGrantSpec_lower(spec),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+     */
+open func mailboxAck(targetJson: String, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_mailbox_ack(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(targetJson),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+     */
+open func mailboxClaim(hash: String, durationMs: UInt64, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_mailbox_claim(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(hash),
+        FfiConverterUInt64.lower(durationMs),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+     * pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+     */
+open func mailboxPull(cursor: UInt64, filterJson: String, limit: UInt64, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_mailbox_pull(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(cursor),
+        FfiConverterString.lower(filterJson),
+        FfiConverterUInt64.lower(limit),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Release the caller's lease on entry `hash`: `{"t":"released"}`.
+     */
+open func mailboxRelease(hash: String, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_mailbox_release(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(hash),
+        FfiConverterOptionString.lower(grant),
+        FfiConverterOptionTypeInputs.lower(inputs),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+     */
+open func mailboxSubscribe(cursor: UInt64, filterJson: String, grant: String?, inputs: Inputs?, nowMs: Int64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCredenzaError_lift) {
+        uniffiCallStatus in
+    uniffi_credenza_ffi_fn_method_store_mailbox_subscribe(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(cursor),
+        FfiConverterString.lower(filterJson),
+        FfiConverterOptionString.lower(grant),
         FfiConverterOptionTypeInputs.lower(inputs),
         FfiConverterInt64.lower(nowMs),uniffiCallStatus
     )
@@ -6797,6 +6908,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_store_issue_grant() != 36236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_mailbox_ack() != 36245) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_mailbox_claim() != 17674) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_mailbox_pull() != 48134) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_mailbox_release() != 62448) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe() != 50108) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_credenza_ffi_checksum_method_store_owner_vid() != 60179) {

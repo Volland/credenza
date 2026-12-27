@@ -12,11 +12,35 @@ publish = false
 workspace = true
 
 [features]
-default = []
+# `store`: the binding to the owner file (module `store`). Without it the crate is the pure model,
+# which builds for bare wasm32; with it, a browser build links the OPFS host for randomness, as
+# cz-query does.
+default = ["store"]
+store = ["dep:cz-store", "dep:cz-ingest", "dep:cz-protocol", "dep:serde_json", "dep:thiserror"]
 
 [dependencies]
 cz-model.workspace = true
 cz-authz.workspace = true
+# The owner file, ingest's mailbox writes and the installed protocols (module `store`).
+cz-store = { workspace = true, optional = true }
+cz-ingest = { workspace = true, optional = true }
+cz-protocol = { workspace = true, optional = true }
+serde_json = { workspace = true, features = ["std"], optional = true }
+thiserror = { workspace = true, features = ["std"], optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true, features = ["std"] }
+
+# The store tests (tests/store.rs) reuse cz-protocol's fixtures (tests/common), natively.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+cz-store-native.workspace = true
+cz-identity.workspace = true
+cz-crypto.workspace = true
+cz-jsonld.workspace = true
+tempfile.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
+sha2.workspace = true
+ed25519-dalek.workspace = true
+ml-dsa.workspace = true
+bs58.workspace = true

@@ -141,6 +141,19 @@ export declare class Store {
   receive(owner: TspParty, envelope: Buffer, resolver: Resolver, fetch: { get(url: string, limit: number, timeoutMs: number): FetchResponse }, inputs: Inputs | undefined | null, nowMs: number): ReceiveResult
   /** Expire chunked uploads whose window ended; the receipts written. */
   expireUploads(nowMs: number): Array<string>
+  /**
+   * The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+   * pull and `filterJson` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+   */
+  mailboxPull(cursor: number, filterJson: string, limit: number, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
+  /** Ack `targetJson` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`. */
+  mailboxAck(targetJson: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
+  /** Claim entry `hash` for `durationMs`: `{"t":"leased","expires":..}` or an error result. */
+  mailboxClaim(hash: string, durationMs: number, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
+  /** Release the caller's lease on entry `hash`: `{"t":"released"}`. */
+  mailboxRelease(hash: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
+  /** What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`. */
+  mailboxSubscribe(cursor: number, filterJson: string, grant: string | undefined | null, inputs: Inputs | undefined | null, nowMs: number): string
   /** The state of the owner's relationship with `peer`. */
   relationshipState(peer: string): string
   /** The owner asks `peer` for a relationship; the TSP request to send. */

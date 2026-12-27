@@ -324,10 +324,37 @@ impl TenantPool {
     ///
     /// `UnknownOwner` when `owner_vid` is not registered (or has offboarded), or a store failure.
     pub fn tenant(&self, system: &SystemFile, owner_vid: &str) -> Result<Arc<Tenant>, RelayError> {
+        Ok(self.tenant_opened(system, owner_vid)?.0)
+    }
+
+    /// As [`TenantPool::tenant`], and whether the file opened now (it was not open before).
+    ///
+    /// # Errors
+    ///
+    /// As [`TenantPool::tenant`].
+    pub fn tenant_opened(
+        &self,
+        system: &SystemFile,
+        owner_vid: &str,
+    ) -> Result<(Arc<Tenant>, bool), RelayError> {
         match system.registration(owner_vid)? {
-            Some(r) if r.offboarded_at.is_none() => self.get(owner_vid, OpenMode::Write),
+            Some(r) if r.offboarded_at.is_none() => self.get_opened(owner_vid, OpenMode::Write),
             _ => Err(RelayError::UnknownOwner),
         }
+    }
+
+    /// The instances open now, for the per-tenant tick.
+    pub fn open_tenants(&self) -> Vec<Arc<Tenant>> {
+        self.lock()
+            .slots
+            .values()
+            .map(|s| Arc::clone(&s.tenant))
+            .collect()
+    }
+
+    /// The node time of the pool's clock.
+    pub fn now(&self) -> i64 {
+        self.now_ms()
     }
 
     /// The instance of an owner whose data is still held, offboarded or not: the caller checked
@@ -395,6 +422,14 @@ impl TenantPool {
 
     // @tg: implements:: [[openspec:relay-host#Owner files open on demand]]
     fn get(&self, owner_vid: &str, mode: OpenMode) -> Result<Arc<Tenant>, RelayError> {
+        Ok(self.get_opened(owner_vid, mode)?.0)
+    }
+
+    fn get_opened(
+        &self,
+        owner_vid: &str,
+        mode: OpenMode,
+    ) -> Result<(Arc<Tenant>, bool), RelayError> {
         let name = StoreName::for_vid(owner_vid);
         let now = self.now_ms();
         let mut open = self.lock();
@@ -404,7 +439,7 @@ impl TenantPool {
             slot.used = tick;
             let t = Arc::clone(&slot.tenant);
             self.trim(&mut open, Some(&name), now);
-            return Ok(t);
+            return Ok((t, false));
         }
         let host: Arc<dyn StoreHost> = self.host.clone();
         let store = OwnerStore::open(host, owner_vid, mode)?;
@@ -436,6 +471,6 @@ impl TenantPool {
                 self.max_open.load(Ordering::Relaxed)
             );
         }
-        Ok(t)
+        Ok((t, true))
     }
 }

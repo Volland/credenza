@@ -901,6 +901,16 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_issue_grant(
     ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_mailbox_ack(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_mailbox_claim(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_mailbox_pull(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_mailbox_release(
+    ): Int
+    external fun uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe(
+    ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_owner_vid(
     ): Int
     external fun uniffi_credenza_ffi_checksum_method_store_poll(
@@ -1180,6 +1190,16 @@ internal object UniffiLib {
     external fun uniffi_credenza_ffi_fn_method_store_install_protocol(`ptr`: Long,`ownerKey`: Long,`documentJson`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_store_issue_grant(`ptr`: Long,`issuerKey`: Long,`spec`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_mailbox_ack(`ptr`: Long,`targetJson`: RustBuffer.ByValue,`grant`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_mailbox_claim(`ptr`: Long,`hash`: RustBuffer.ByValue,`durationMs`: Long,`grant`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_mailbox_pull(`ptr`: Long,`cursor`: Long,`filterJson`: RustBuffer.ByValue,`limit`: Long,`grant`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_mailbox_release(`ptr`: Long,`hash`: RustBuffer.ByValue,`grant`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_credenza_ffi_fn_method_store_mailbox_subscribe(`ptr`: Long,`cursor`: Long,`filterJson`: RustBuffer.ByValue,`grant`: RustBuffer.ByValue,`inputs`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_credenza_ffi_fn_method_store_owner_vid(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1544,6 +1564,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_store_issue_grant() and 0xFFFF) != 36236) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_mailbox_ack() and 0xFFFF) != 36245) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_mailbox_claim() and 0xFFFF) != 17674) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_mailbox_pull() and 0xFFFF) != 48134) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_mailbox_release() and 0xFFFF) != 62448) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe() and 0xFFFF) != 50108) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_credenza_ffi_checksum_method_store_owner_vid() and 0xFFFF) != 60179) {
@@ -7283,6 +7318,32 @@ public interface StoreInterface {
     
     fun `issueGrant`(`issuerKey`: CompositeKey, `spec`: GrantSpec, `inputs`: Inputs?, `nowMs`: kotlin.Long): GrantResult
     
+    /**
+     * Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+     */
+    fun `mailboxAck`(`targetJson`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String
+    
+    /**
+     * Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+     */
+    fun `mailboxClaim`(`hash`: kotlin.String, `durationMs`: kotlin.ULong, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String
+    
+    /**
+     * The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+     * pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+     */
+    fun `mailboxPull`(`cursor`: kotlin.ULong, `filterJson`: kotlin.String, `limit`: kotlin.ULong, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String
+    
+    /**
+     * Release the caller's lease on entry `hash`: `{"t":"released"}`.
+     */
+    fun `mailboxRelease`(`hash`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String
+    
+    /**
+     * What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+     */
+    fun `mailboxSubscribe`(`cursor`: kotlin.ULong, `filterJson`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String
+    
     fun `ownerVid`(): kotlin.String
     
     fun `poll`(`subscription`: Subscription, `inputs`: Inputs?, `nowMs`: kotlin.Long): List<kotlin.String>
@@ -7530,6 +7591,116 @@ open class Store: Disposable, AutoCloseable, StoreInterface
         
         FfiConverterTypeCompositeKey.lower(`issuerKey`),
         FfiConverterTypeGrantSpec.lower(`spec`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+     */
+    @Throws(CredenzaException::class)override fun `mailboxAck`(`targetJson`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_ack(
+        it,
+        
+        FfiConverterString.lower(`targetJson`),
+        FfiConverterOptionalString.lower(`grant`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+     */
+    @Throws(CredenzaException::class)override fun `mailboxClaim`(`hash`: kotlin.String, `durationMs`: kotlin.ULong, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_claim(
+        it,
+        
+        FfiConverterString.lower(`hash`),
+        FfiConverterULong.lower(`durationMs`),
+        FfiConverterOptionalString.lower(`grant`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+     * pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+     */
+    @Throws(CredenzaException::class)override fun `mailboxPull`(`cursor`: kotlin.ULong, `filterJson`: kotlin.String, `limit`: kotlin.ULong, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_pull(
+        it,
+        
+        FfiConverterULong.lower(`cursor`),
+        FfiConverterString.lower(`filterJson`),
+        FfiConverterULong.lower(`limit`),
+        FfiConverterOptionalString.lower(`grant`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Release the caller's lease on entry `hash`: `{"t":"released"}`.
+     */
+    @Throws(CredenzaException::class)override fun `mailboxRelease`(`hash`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_release(
+        it,
+        
+        FfiConverterString.lower(`hash`),
+        FfiConverterOptionalString.lower(`grant`),
+        FfiConverterOptionalTypeInputs.lower(`inputs`),
+        FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+     */
+    @Throws(CredenzaException::class)override fun `mailboxSubscribe`(`cursor`: kotlin.ULong, `filterJson`: kotlin.String, `grant`: kotlin.String?, `inputs`: Inputs?, `nowMs`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CredenzaException) { _status ->
+    UniffiLib.uniffi_credenza_ffi_fn_method_store_mailbox_subscribe(
+        it,
+        
+        FfiConverterULong.lower(`cursor`),
+        FfiConverterString.lower(`filterJson`),
+        FfiConverterOptionalString.lower(`grant`),
         FfiConverterOptionalTypeInputs.lower(`inputs`),
         FfiConverterLong.lower(`nowMs`),_status)
 }

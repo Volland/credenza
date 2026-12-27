@@ -244,3 +244,14 @@ impl From<cz_query::store::QueryError> for CredenzaError {
         }
     }
 }
+
+impl From<cz_mailbox::MailboxError> for CredenzaError {
+    fn from(e: cz_mailbox::MailboxError) -> Self {
+        use cz_mailbox::MailboxError as E;
+        match e {
+            E::Store(s) => s.into(),
+            E::Ingest(i) => i.into(),
+            E::Graph(g) => Self::StoreFailed(g.to_string()),
+        }
+    }
+}

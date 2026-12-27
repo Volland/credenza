@@ -15,6 +15,7 @@ mod did;
 pub mod grants;
 pub mod inputs;
 pub mod inspect;
+pub mod mailbox;
 mod pipeline;
 mod project;
 mod proofs;

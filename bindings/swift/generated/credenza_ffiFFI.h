@@ -727,6 +727,31 @@ RustBuffer uniffi_credenza_ffi_fn_method_store_install_protocol(uint64_t ptr, ui
 RustBuffer uniffi_credenza_ffi_fn_method_store_issue_grant(uint64_t ptr, uint64_t issuer_key, RustBuffer spec, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_ACK
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_ACK
+RustBuffer uniffi_credenza_ffi_fn_method_store_mailbox_ack(uint64_t ptr, RustBuffer target_json, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_CLAIM
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_CLAIM
+RustBuffer uniffi_credenza_ffi_fn_method_store_mailbox_claim(uint64_t ptr, RustBuffer hash, uint64_t duration_ms, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_PULL
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_PULL
+RustBuffer uniffi_credenza_ffi_fn_method_store_mailbox_pull(uint64_t ptr, uint64_t cursor, RustBuffer filter_json, uint64_t limit, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_RELEASE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_RELEASE
+RustBuffer uniffi_credenza_ffi_fn_method_store_mailbox_release(uint64_t ptr, RustBuffer hash, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_SUBSCRIBE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_MAILBOX_SUBSCRIBE
+RustBuffer uniffi_credenza_ffi_fn_method_store_mailbox_subscribe(uint64_t ptr, uint64_t cursor, RustBuffer filter_json, RustBuffer grant, RustBuffer inputs, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_OWNER_VID
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_FN_METHOD_STORE_OWNER_VID
 RustBuffer uniffi_credenza_ffi_fn_method_store_owner_vid(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -1529,6 +1554,36 @@ uint16_t uniffi_credenza_ffi_checksum_method_store_install_protocol(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_ISSUE_GRANT
 #define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_ISSUE_GRANT
 uint16_t uniffi_credenza_ffi_checksum_method_store_issue_grant(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_ACK
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_ACK
+uint16_t uniffi_credenza_ffi_checksum_method_store_mailbox_ack(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_CLAIM
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_CLAIM
+uint16_t uniffi_credenza_ffi_checksum_method_store_mailbox_claim(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_PULL
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_PULL
+uint16_t uniffi_credenza_ffi_checksum_method_store_mailbox_pull(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_RELEASE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_RELEASE
+uint16_t uniffi_credenza_ffi_checksum_method_store_mailbox_release(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_SUBSCRIBE
+#define UNIFFI_FFIDEF_UNIFFI_CREDENZA_FFI_CHECKSUM_METHOD_STORE_MAILBOX_SUBSCRIBE
+uint16_t uniffi_credenza_ffi_checksum_method_store_mailbox_subscribe(void
     
 );
 #endif

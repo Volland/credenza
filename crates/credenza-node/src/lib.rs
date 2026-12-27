@@ -995,6 +995,108 @@ impl Store {
         contain(env, || self.0.expire_uploads(now_ms))
     }
 
+    /// The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+    /// pull and `filterJson` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+    #[napi(catch_unwind)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn mailbox_pull(
+        &self,
+        env: &Env,
+        cursor: i64,
+        filter_json: String,
+        limit: i64,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0.mailbox_pull(
+                count(cursor, "cursor")?,
+                &filter_json,
+                count(limit, "limit")?,
+                grant.as_deref(),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Ack `targetJson` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+    #[napi(catch_unwind)]
+    pub fn mailbox_ack(
+        &self,
+        env: &Env,
+        target_json: String,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0
+                .mailbox_ack(&target_json, grant.as_deref(), inputs.map(|i| &i.0), now_ms)
+        })
+    }
+
+    /// Claim entry `hash` for `durationMs`: `{"t":"leased","expires":..}` or an error result.
+    #[napi(catch_unwind)]
+    pub fn mailbox_claim(
+        &self,
+        env: &Env,
+        hash: String,
+        duration_ms: i64,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0.mailbox_claim(
+                &hash,
+                count(duration_ms, "durationMs")?,
+                grant.as_deref(),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Release the caller's lease on entry `hash`: `{"t":"released"}`.
+    #[napi(catch_unwind)]
+    pub fn mailbox_release(
+        &self,
+        env: &Env,
+        hash: String,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0
+                .mailbox_release(&hash, grant.as_deref(), inputs.map(|i| &i.0), now_ms)
+        })
+    }
+
+    /// What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+    #[napi(catch_unwind)]
+    pub fn mailbox_subscribe(
+        &self,
+        env: &Env,
+        cursor: i64,
+        filter_json: String,
+        grant: Option<String>,
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> napi::Result<String> {
+        contain(env, || {
+            self.0.mailbox_subscribe(
+                count(cursor, "cursor")?,
+                &filter_json,
+                grant.as_deref(),
+                inputs.map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
     /// The state of the owner's relationship with `peer`.
     #[napi(catch_unwind)]
     pub fn relationship_state(&self, env: &Env, peer: String) -> napi::Result<String> {
@@ -1442,6 +1544,12 @@ impl Resolver {
 }
 
 /// A node-time instant for TSP: milliseconds since the epoch, never negative.
+/// A non-negative count or sequence from JavaScript.
+fn count(v: i64, name: &str) -> Result<u64, credenza::CredenzaError> {
+    u64::try_from(v)
+        .map_err(|_| credenza::CredenzaError::DecodeError(format!("{name} must not be negative")))
+}
+
 fn node_ms(ms: i64) -> Result<u64, credenza::CredenzaError> {
     u64::try_from(ms).map_err(|_| credenza::CredenzaError::InvalidDocument("negative time".into()))
 }

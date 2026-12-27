@@ -38,6 +38,10 @@ pub const ROUTES_TO: &str = "urn:cz:relay:routesTo";
 pub const QUOTA_BYTES: &str = "urn:cz:relay:quotaBytes";
 pub const QUOTA_MESSAGES: &str = "urn:cz:relay:quotaMessages";
 pub const RATE_LIMIT: &str = "urn:cz:relay:rateLimit";
+/// The relay's own settings (m2-mailbox D11): the subject of relay-wide values.
+pub const SETTINGS: &str = "urn:cz:relay:settings";
+/// `unfetchedTtl` in ms: unacked owner-custody payloads are deleted this long after arrival.
+pub const UNFETCHED_TTL: &str = "urn:cz:relay:unfetchedTtl";
 /// A message-count bucket: its owner subject, its minute of node time and its count.
 pub const BUCKET_OF: &str = "urn:cz:relay:bucketOf";
 pub const MINUTE: &str = "urn:cz:relay:minute";
@@ -60,6 +64,7 @@ pub const PREDICATES: &[&str] = &[
     QUOTA_BYTES,
     QUOTA_MESSAGES,
     RATE_LIMIT,
+    UNFETCHED_TTL,
     BUCKET_OF,
     MINUTE,
     COUNT,
@@ -443,6 +448,37 @@ impl SystemFile {
             set(tx, &owner, RATE_LIMIT, n(q.rate_per_minute))?;
             Ok(())
         })
+    }
+
+    /// The relay's `unfetchedTtl` in ms (m2-mailbox D11): the stored one, else 30 days.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn unfetched_ttl(&self) -> Result<i64, RelayError> {
+        let view = self.db.now();
+        let Some(s) = view.encode(&Value::iri(SETTINGS))? else {
+            return Ok(crate::mailbox::DEFAULT_UNFETCHED_TTL_MS);
+        };
+        Ok(int(one(&view, s, UNFETCHED_TTL)?).unwrap_or(crate::mailbox::DEFAULT_UNFETCHED_TTL_MS))
+    }
+
+    /// Sets the relay's `unfetchedTtl` to `ms`, which must be a whole number of days from 1 to 365.
+    ///
+    /// # Errors
+    ///
+    /// `InvalidSetting` outside that range (nothing is written), or a graph failure.
+    // @tg: implements:: [[openspec:mailbox#Unfetched owner-custody payloads expire on the relay]] {note: "setting"}
+    pub fn set_unfetched_ttl(&self, ms: i64) -> Result<(), RelayError> {
+        if ms % DAY_MS != 0
+            || !(crate::mailbox::MIN_UNFETCHED_TTL_DAYS..=crate::mailbox::MAX_UNFETCHED_TTL_DAYS)
+                .contains(&(ms / DAY_MS))
+        {
+            return Err(RelayError::InvalidSetting(format!(
+                "unfetchedTtl must be 1 to 365 days, got {ms} ms"
+            )));
+        }
+        self.transact(|tx| set(tx, SETTINGS, UNFETCHED_TTL, Value::Int(ms)))
     }
 
     /// `owner_vid`'s inbound sync cursor (0 before any change set is merged). Owner sync (M3)

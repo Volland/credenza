@@ -182,4 +182,59 @@ final class StoreTests: XCTestCase {
             XCTAssertEqual(errorCode(error), "DecodeError")
         }
     }
+
+    // @tg: [[openspec:language-bindings#Same API in every language]]
+    func testMailboxCase() throws {
+        let root = try tempRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let owner = try CompositeKey.generate()
+        let agent = try CompositeKey.generate()
+        let ownerDid = try peerDid(publicMultikey: owner.publicMultikey())
+        let agentDid = try peerDid(publicMultikey: agent.publicMultikey())
+        let store = try Store.open(root: root.path, ownerVid: ownerDid, mode: .create)
+        for did in [ownerDid, agentDid] {
+            let source = DidSource.peer(did: did)
+            _ = try store.importDid(
+                source: source,
+                ownerSignature: OwnerSignature(signer: ownerDid, signature: owner.sign(payloadJson: source.importRequest())),
+                nowMs: now)
+        }
+        let hash = try protocolHash(documentJson: recordsDoc)
+        _ = try store.installProtocol(ownerKey: owner, documentJson: recordsDoc, nowMs: now + 1)
+        let scope = #"{"protocol":"\#(hash)","protocolPath":["note"],"actions":["read","process"],"validFrom":"2027-01-01T00:00:00Z"}"#
+        let grant = try store.issueGrant(
+            issuerKey: owner, spec: GrantSpec(issuer: ownerDid, grantee: agentDid, scopeJson: scope, parent: nil),
+            inputs: nil, nowMs: now + 2).grantId
+        func write(_ path: String, _ n: Int64) throws -> String {
+            let w = RecordWrite(
+                op: .create, author: ownerDid, protocolUri: "https://example.org/records", protocolHash: hash,
+                path: [path], parent: nil, recipient: nil, grant: nil, data: Data(#"{"n":\#(n)}"#.utf8),
+                dataFormat: "application/json")
+            return try store.writeRecord(authorKey: owner, write: w, inputs: nil, nowMs: now + 4 + n).recordCid ?? ""
+        }
+        let n1 = try write("note", 1)
+        let p1 = try write("private", 2)
+        let pulled = try store.mailboxPull(cursor: 0, filterJson: "", limit: 50, grant: grant, inputs: nil, nowMs: now + 10)
+        XCTAssertTrue(pulled.contains(n1) && !pulled.contains(p1), pulled)
+        XCTAssertTrue(try store.mailboxPull(
+            cursor: 0, filterJson: #"{"protocol":"\#(hash)"}"#, limit: 50, grant: nil, inputs: nil, nowMs: now + 10).contains(p1))
+        XCTAssertEqual(
+            try store.mailboxClaim(hash: n1, durationMs: 30000, grant: grant, inputs: nil, nowMs: now + 20),
+            #"{"expires":\#(now + 30020),"t":"leased"}"#)
+        XCTAssertEqual(
+            try store.mailboxClaim(hash: n1, durationMs: 30000, grant: nil, inputs: nil, nowMs: now + 21),
+            #"{"rule":"lease-held","t":"error"}"#)
+        XCTAssertEqual(try store.mailboxRelease(hash: n1, grant: grant, inputs: nil, nowMs: now + 22), #"{"t":"released"}"#)
+        XCTAssertEqual(
+            try store.mailboxAck(targetJson: #"{"t":"one","h":"\#(n1)"}"#, grant: grant, inputs: nil, nowMs: now + 23),
+            #"{"n":1,"t":"acked"}"#)
+        let sub = try store.mailboxSubscribe(cursor: 0, filterJson: "", grant: grant, inputs: nil, nowMs: now + 24)
+        XCTAssertTrue(sub.contains(n1) && sub.contains(#""ended":null"#), sub)
+        XCTAssertEqual(
+            try store.mailboxPull(cursor: 0, filterJson: "", limit: 50, grant: "zQmnope", inputs: nil, nowMs: now + 25),
+            #"{"rule":"no-authority","t":"error"}"#)
+        XCTAssertThrowsError(try store.mailboxAck(targetJson: "{}", grant: nil, inputs: nil, nowMs: now)) { error in
+            XCTAssertEqual(errorCode(error), "DecodeError")
+        }
+    }
 }

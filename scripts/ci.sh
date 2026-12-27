@@ -284,7 +284,7 @@ done
 
 step "wasm32 build"
 cargo build --locked --target wasm32-unknown-unknown --no-default-features \
-  -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld
+  -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld -p cz-mailbox
 cargo test --locked --target wasm32-unknown-unknown --no-default-features \
   -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld
 

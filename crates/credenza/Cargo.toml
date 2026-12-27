@@ -41,6 +41,7 @@ cz-query.workspace = true
 cz-tsp.workspace = true
 # Relationships (m2-relay-relationships task 7.1): the owner's book as host `owner`.
 cz-relationship.workspace = true
+cz-mailbox.workspace = true
 cz-resolve.workspace = true
 url.workspace = true
 serde = { workspace = true }

@@ -5,6 +5,7 @@
 //! - [`backup`]: per-owner backups, sealed under the relay backup key, and restore;
 //! - [`isolation`]: the `unknown-owner` refusal;
 //! - [`keystore`]: the node VID's keys, and nothing else;
+//! - [`mailbox`]: each owner's mailbox on the relay: opacity, `unfetchedTtl`, ticks and subscriptions;
 //! - [`accept`]: node acceptance, a peer's relationship with the node VID;
 //! - [`offboard`]: export, offboarding and deletion after the grace period;
 //! - [`onboard`]: onboarding over TSP with the node delegation grant;
@@ -18,6 +19,7 @@ pub mod accept;
 pub mod backup;
 pub mod isolation;
 pub mod keystore;
+pub mod mailbox;
 pub mod offboard;
 pub mod onboard;
 pub mod quota;
@@ -54,6 +56,11 @@ pub enum RelayError {
     Keys(String),
     #[error("host: {0}")]
     Host(#[from] cz_store::HostError),
+    #[error("mailbox: {0}")]
+    Mailbox(#[from] cz_mailbox::MailboxError),
+    /// A relay setting outside its allowed range; nothing was changed.
+    #[error("invalid setting: {0}")]
+    InvalidSetting(String),
 }
 
 /// A relay rooted at one directory: `<root>/system/system.tm` and `<root>/owners/…`.
@@ -118,13 +125,15 @@ impl Relay {
         Ok(t)
     }
 
-    /// The instance of a hosted owner.
+    /// The instance of a hosted owner. A file that opens now is ticked first (m2-mailbox D6, D11).
     ///
     /// # Errors
     ///
     /// `UnknownOwner`, or a store failure.
     pub fn tenant(&self, owner_vid: &str) -> Result<Arc<Tenant>, RelayError> {
-        self.tenants.tenant(&self.system, owner_vid)
+        let (t, opened) = self.tenants.tenant_opened(&self.system, owner_vid)?;
+        self.tick_if_opened(&t, opened)?;
+        Ok(t)
     }
 
     /// The instance serving a receiver VID, through the routing table.
@@ -133,6 +142,10 @@ impl Relay {
     ///
     /// `UnknownOwner`, or a store failure.
     pub fn for_receiver(&self, receiver: &str) -> Result<Arc<Tenant>, RelayError> {
-        self.tenants.for_receiver(&self.system, receiver)
+        let owner = self
+            .system
+            .route(receiver)?
+            .ok_or(RelayError::UnknownOwner)?;
+        self.tenant(&owner)
     }
 }

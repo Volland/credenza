@@ -770,6 +770,105 @@ impl Store {
         contain(|| self.0.expire_uploads(now_ms))
     }
 
+    /// The mailbox entries after `cursor` the owner (`grant` null) or the grantee of `grant` may
+    /// pull and `filter_json` matches, at most `limit`: JCS `{"t":"entries","es":[..]}`.
+    pub fn mailbox_pull(
+        &self,
+        cursor: u64,
+        filter_json: String,
+        limit: u64,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.mailbox_pull(
+                cursor,
+                &filter_json,
+                limit,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Ack `target_json` (`{"t":"one","h":..}` or `{"t":"upTo","seq":..}`): `{"t":"acked","n":..}`.
+    pub fn mailbox_ack(
+        &self,
+        target_json: String,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.mailbox_ack(
+                &target_json,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Claim entry `hash` for `duration_ms`: `{"t":"leased","expires":..}` or an error result.
+    pub fn mailbox_claim(
+        &self,
+        hash: String,
+        duration_ms: u64,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.mailbox_claim(
+                &hash,
+                duration_ms,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// Release the caller's lease on entry `hash`: `{"t":"released"}`.
+    pub fn mailbox_release(
+        &self,
+        hash: String,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.mailbox_release(
+                &hash,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
+    /// What a mailbox subscription after `cursor` delivers now: `{"entries":[..],"ended":..}`.
+    pub fn mailbox_subscribe(
+        &self,
+        cursor: u64,
+        filter_json: String,
+        grant: Option<String>,
+        inputs: Option<Arc<Inputs>>,
+        now_ms: i64,
+    ) -> Res<String> {
+        contain(|| {
+            self.0.mailbox_subscribe(
+                cursor,
+                &filter_json,
+                grant.as_deref(),
+                inputs.as_deref().map(|i| &i.0),
+                now_ms,
+            )
+        })
+    }
+
     /// The state of the owner's relationship with `peer`.
     pub fn relationship_state(&self, peer: String) -> Res<String> {
         contain(|| self.0.relationship_state(&peer))

@@ -6,7 +6,7 @@ import json
 import pytest
 
 import credenza as c
-from credenza.smoke import owner_store_case, protocol_grant_case, records_case
+from credenza.smoke import RECORDS, NOW, owner_store_case, protocol_grant_case, records_case
 
 
 # @tg: [[openspec:language-bindings#Same API in every language]]
@@ -110,3 +110,42 @@ def test_relay_and_relationships(tmp_path):
     assert r.rule
     assert r.receipt
     assert r.envelope is None
+
+
+# @tg: [[openspec:language-bindings#Same API in every language]]
+def test_mailbox(tmp_path):
+    """The mailbox (m2-mailbox task 7.1): pull, claim, release, ack and subscribe as the owner and
+    as a grantee with read and process on `note`."""
+    owner, agent = c.CompositeKey.generate(), c.CompositeKey.generate()
+    owner_did, agent_did = c.peer_did(owner.public_multikey()), c.peer_did(agent.public_multikey())
+    store = c.Store.open(str(tmp_path), owner_did, c.OpenMode.CREATE)
+    for did in (owner_did, agent_did):
+        source = c.DidSource.peer(did)
+        store.import_did(source, c.OwnerSignature(signer=owner_did, signature=owner.sign(source.import_request())), NOW)
+    phash = c.protocol_hash(RECORDS)
+    store.install_protocol(owner, RECORDS, NOW + 1)
+    scope = json.dumps({"protocol": phash, "protocolPath": ["note"], "actions": ["read", "process"],
+                        "validFrom": "2027-01-01T00:00:00Z"})
+    grant = store.issue_grant(owner, c.GrantSpec(issuer=owner_did, grantee=agent_did, scope_json=scope,
+                                                 parent=None), None, NOW + 2).grant_id
+
+    def write(path, n):
+        return store.write_record(owner, c.RecordWrite(
+            op=c.RecordOp.CREATE, author=owner_did, protocol_uri="https://example.org/records",
+            protocol_hash=phash, path=[path], parent=None, recipient=None, grant=None,
+            data=json.dumps({"n": n}).encode(), data_format="application/json"), None, NOW + 4 + n).record_cid
+
+    n1, p1 = write("note", 1), write("private", 2)
+    pulled = json.loads(store.mailbox_pull(0, "", 50, grant, None, NOW + 10))
+    assert pulled["t"] == "entries" and [e["hash"] for e in pulled["es"]] == [n1]
+    owner_view = json.loads(store.mailbox_pull(0, json.dumps({"protocol": phash}), 50, None, None, NOW + 10))
+    assert [e["hash"] for e in owner_view["es"]] == [n1, p1]
+    assert store.mailbox_claim(n1, 30000, grant, None, NOW + 20) == '{"expires":%d,"t":"leased"}' % (NOW + 30020)
+    assert store.mailbox_claim(n1, 30000, None, None, NOW + 21) == '{"rule":"lease-held","t":"error"}'
+    assert store.mailbox_release(n1, grant, None, NOW + 22) == '{"t":"released"}'
+    assert store.mailbox_ack(json.dumps({"t": "one", "h": n1}), grant, None, NOW + 23) == '{"n":1,"t":"acked"}'
+    sub = json.loads(store.mailbox_subscribe(0, "", grant, None, NOW + 24))
+    assert sub["ended"] is None and [e["hash"] for e in sub["entries"]] == [n1]
+    assert store.mailbox_pull(0, "", 50, "zQmnope", None, NOW + 25) == '{"rule":"no-authority","t":"error"}'
+    with pytest.raises(c.CredenzaError.DecodeError):
+        store.mailbox_ack("{}", None, None, NOW + 26)

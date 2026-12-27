@@ -24,6 +24,7 @@ cz-core.workspace = true
 cz-grants.workspace = true
 cz-relationship.workspace = true
 cz-protocol.workspace = true
+cz-mailbox.workspace = true
 cz-policy.workspace = true
 sha2.workspace = true
 hmac.workspace = true

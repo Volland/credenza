@@ -15,6 +15,7 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-transport]] — proposed decisions on how TSP travels on each host, browser included
 - [[decisions-relay]] — Decisions of `m2-relay-relationships`; so far those made while building the Lean relationship machine: one-level nesting, cascading cancels, named rules for unlisted cells.
 - [[decisions-storage]] — Decisions of `m1-storage-ingest`: owner stores, encrypted blobs, the ingest pipeline and did:webvh verification.
+- [[decisions-mailbox]] — Decisions of `m2-mailbox`: sequence = transaction number, receipts as entries, process for ack and claim, grant-named leases, timeouts as entries, `unfetchedTtl`, and the store and relay bindings.
 - [[decisions-protocols]] — Decisions of `m1-protocols-grants-policy`: protocol documents, grant credentials, policy records and how they compile to the M0 model.
 - [[decisions-queries]] — Decisions of `m1-records-api`: grantee views, uniform not-found, key cursors, deterministic budgets, subscriptions and the Lean query model.
 - [[decisions-tsp]] — Decisions of `m2-tsp-identity`: per-role DID methods, HTTPS resolution, two verification clocks, the Credenza payload, sealing by custody, chunks, replay and carriers.

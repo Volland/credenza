@@ -183,4 +183,49 @@ class StoreTest {
             root.deleteRecursively()
         }
     }
+
+    // @tg: [[openspec:language-bindings#Same API in every language]]
+    @Test
+    fun mailboxCase() {
+        val root = Files.createTempDirectory("credenza-").toFile()
+        try {
+            val owner = CompositeKey.generate()
+            val agent = CompositeKey.generate()
+            val ownerDid = peerDid(owner.publicMultikey())
+            val agentDid = peerDid(agent.publicMultikey())
+            val store = Store.open(root.path, ownerDid, OpenMode.CREATE)
+            for (did in listOf(ownerDid, agentDid)) {
+                val source = DidSource.peer(did)
+                store.importDid(source, OwnerSignature(ownerDid, owner.sign(source.importRequest())), NOW)
+            }
+            val hash = protocolHash(RECORDS)
+            store.installProtocol(owner, RECORDS, NOW + 1)
+            val scope = """{"protocol":"$hash","protocolPath":["note"],"actions":["read","process"],"validFrom":"2027-01-01T00:00:00Z"}"""
+            val grant = store.issueGrant(owner, GrantSpec(ownerDid, agentDid, scope, null), null, NOW + 2).grantId
+            fun write(path: String, n: Int): String {
+                val w = RecordWrite(
+                    RecordOp.CREATE, ownerDid, "https://example.org/records", hash, listOf(path),
+                    null, null, null, """{"n":$n}""".toByteArray(), "application/json",
+                )
+                return store.writeRecord(owner, w, null, NOW + 4 + n).recordCid!!
+            }
+            val n1 = write("note", 1)
+            val p1 = write("private", 2)
+            val pulled = store.mailboxPull(0uL, "", 50uL, grant, null, NOW + 10)
+            assertTrue(pulled, pulled.contains(n1) && !pulled.contains(p1))
+            assertTrue(store.mailboxPull(0uL, """{"protocol":"$hash"}""", 50uL, null, null, NOW + 10).contains(p1))
+            assertEquals("""{"expires":${NOW + 30020},"t":"leased"}""", store.mailboxClaim(n1, 30000uL, grant, null, NOW + 20))
+            assertEquals("""{"rule":"lease-held","t":"error"}""", store.mailboxClaim(n1, 30000uL, null, null, NOW + 21))
+            assertEquals("""{"t":"released"}""", store.mailboxRelease(n1, grant, null, NOW + 22))
+            assertEquals("""{"n":1,"t":"acked"}""", store.mailboxAck("""{"t":"one","h":"$n1"}""", grant, null, NOW + 23))
+            val sub = store.mailboxSubscribe(0uL, "", grant, null, NOW + 24)
+            assertTrue(sub, sub.contains(n1) && sub.contains(""""ended":null"""))
+            assertEquals("""{"rule":"no-authority","t":"error"}""", store.mailboxPull(0uL, "", 50uL, "zQmnope", null, NOW + 25))
+            val bad = assertThrows(CredenzaException::class.java) { store.mailboxAck("{}", null, null, NOW) }
+            assertEquals("DecodeError", errorCode(bad))
+            store.destroy()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

@@ -196,6 +196,7 @@ impl<'a> ProtocolInputs<'a> {
     /// A reply (a create at the `response` path of its parent's type) needs its request as parent
     /// and must arrive before the request's deadline.
     // @tg: implements:: [[openspec:protocol-definitions#Request and response pairs]] {note: "late replies"}
+    // @tg: implements:: [[openspec:mailbox#Late and unmatched replies are refused]]
     fn reply_check(&self, store: &OwnerStore, w: &DecidedWrite<'_>) -> Result<(), Refusal> {
         let m = w.message;
         if m.action != Action::Create || m.path.len() < 2 {
