@@ -2,12 +2,12 @@
 
 ## 1. Prerequisites
 
-- [ ] 1.1 Confirm `m2-relay-relationships` and `m2-tsp-identity` are archived; the Rust tasks use the tenant pool, `Tenant::subscribe` and the TSP facade.
+- [x] 1.1 Confirm `m2-relay-relationships` and `m2-tsp-identity` are archived; the Rust tasks use the tenant pool, `Tenant::subscribe` and the TSP facade.
   - **Spec:** proposal "M2 sequence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m2-relay-relationships openspec/changes/archive/*-m2-tsp-identity` → two directories.
 
-- [ ] 1.2 Confirm the tiramemsu pin `67d546c` (v0.15.1, P11 leases) is still the workspace pin; no new PREREQUISITE is needed.
+- [x] 1.2 Confirm the tiramemsu pin `67d546c` (v0.15.1, P11 leases) is still the workspace pin; no new PREREQUISITE is needed.
   - **Spec:** design "Pins"; product-spec task 2.2.
   - **Proof:** n/a (ordinary).
   - **Verify:** `grep 67d546c Cargo.toml` → one match; `scripts/pin-check` → ok.
@@ -15,22 +15,22 @@
 
 ## 2. Lean model (`Credenza.Mailbox`)
 
-- [ ] 2.1 `lean/src/Credenza/Mailbox/Types.lean`: `Kind`, `Retention`, `Entry`, `Lease` (with `grant`), `PullFilter`, `Refusal`, `Box` (with `unfetchedTtl`), `Arrival`, `AckTarget`, `Op`, `Reply`, with `DecidableEq` and JSON codecs for the oracle.
+- [x] 2.1 `lean/src/Credenza/Mailbox/Types.lean`: `Kind`, `Retention`, `Entry`, `Lease` (with `grant`), `PullFilter`, `Refusal`, `Box` (with `unfetchedTtl`), `Arrival`, `AckTarget`, `Op`, `Reply`, with `DecidableEq` and JSON codecs for the oracle. As built: the field is `isOpaque` and the filter predicate `filterMatches`, because `opaque` and `matches` are Lean keywords; the JSON codecs live in the oracle shell (`tools/Oracle/Json.lean`, task 4.1) like every other kind's.
   - **Spec:** design "Capability model".
   - **Proof:** n/a (definitions).
   - **Verify:** `(cd lean && lake build Credenza)` → success.
 
-- [ ] 2.2 `Credenza/Mailbox/Apply.lean`: `mayPull`, `mayAck`, `matches`, `chainRevoked`, `leaseLive`, `leasedByOther`, `hasReply`, `hasTimeout`, and `apply` for `arrive`, `pull`, `ack`, `claim` and `release`.
+- [x] 2.2 `Credenza/Mailbox/Apply.lean`: `mayPull`, `mayAck`, `matches`, `chainRevoked`, `leaseLive`, `leasedByOther`, `hasReply`, `hasTimeout`, and `apply` for `arrive`, `pull`, `ack`, `claim` and `release`. As built: `claim` with `min d maxLease = 0` replies `error "invalid-lease"` (tiramemsu rejects a lease that ends at its claim), and `deadlinePassed` is the shared deadline test.
   - **Spec:** design D1–D8, D10.
   - **Proof:** n/a (definitions).
   - **Verify:** `(cd lean && lake build Credenza)` → success.
 
-- [ ] 2.3 `Credenza/Mailbox/Tick.lean`: `apply` for `tick` (earliest expired request, ttl expiry, unfetched opaque expiry), `EarliestExpired`, `subscriptionDeliveries` and `Wf`.
+- [x] 2.3 `Credenza/Mailbox/Tick.lean`: `apply` for `tick` (earliest expired request, ttl expiry, unfetched opaque expiry), `EarliestExpired`, `subscriptionDeliveries` and `Wf`. As built: `subscriptionDeliveries` takes the subscription's cursor and filter.
   - **Spec:** design D6, D9, D11.
   - **Proof:** n/a (definitions).
   - **Verify:** `(cd lean && lake build Credenza)` → success.
 
-- [ ] 2.4 Add `Credenza.Mailbox` to `lean/policy/verified-modules.txt`, a `#guard` test in `CredenzaTests` for each scenario that is neither `Machine-checked` nor `Differential`, and the 16 `mailbox` entries to `lean/policy/theorem-index.toml` under their exact requirement names.
+- [x] 2.4 Add `Credenza.Mailbox` to `lean/policy/verified-modules.txt`, a `#guard` test in `CredenzaTests` for each scenario that is neither `Machine-checked` nor `Differential`, and the 16 `mailbox` entries to `lean/policy/theorem-index.toml` under their exact requirement names. As built: 32 `#guard`s in `CredenzaTests/Mailbox/ScenarioTest.lean`.
   - **Spec:** [[openspec:proof-policy#Verified modules are designated and total]]; [[openspec:proof-policy#Theorem index for proven requirements]].
   - **Proof:** n/a (index).
   - **Verify:** `(cd lean && lake build CredenzaTests && lake exe policy-check --change m2-mailbox)` → `0 violation(s)`, with every mailbox theorem pending.

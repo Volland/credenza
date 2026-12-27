@@ -243,3 +243,85 @@ theorems = ["Credenza.Relationship.accepted_is_authz_relationships", "Credenza.R
 spec = "relationships"
 name = "Every relationship event is recorded at node time"
 theorems = ["Credenza.Relationship.step_receipt_at", "Credenza.Relationship.run_receipts_length"]
+
+# mailbox (m2-mailbox): theorems in lean/CredenzaProofs/Mailbox/
+
+[[requirement]]
+spec = "mailbox"
+name = "The mailbox sequence is the transaction number"
+theorems = ["Credenza.Mailbox.seq_is_tx", "Credenza.Mailbox.wf_preserved"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Every accepted arrival has exactly one entry"
+theorems = ["Credenza.Mailbox.arrive_exactly_once", "Credenza.Mailbox.entries_never_removed"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Duplicate arrivals are idempotent"
+theorems = ["Credenza.Mailbox.duplicate_existing"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Order is FIFO per sender only"
+theorems = ["Credenza.Mailbox.fifo_per_sender"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Pull returns visible entries after the cursor"
+theorems = ["Credenza.Mailbox.pull_spec", "Credenza.Mailbox.pull_no_mutation"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Paging from the last sequence loses nothing"
+theorems = ["Credenza.Mailbox.pull_no_gap"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Ack keeps the receipt and applies retention"
+theorems = ["Credenza.Mailbox.ack_until_ack_releases_blob", "Credenza.Mailbox.ack_requires_permission", "Credenza.Mailbox.ack_idempotent"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Ack up to a cursor covers only what the acker may ack"
+theorems = ["Credenza.Mailbox.ack_upto_exact"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Leases are exclusive and expire at node time"
+theorems = ["Credenza.Mailbox.claim_exclusive", "Credenza.Mailbox.claim_after_expiry", "Credenza.Mailbox.lease_bounded", "Credenza.Mailbox.lease_no_history"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Leases end when their grant is revoked"
+theorems = ["Credenza.Mailbox.revoked_lease_not_live", "Credenza.Mailbox.claim_after_revocation"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Requests time out at their deadline"
+theorems = ["Credenza.Mailbox.tick_times_out", "Credenza.Mailbox.timeout_once"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Late and unmatched replies are refused"
+theorems = ["Credenza.Mailbox.late_reply_refused", "Credenza.Mailbox.reply_unknown_refused"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Refused arrivals get a receipt but no entry"
+theorems = ["Credenza.Mailbox.refused_no_entry"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Subscriptions end when their grant is revoked"
+theorems = ["Credenza.Mailbox.revoked_pull_empty", "Credenza.Mailbox.subscription_sound"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Owner-custody entries stay opaque on the relay"
+theorems = ["Credenza.Mailbox.relay_owner_custody_opaque", "Credenza.Mailbox.opaque_only_owner"]
+
+[[requirement]]
+spec = "mailbox"
+name = "Unfetched owner-custody payloads expire on the relay"
+theorems = ["Credenza.Mailbox.unfetched_blob_expires", "Credenza.Mailbox.unfetched_blob_kept"]
