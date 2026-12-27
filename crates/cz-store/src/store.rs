@@ -687,6 +687,79 @@ impl OwnerStore {
         Ok(true)
     }
 
+    /// Claims the lease on `(subject, key)` for `holder` (all three IRIs) at node time `at` until
+    /// `until` (exclusive), in the file's volatile table: granted unless another holder's lease
+    /// is live at `at`; the holder's own claim renews it. A lease is not a statement and has no
+    /// history; a granted claim records a `tx` row and nothing else.
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, or a graph failure (`InvalidLease` when `until <= at`).
+    // @tg: [[decisions-relay#Subscriptions hold leases in the owner file]]
+    pub fn claim_lease(
+        &self,
+        subject: &str,
+        key: &str,
+        holder: &str,
+        at: NodeTime,
+        until: i64,
+    ) -> Result<tiramemsu::LeaseClaim, StoreError> {
+        let _w = self.writable()?;
+        let mut out = None;
+        self.db.transact(TxOptions::default(), |tx| {
+            out = Some(tx.claim_lease(iri(subject), iri(key), iri(holder), at.0, until)?);
+            Ok(())
+        })?;
+        out.ok_or_else(|| StoreError::Inconsistent("lease claim returned no outcome".into()))
+    }
+
+    /// Releases `holder`'s lease on `(subject, key)`, live or expired; false when there is none
+    /// or another holder has it.
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, or a graph failure.
+    pub fn release_lease(
+        &self,
+        subject: &str,
+        key: &str,
+        holder: &str,
+    ) -> Result<bool, StoreError> {
+        let _w = self.writable()?;
+        let mut out = false;
+        self.db.transact(TxOptions::default(), |tx| {
+            out = tx.release_lease(iri(subject), iri(key), iri(holder))?;
+            Ok(())
+        })?;
+        Ok(out)
+    }
+
+    /// The leases on `subject` live at node time `at`, as `(key IRI, lease)` ascending by key.
+    ///
+    /// # Errors
+    ///
+    /// A graph failure.
+    pub fn live_leases(
+        &self,
+        subject: &str,
+        at: NodeTime,
+    ) -> Result<Vec<(String, tiramemsu::Lease)>, StoreError> {
+        let view = self.db.now();
+        let Some(s) = view.encode(&iri(subject))? else {
+            return Ok(Vec::new());
+        };
+        let mut out = Vec::new();
+        for (ls, key, lease) in view.leases(at.0)? {
+            if ls != s {
+                continue;
+            }
+            if let Value::Iri(k) = view.decode(key)? {
+                out.push((k, lease));
+            }
+        }
+        Ok(out)
+    }
+
     /// Writes a backup: a snapshot of the graph file as of the last committed transaction `t`,
     /// and every blob referenced by a non-erased, non-expired item as of `t`. Writers wait while
     /// the backup runs.

@@ -5,9 +5,10 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::{AtomicI64, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
+use cz_store::tiramemsu::LeaseClaim;
 use cz_store::{NodeTime, OpenMode, OwnerStore, StoreHost, StoreName};
 use cz_store_native::NativeHost;
 
@@ -39,6 +40,11 @@ impl NodeClock for FixedNow {
     }
 }
 
+/// The subject of the subscription leases in an owner file (P11, design D2): a live subscription
+/// holds the lease on `(SUBSCRIPTIONS, holder)`, so the file is busy, and never evicted, until the
+/// subscription releases it or stops renewing it and it expires.
+pub const SUBSCRIPTIONS: &str = "urn:cz:relay:subscriptions";
+
 /// One owner's core instance.
 // @tg: implements:: [[openspec:relay-host#One core instance per owner file]]
 pub struct Tenant {
@@ -46,6 +52,9 @@ pub struct Tenant {
     store: OwnerStore,
     /// The last node time handed out; held for the whole of a write.
     writer: Mutex<i64>,
+    /// The latest expiry of the subscription leases live when they last changed: the file is busy
+    /// at node time `t` while `t < busy_until`.
+    busy_until: AtomicI64,
 }
 
 impl Tenant {
@@ -73,6 +82,76 @@ impl Tenant {
     pub fn quiesced<R>(&self, f: impl FnOnce(&OwnerStore) -> R) -> R {
         let _w = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
         f(&self.store)
+    }
+
+    /// Opens or renews `holder`'s subscription (an IRI, such as the subscriber's VID) for
+    /// `ttl_ms` from the write's node time: the P11 lease on `(SUBSCRIPTIONS, holder)`. Returns the
+    /// node time it expires at. A subscriber renews before then; one that stops lets it expire.
+    ///
+    /// # Errors
+    ///
+    /// A store failure (`InvalidLease` when `ttl_ms` is not positive).
+    // @tg: implements:: [[openspec:relay-host#Owner files open on demand]] {note: "live subscription as a lease"}
+    // @tg: implements:: [[decisions-relay#Subscriptions hold leases in the owner file]]
+    pub fn subscribe(
+        &self,
+        clock: &dyn NodeClock,
+        holder: &str,
+        ttl_ms: i64,
+    ) -> Result<i64, RelayError> {
+        self.write(clock, |store, at| {
+            let until = at.0.saturating_add(ttl_ms);
+            // the key is the holder, so no other holder can hold it: the claim is always granted
+            let expires = match store.claim_lease(SUBSCRIPTIONS, holder, holder, at, until)? {
+                LeaseClaim::Granted(l) | LeaseClaim::Held(l) => l.expires_at,
+            };
+            self.refresh_busy(at)?;
+            Ok(expires)
+        })
+    }
+
+    /// Ends `holder`'s subscription; false when it holds none.
+    ///
+    /// # Errors
+    ///
+    /// A store failure.
+    pub fn unsubscribe(&self, clock: &dyn NodeClock, holder: &str) -> Result<bool, RelayError> {
+        self.write(clock, |store, at| {
+            let released = store.release_lease(SUBSCRIPTIONS, holder, holder)?;
+            self.refresh_busy(at)?;
+            Ok(released)
+        })
+    }
+
+    /// The subscriptions live at node time `now`, as `(holder, expiry)`.
+    ///
+    /// # Errors
+    ///
+    /// A store failure.
+    pub fn subscriptions(&self, now: i64) -> Result<Vec<(String, i64)>, RelayError> {
+        Ok(self
+            .store
+            .live_leases(SUBSCRIPTIONS, NodeTime(now))?
+            .into_iter()
+            .map(|(k, l)| (k, l.expires_at))
+            .collect())
+    }
+
+    /// True while a subscription lease is live at node time `now`.
+    pub fn subscribed_at(&self, now: i64) -> bool {
+        now < self.busy_until.load(Ordering::Relaxed)
+    }
+
+    fn refresh_busy(&self, at: NodeTime) -> Result<(), RelayError> {
+        let until = self
+            .store
+            .live_leases(SUBSCRIPTIONS, at)?
+            .iter()
+            .map(|(_, l)| l.expires_at)
+            .max()
+            .unwrap_or(i64::MIN);
+        self.busy_until.store(until, Ordering::Relaxed);
+        Ok(())
     }
 }
 
@@ -119,15 +198,18 @@ pub(crate) fn high_water(store: &OwnerStore) -> Result<i64, RelayError> {
 
 /// The open owner instances of a relay (relay-host "Owner files open on demand", design D2): a
 /// file opens when something for its owner arrives, at most `maxOpenOwners` stay open, and the
-/// least recently used idle one is closed to make room. An instance is busy, and never closed,
-/// while anything outside the pool holds its handle: a write in progress (an open transaction) or a
-/// live subscription. When every file is busy the new one opens above the cap, a capacity warning
-/// is counted, and the pool trims back to the cap at its next access after a file goes idle.
+/// least recently used idle one is closed to make room. An instance is busy, and never evicted,
+/// while anything outside the pool holds its handle (a write in progress, an open transaction) or
+/// while a subscription lease in its file is live at the pool's node clock ([`Tenant::subscribe`]).
+/// When every file is busy the new one opens above the cap, a capacity warning is counted, and the
+/// pool trims back to the cap at its next access after a file goes idle.
 pub struct TenantPool {
     host: Arc<NativeHost>,
     open: Mutex<Open>,
     max_open: AtomicUsize,
     capacity_warnings: AtomicU64,
+    /// The node clock subscription leases are judged by.
+    clock: RwLock<Arc<dyn NodeClock>>,
 }
 
 impl TenantPool {
@@ -138,7 +220,20 @@ impl TenantPool {
             open: Mutex::new(Open::default()),
             max_open: AtomicUsize::new(DEFAULT_MAX_OPEN_OWNERS),
             capacity_warnings: AtomicU64::new(0),
+            clock: RwLock::new(Arc::new(SystemClock)),
         }
+    }
+
+    /// Sets the node clock subscription leases are judged by (the system clock by default).
+    pub fn set_clock(&self, clock: Arc<dyn NodeClock>) {
+        *self.clock.write().unwrap_or_else(PoisonError::into_inner) = clock;
+    }
+
+    fn now_ms(&self) -> i64 {
+        self.clock
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .now_ms()
     }
 
     /// Sets `maxOpenOwners` (at least 1).
@@ -161,14 +256,19 @@ impl TenantPool {
     }
 
     /// Closes least recently used idle files, other than `keep`, until at most `maxOpenOwners`
-    /// are open. Returns whether the cap was reached.
-    fn trim(&self, open: &mut Open, keep: Option<&StoreName>) -> bool {
+    /// are open. A file is idle when the pool holds its only handle and no subscription lease in
+    /// it is live at node time `now`. Returns whether the cap was reached.
+    fn trim(&self, open: &mut Open, keep: Option<&StoreName>, now: i64) -> bool {
         let max = self.max_open.load(Ordering::Relaxed);
         while open.slots.len() > max {
             let victim = open
                 .slots
                 .iter()
-                .filter(|(n, s)| Some(*n) != keep && Arc::strong_count(&s.tenant) == 1)
+                .filter(|(n, s)| {
+                    Some(*n) != keep
+                        && Arc::strong_count(&s.tenant) == 1
+                        && !s.tenant.subscribed_at(now)
+                })
                 .min_by_key(|(_, s)| s.used)
                 .map(|(n, _)| *n);
             match victim {
@@ -296,13 +396,14 @@ impl TenantPool {
     // @tg: implements:: [[openspec:relay-host#Owner files open on demand]]
     fn get(&self, owner_vid: &str, mode: OpenMode) -> Result<Arc<Tenant>, RelayError> {
         let name = StoreName::for_vid(owner_vid);
+        let now = self.now_ms();
         let mut open = self.lock();
         open.tick = open.tick.saturating_add(1);
         let tick = open.tick;
         if let Some(slot) = open.slots.get_mut(&name) {
             slot.used = tick;
             let t = Arc::clone(&slot.tenant);
-            self.trim(&mut open, Some(&name));
+            self.trim(&mut open, Some(&name), now);
             return Ok(t);
         }
         let host: Arc<dyn StoreHost> = self.host.clone();
@@ -315,7 +416,11 @@ impl TenantPool {
             owner_vid: owner_vid.to_string(),
             store,
             writer: Mutex::new(last),
+            busy_until: AtomicI64::new(i64::MIN),
         });
+        // subscription leases outlive a close and a restart: a reopened file is busy until they
+        // are released or expire
+        t.refresh_busy(NodeTime(now))?;
         open.slots.insert(
             name,
             Slot {
@@ -323,7 +428,7 @@ impl TenantPool {
                 used: tick,
             },
         );
-        if !self.trim(&mut open, Some(&name)) {
+        if !self.trim(&mut open, Some(&name), now) {
             self.capacity_warnings.fetch_add(1, Ordering::Relaxed);
             eprintln!(
                 "credenza-relay: capacity warning: {} owner files open, every one busy (maxOpenOwners {})",

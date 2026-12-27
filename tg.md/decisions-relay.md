@@ -45,6 +45,15 @@ Keep every file open. Runs out of file descriptors past a few thousand owners.
 
 </option>
 
+## Subscriptions hold leases in the owner file
+
+A live subscription is a P11 lease on `(urn:cz:relay:subscriptions, holder)` in the owner file. The pool never evicts a file while one is live at its node clock; a subscriber that stops renewing lets it expire.
+
+- motivated_by:: [[decisions-relay#Open on demand with an LRU of handles]] {weight: primary, since: "m2-relay-relationships 5.6"}
+- motivated_by:: [[constraints#Tiramemsu single writer]] {note: "claims and releases run through the tenant's writer, at its node time"}
+
+An in-process handle alone would pin a file forever after a subscriber crashed, and it would be lost on a restart. A lease lives in the file's volatile table, so it outlives a close and a restart, and it carries its own expiry. It is not a statement and has no history. But each claim or release commits a transaction, and the transaction records an empty `tx` row. So transaction numbers are not dense over records, and a mailbox sequence that uses them has to tolerate gaps. The key is the holder, so subscribers never contend. Leases came with tiramemsu v0.15.1 (task 1.3).
+
 ## Onboarding is a TSP message carrying the node delegation grant
 
 D3: The owner grants the node VID `process` and `read` on chosen node-custody protocols. Revoking that grant turns off node processing from that node time on.

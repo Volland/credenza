@@ -8,7 +8,7 @@
   - **Spec:** design D16.
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m2-tsp-identity` → one directory, or its groups 2–3 complete.
-- [ ] 1.3 PREREQUISITE P11 (M2 part), owner tiramemsu maintainers, outside this repository: the volatile table with leases lands, and the tiramemsu pin moves to that commit in `tiramemsu.lock`.
+- [x] 1.3 PREREQUISITE P11 (M2 part), owner tiramemsu maintainers, outside this repository: the volatile table with leases lands, and the tiramemsu pin moves to that commit in `tiramemsu.lock`. As built: there is no `tiramemsu.lock`; the pin lives in the workspace `Cargo.toml` (design D16, as in `m1-storage-ingest` task 1.1) and moved from `360167bd` to `67d546c94c50683f91bb9d8b4523f7ebb4459082`, the tiramemsu v0.15.1 release, which contains the archived `2026-12-26-add-volatile-leases` and descends from the old pin. The release is tagged and published, but its branch was not yet merged into tiramemsu `main` when this was pinned.
   - **Spec:** proposal P11; [[openspec:relay-host#Owner files open on demand]].
   - **Proof:** n/a (ordinary).
   - **Verify:** the archived tiramemsu change exists, and `tiramemsu.lock` names a commit that contains it.
@@ -116,11 +116,11 @@
   - **Spec:** [[openspec:relay-host#Node-custody processing is bounded by the delegation grant]]; design D3.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay delegation_bound` → ok.
-- [ ] 5.6 Open owner files on demand, with an LRU of handles and P11 leases.
+- [x] 5.6 Open owner files on demand, with an LRU of handles and P11 leases.
   - **Spec:** [[openspec:relay-host#Owner files open on demand]]; design D2.
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test --locked -p credenza-relay open_on_demand` → ok.
-  - **Status:** the LRU of handles is in `crates/credenza-relay/src/tenants.rs` and its three scenarios pass; the P11 leases wait on 1.3 (tiramemsu pin), so the task stays open.
+  - **As built:** the LRU of handles is in `crates/credenza-relay/src/tenants.rs`. A live subscription is a P11 lease on `(urn:cz:relay:subscriptions, holder)` in the owner file (`Tenant::subscribe`/`unsubscribe`, over `OwnerStore::claim_lease`/`release_lease`/`live_leases`). The pool does not evict a file while one of these leases is live at its node clock. A lease outlives a close and a restart, and one that is never renewed expires. Seven tests in `tests/open_on_demand.rs` pass.
 - [x] 5.7 Envelope-stage quotas (`quota-bytes`, `quota-messages`, `rate-limit`).
   - **Spec:** [[openspec:relay-host#Quotas are enforced at the envelope stage]]; design D4.
   - **Proof:** n/a (ordinary).

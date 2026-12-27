@@ -418,7 +418,7 @@ Generators: proptest over four peers plus two pairwise VIDs, all modes, both hos
 ## Risks / Trade-offs
 
 - **Keyed tombstones are not erasure.** Recorded as a known conflict with `[[constraints#Right to erasure]]`; an owner who needs full erasure must be told the relay keeps an HMAC of its VID.
-- **P11 leases** have not landed in tiramemsu; until they do, owner files stay open for the relay's lifetime, which bounds the number of owners per relay.
+- **P11 leases** landed in tiramemsu v0.15.1 (task 1.3). A subscription lease that is claimed or released records an empty `tx` row in the owner file, so tiramemsu transaction numbers are not dense over records. Anything that numbers entries by transaction (the M2 mailbox sequence) has to tolerate gaps.
 - **Node-VID relationships** let a peer write node-custody types before the owner has seen it; policy (`nodeMayAccept`, `mode`) is the owner's control.
 
 ## Migration Plan

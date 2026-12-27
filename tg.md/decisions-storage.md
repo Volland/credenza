@@ -287,6 +287,8 @@ Start M1 only after `m0-tiramemsu-contract` archives. That blocks all of M1 on t
 
 </option>
 
+`m2-relay-relationships` task 1.3 raised the pin to `67d546c`, the tiramemsu v0.15.1 release, for the P11 leases (archived `add-volatile-leases`). It descends from the M1 pin. Its release branch had not been merged into tiramemsu `main` when it was pinned.
+
 ## did:webvh verification in-repo (cz-identity)
 
 P12 is met by an in-repo, pure crate, `cz-identity`, that verifies standard did:webvh 1.0 logs and the adr:0023 composite extension with no I/O.

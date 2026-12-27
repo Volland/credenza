@@ -1,4 +1,5 @@
-//! Owner files open on demand, with an LRU of handles (m2-relay-relationships task 5.6).
+//! Owner files open on demand, with an LRU of handles and P11 subscription leases
+//! (m2-relay-relationships task 5.6).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -8,7 +9,10 @@
 
 use credenza_relay::Relay;
 use credenza_relay::system::Registration;
-use credenza_relay::tenants::FixedNow;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use credenza_relay::tenants::{FixedNow, NodeClock};
 use cz_model::relationship::{Actor, Event, Mode};
 use cz_relationship::machine::step;
 use cz_store::OwnerStore;
@@ -132,4 +136,147 @@ fn open_on_demand_reopen_preserves_state_and_node_time() {
     // the wall clock went backwards; node time still moves forward
     let next = message(&relay, A, "did:web:y.example", 1_000);
     assert!(next > last, "next node time {next} > {last}");
+}
+
+/// The pool's node clock, moved by hand.
+struct Clock(AtomicI64);
+
+impl NodeClock for Clock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
+fn clocked(relay: &Relay, t: i64) -> Arc<Clock> {
+    let c = Arc::new(Clock(AtomicI64::new(t)));
+    relay.tenants().set_clock(c.clone());
+    c
+}
+
+/// `owner` subscribes as `holder` for `ttl` ms at node time `t`; no handle is kept.
+fn subscribe(relay: &Relay, owner: &str, holder: &str, t: i64, ttl: i64) -> i64 {
+    relay
+        .tenant(owner)
+        .unwrap()
+        .subscribe(&FixedNow(t), holder, ttl)
+        .unwrap()
+}
+
+// @tg: verifies:: [[openspec:relay-host#Owner files open on demand#Busy files are not evicted]]
+#[test]
+fn open_on_demand_never_evicts_a_file_with_a_live_subscription_lease() {
+    let dir = tempfile::tempdir().unwrap();
+    let relay = relay(dir.path(), &[A, B, C], 2);
+    let clock = clocked(&relay, 10);
+    message(&relay, A, "did:web:x.example", 10);
+    message(&relay, B, "did:web:x.example", 11);
+    // both open files hold a live subscription lease, and no handle outside the pool
+    assert_eq!(
+        subscribe(&relay, A, "did:web:sub-a.example", 12, 1_000),
+        1_012
+    );
+    assert_eq!(
+        subscribe(&relay, B, "did:web:sub-b.example", 13, 5_000),
+        5_013
+    );
+    clock.0.store(14, Ordering::Relaxed);
+    message(&relay, C, "did:web:x.example", 14);
+    assert_eq!(relay.tenants().open_count(), 3, "C opened above the cap");
+    assert_eq!(relay.tenants().capacity_warnings(), 1);
+    // A's lease expires: the next access evicts A, not B, whose lease is still live
+    clock.0.store(2_000, Ordering::Relaxed);
+    message(&relay, C, "did:web:y.example", 2_000);
+    assert_eq!(relay.tenants().open_count(), 2);
+    assert!(!relay.tenants().is_open(A), "A's lease expired at 1012");
+    assert!(relay.tenants().is_open(B) && relay.tenants().is_open(C));
+}
+
+#[test]
+fn open_on_demand_skips_a_subscribed_file_for_the_next_least_recently_used() {
+    let dir = tempfile::tempdir().unwrap();
+    let relay = relay(dir.path(), &[A, B, C], 2);
+    let _clock = clocked(&relay, 20);
+    message(&relay, A, "did:web:x.example", 10);
+    message(&relay, B, "did:web:x.example", 11);
+    subscribe(&relay, A, "did:web:sub-a.example", 12, 1_000);
+    message(&relay, B, "did:web:y.example", 13);
+    // A is the least recently used, but subscribed: B goes instead
+    message(&relay, C, "did:web:x.example", 14);
+    assert!(relay.tenants().is_open(A) && relay.tenants().is_open(C));
+    assert!(!relay.tenants().is_open(B));
+    assert_eq!(relay.tenants().capacity_warnings(), 0);
+}
+
+#[test]
+fn open_on_demand_unsubscribe_makes_a_file_idle_before_expiry() {
+    let dir = tempfile::tempdir().unwrap();
+    let relay = relay(dir.path(), &[A, B, C], 2);
+    let _clock = clocked(&relay, 20);
+    message(&relay, A, "did:web:x.example", 10);
+    message(&relay, B, "did:web:x.example", 11);
+    subscribe(&relay, A, "did:web:sub-1.example", 12, 1_000);
+    subscribe(&relay, A, "did:web:sub-2.example", 13, 1_000);
+    let a = relay.tenant(A).unwrap();
+    assert_eq!(
+        a.subscriptions(20).unwrap(),
+        vec![
+            ("did:web:sub-1.example".to_string(), 1_012),
+            ("did:web:sub-2.example".to_string(), 1_013)
+        ]
+    );
+    // one of two subscribers leaves: still busy
+    assert!(
+        a.unsubscribe(&FixedNow(14), "did:web:sub-1.example")
+            .unwrap()
+    );
+    assert!(
+        !a.unsubscribe(&FixedNow(15), "did:web:sub-1.example")
+            .unwrap()
+    );
+    assert!(a.subscribed_at(20));
+    assert!(
+        a.unsubscribe(&FixedNow(16), "did:web:sub-2.example")
+            .unwrap()
+    );
+    assert!(!a.subscribed_at(20));
+    drop(a);
+    message(&relay, B, "did:web:y.example", 17);
+    message(&relay, C, "did:web:x.example", 18);
+    assert!(
+        !relay.tenants().is_open(A),
+        "A is idle once both subscribers left"
+    );
+}
+
+#[test]
+fn open_on_demand_subscription_lease_survives_a_restart_and_writes_no_statement() {
+    let dir = tempfile::tempdir().unwrap();
+    let before;
+    {
+        let relay = relay(dir.path(), &[A], 4);
+        message(&relay, A, "did:web:x.example", 10);
+        before = snapshot(relay.tenant(A).unwrap().store());
+        let t = relay.tenant(A).unwrap().store().last_t().unwrap();
+        subscribe(&relay, A, "did:web:sub-a.example", 12, 1_000);
+        // the claim's transaction records a tx row and no statement
+        assert_eq!(relay.tenant(A).unwrap().store().last_t().unwrap(), t + 1);
+        assert_eq!(
+            snapshot(relay.tenant(A).unwrap().store()),
+            before,
+            "a lease is not a statement"
+        );
+    }
+    let relay = Relay::open(dir.path(), NODE, "https://relay.example/tsp").unwrap();
+    let clock = clocked(&relay, 500);
+    let a = relay.tenant(A).unwrap();
+    assert!(a.subscribed_at(clock.now_ms()), "the reopened file is busy");
+    assert_eq!(
+        a.subscriptions(500).unwrap(),
+        vec![("did:web:sub-a.example".to_string(), 1_012)]
+    );
+    assert!(
+        a.subscriptions(1_012).unwrap().is_empty(),
+        "live while at < expiry"
+    );
+    assert_eq!(snapshot(a.store()), before);
 }

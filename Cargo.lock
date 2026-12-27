@@ -1546,7 +1546,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3050,7 +3050,7 @@ dependencies = [
  "oxilangtag",
  "oxiri",
  "rand 0.8.8",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -3063,7 +3063,7 @@ dependencies = [
  "oxilangtag",
  "oxiri",
  "oxrdf",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -3310,7 +3310,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3607,7 +3607,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4165,7 +4165,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4275,8 +4275,8 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tiramemsu"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "getrandom 0.3.4",
  "lru",
@@ -4292,8 +4292,8 @@ dependencies = [
 
 [[package]]
 name = "tm-core"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "aes-kw",
  "aes-siv",
@@ -4304,8 +4304,8 @@ dependencies = [
 
 [[package]]
 name = "tm-exec"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "lru",
  "regex",
@@ -4316,16 +4316,16 @@ dependencies = [
 
 [[package]]
 name = "tm-ir"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "tm-core",
 ]
 
 [[package]]
 name = "tm-native"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "rustc-hash",
  "tm-core",
@@ -4336,8 +4336,8 @@ dependencies = [
 
 [[package]]
 name = "tm-rusqlite"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "rusqlite",
  "tm-core",
@@ -4345,8 +4345,8 @@ dependencies = [
 
 [[package]]
 name = "tm-store"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "lru",
  "tm-core",
@@ -4355,8 +4355,8 @@ dependencies = [
 
 [[package]]
 name = "tm-wasm"
-version = "0.14.0"
-source = "git+https://github.com/Volland/tiramemsu?rev=360167bdefeef4e3ec09ac24ab767bf859dca5dd#360167bdefeef4e3ec09ac24ab767bf859dca5dd"
+version = "0.15.1"
+source = "git+https://github.com/Volland/tiramemsu?rev=67d546c94c50683f91bb9d8b4523f7ebb4459082#67d546c94c50683f91bb9d8b4523f7ebb4459082"
 dependencies = [
  "js-sys",
  "rusqlite",
@@ -4984,7 +4984,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

@@ -125,6 +125,8 @@ Since `m2-relay-relationships` it also builds the relay's onboarding and offboar
 
 A store is opened by one writer at a time (`flock` natively). Blobs are named by the CIDv1 of their plaintext and sealed with ChaCha20-Poly1305 under a per-record content key held as a `sys:sensitive` literal, so `erase_subject` on the record makes the bytes unreadable everywhere, backups included. The erasure log sits outside backups and is re-applied by restore. Crash safety is tested with failpoints at every write step.
 
+Since `m2-relay-relationships`, `OwnerStore` also passes through tiramemsu's P11 volatile leases: `claim_lease`, `release_lease` and `live_leases` on `(subject, key)`. A lease is not a statement and has no history, but each claim or release commits a transaction with an empty `tx` row. The relay's subscriptions are its first user (see [[decisions-relay#Subscriptions hold leases in the owner file]]).
+
 ## Record ingest
 
 `crates/cz-ingest` is the only way a record enters an owner store: one pipeline with a fixed step order, ending in one tiramemsu transaction per message or one refusal receipt.
@@ -272,6 +274,7 @@ Each `relationships` scenario is also named by one Rust test. `crates/cz-relatio
 - cites:: [[decisions-protocols#System protocols are built in]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#One core instance per owner, plus a system file]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#Open on demand with an LRU of handles]] {intent: usesMethodIn}
+- cites:: [[decisions-relay#Subscriptions hold leases in the owner file]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#Onboarding is a TSP message carrying the node delegation grant]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#Quotas at the envelope stage]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#Indistinguishable unknown owners]] {intent: usesMethodIn}
@@ -281,7 +284,7 @@ Each `relationships` scenario is also named by one Rust test. `crates/cz-relatio
 - cites:: [[decisions-relay#Node acceptance forms a node-VID relationship]] {intent: usesMethodIn}
 - cites:: [[decisions-relay#Stage-one policy runs here]] {intent: usesMethodIn}
 
-Module `tenants` keeps one instance per owner, named by the SHA-256 of the owner VID under `<root>/owners`. Each instance is its owner's single writer: concurrent writes run in one order, each at node time `max(clock, last + 1)`. Files open on demand. At most `maxOpenOwners` (default 1024) stay open, and the least recently used idle one closes to make room. A file whose handle is held, by a write in progress or a live subscription, is never closed; when all are busy the new file opens above the cap with a capacity warning. A reopened instance starts from the highest `receivedAt` in its file, so node time keeps rising across a close. Module `system` is a separate tiramemsu file, `<root>/system/system.tm`. It holds the owner registry (owner VID, store name, node delegation grant id, onboarding and offboarding times), the routing table from receiver VID to owner, and per-owner quota settings and per-minute message counts. Its subjects are named by VID hashes, and nothing in it comes from a message payload. A receiver VID is routed through that table alone, without opening any other owner file.
+Module `tenants` keeps one instance per owner, named by the SHA-256 of the owner VID under `<root>/owners`. Each instance is its owner's single writer: concurrent writes run in one order, each at node time `max(clock, last + 1)`. Files open on demand. At most `maxOpenOwners` (default 1024) stay open, and the least recently used idle one closes to make room. A file is never evicted while a write in progress holds its handle, or while a subscription lease in it is live at the pool's node clock (`Tenant::subscribe`, a P11 lease since tiramemsu v0.15.1). When all are busy, the new file opens above the cap with a capacity warning. A reopened instance starts from the highest `receivedAt` in its file, so node time keeps rising across a close. Module `system` is a separate tiramemsu file, `<root>/system/system.tm`. It holds the owner registry (owner VID, store name, node delegation grant id, onboarding and offboarding times), the routing table from receiver VID to owner, and per-owner quota settings and per-minute message counts. Its subjects are named by VID hashes, and nothing in it comes from a message payload. A receiver VID is routed through that table alone, without opening any other owner file.
 
 Module `onboard` hosts an owner that sends the node VID, over an accepted TSP relationship, its `did:webvh` log (signed for import) and a `credenza:grants` write carrying a delegation to the node VID with `process` and `read`. The shape of the grant is checked before any file exists. Then the file is created, the log imported and the grant ingested through the ordinary pipeline. Any failure refuses `(admission, "onboard-invalid")` and removes the new file. Onboarding again keeps the file and stores the new grant. The owner side builds the write with the facade's `signed_grant_write`, the same function `Store::issue_grant` ingests.
 
