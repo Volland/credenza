@@ -639,6 +639,138 @@ instance : FromJson Receipt := ⟨fun j => do
 
 end
 
+/-! ## Mailbox (m2-mailbox)
+
+`Kind`, `Retention`, `AckTarget`, `Op` and `Reply` carry their constructor in `t` and their
+arguments under their Lean names, except an operation's node time `t`, which is `at`; the
+structures use their Lean field names. -/
+
+section
+open Credenza.Mailbox (Kind Retention Entry Lease PullFilter Refusal Box Arrival AckTarget Op Reply)
+
+instance : ToJson Kind := ⟨fun
+  | .message => obj "message" []
+  | .timedOut r => obj "timedOut" [("request", toJson r)]⟩
+instance : FromJson Kind := ⟨fun j => do
+  match ← tag j with
+  | "message" => pure .message
+  | "timedOut" => .timedOut <$> field j "request"
+  | t => throw s!"unknown entry kind '{t}'"⟩
+
+instance : ToJson Retention := ⟨fun
+  | .forever => obj "forever" []
+  | .ttl u => obj "ttl" [("expiresAt", toJson u)]
+  | .untilAck => obj "untilAck" []⟩
+instance : FromJson Retention := ⟨fun j => do
+  match ← tag j with
+  | "forever" => pure .forever
+  | "ttl" => .ttl <$> field j "expiresAt"
+  | "untilAck" => pure .untilAck
+  | t => throw s!"unknown retention '{t}'"⟩
+
+instance : ToJson Entry := ⟨fun e => Json.mkObj
+  [("seq", toJson e.seq), ("hash", toJson e.hash), ("kind", toJson e.kind), ("sender", toJson e.sender),
+   ("record", toJson e.record), ("custody", toJson e.custody), ("isOpaque", toJson e.isOpaque),
+   ("retention", toJson e.retention), ("deadline", toJson e.deadline), ("acked", toJson e.acked),
+   ("blob", toJson e.blob)]⟩
+instance : FromJson Entry := ⟨fun j => do
+  return { seq := ← field j "seq", hash := ← field j "hash", kind := ← field j "kind",
+           sender := ← field j "sender", record := ← field j "record", custody := ← field j "custody",
+           isOpaque := ← field j "isOpaque", retention := ← field j "retention",
+           deadline := ← field j "deadline", acked := ← field j "acked", blob := ← field j "blob" }⟩
+
+instance : ToJson Lease := ⟨fun l => Json.mkObj
+  [("hash", toJson l.hash), ("holder", toJson l.holder), ("expires", toJson l.expires),
+   ("grant", toJson l.grant)]⟩
+instance : FromJson Lease := ⟨fun j => do
+  return { hash := ← field j "hash", holder := ← field j "holder", expires := ← field j "expires",
+           grant := ← field j "grant" }⟩
+
+instance : ToJson PullFilter := ⟨fun f => Json.mkObj
+  [("protocol", toJson f.protocol), ("sender", toJson f.sender)]⟩
+instance : FromJson PullFilter := ⟨fun j => do
+  return { protocol := ← field j "protocol", sender := ← field j "sender" }⟩
+
+instance : ToJson Refusal := ⟨fun r => Json.mkObj
+  [("hash", toJson r.hash), ("stage", toJson r.stage), ("rule", toJson r.rule), ("at", toJson r.at)]⟩
+instance : FromJson Refusal := ⟨fun j => do
+  return { hash := ← field j "hash", stage := ← field j "stage", rule := ← field j "rule",
+           «at» := ← field j "at" }⟩
+
+instance : ToJson Box := ⟨fun b => Json.mkObj
+  [("owner", toJson b.owner), ("host", toJson b.host), ("last", toJson b.last),
+   ("lastAt", toJson b.lastAt), ("maxLease", toJson b.maxLease), ("unfetchedTtl", toJson b.unfetchedTtl),
+   ("entries", toJson b.entries), ("leases", toJson b.leases), ("refused", toJson b.refused)]⟩
+instance : FromJson Box := ⟨fun j => do
+  return { owner := ← field j "owner", host := ← field j "host", last := ← field j "last",
+           lastAt := ← field j "lastAt", maxLease := ← field j "maxLease",
+           unfetchedTtl := ← field j "unfetchedTtl", entries := ← field j "entries",
+           leases := ← field j "leases", refused := ← field j "refused" }⟩
+
+instance : ToJson Arrival := ⟨fun a => Json.mkObj
+  [("hash", toJson a.hash), ("sender", toJson a.sender), ("record", toJson a.record),
+   ("custody", toJson a.custody), ("retention", toJson a.retention), ("deadline", toJson a.deadline),
+   ("replyTo", toJson a.replyTo), ("outcome", toJson a.outcome)]⟩
+instance : FromJson Arrival := ⟨fun j => do
+  return { hash := ← field j "hash", sender := ← field j "sender", record := ← field j "record",
+           custody := ← field j "custody", retention := ← field j "retention",
+           deadline := ← field j "deadline", replyTo := ← field j "replyTo",
+           outcome := ← field j "outcome" }⟩
+
+instance : ToJson AckTarget := ⟨fun
+  | .one h => obj "one" [("h", toJson h)]
+  | .upTo n => obj "upTo" [("seq", toJson n)]⟩
+instance : FromJson AckTarget := ⟨fun j => do
+  match ← tag j with
+  | "one" => .one <$> field j "h"
+  | "upTo" => .upTo <$> field j "seq"
+  | t => throw s!"unknown ack target '{t}'"⟩
+
+instance : ToJson Op := ⟨fun
+  | .arrive tx t a => obj "arrive" [("tx", toJson tx), ("at", toJson t), ("a", toJson a)]
+  | .pull who g c f n t => obj "pull" [("who", toJson who), ("g", toJson g), ("cursor", toJson c),
+      ("f", toJson f), ("limit", toJson n), ("at", toJson t)]
+  | .ack who g x t => obj "ack" [("who", toJson who), ("g", toJson g), ("target", toJson x),
+      ("at", toJson t)]
+  | .claim who g h d t => obj "claim" [("who", toJson who), ("g", toJson g), ("h", toJson h),
+      ("dur", toJson d), ("at", toJson t)]
+  | .release who h t => obj "release" [("who", toJson who), ("h", toJson h), ("at", toJson t)]
+  | .tick tx t => obj "tick" [("tx", toJson tx), ("at", toJson t)]⟩
+instance : FromJson Op := ⟨fun j => do
+  match ← tag j with
+  | "arrive" => return .arrive (← field j "tx") (← field j "at") (← field j "a")
+  | "pull" => return .pull (← field j "who") (← field j "g") (← field j "cursor") (← field j "f") (← field j "limit") (← field j "at")
+  | "ack" => return .ack (← field j "who") (← field j "g") (← field j "target") (← field j "at")
+  | "claim" => return .claim (← field j "who") (← field j "g") (← field j "h") (← field j "dur") (← field j "at")
+  | "release" => return .release (← field j "who") (← field j "h") (← field j "at")
+  | "tick" => return .tick (← field j "tx") (← field j "at")
+  | t => throw s!"unknown mailbox op '{t}'"⟩
+
+instance : ToJson Reply := ⟨fun
+  | .appended n => obj "appended" [("seq", toJson n)]
+  | .existing n => obj "existing" [("seq", toJson n)]
+  | .refused st r => obj "refused" [("stage", toJson st), ("rule", toJson r)]
+  | .entries es => obj "entries" [("es", toJson es)]
+  | .acked n => obj "acked" [("n", toJson n)]
+  | .leased x => obj "leased" [("expires", toJson x)]
+  | .released => obj "released" []
+  | .idle => obj "idle" []
+  | .error r => obj "error" [("rule", toJson r)]⟩
+instance : FromJson Reply := ⟨fun j => do
+  match ← tag j with
+  | "appended" => .appended <$> field j "seq"
+  | "existing" => .existing <$> field j "seq"
+  | "refused" => return .refused (← field j "stage") (← field j "rule")
+  | "entries" => .entries <$> field j "es"
+  | "acked" => .acked <$> field j "n"
+  | "leased" => .leased <$> field j "expires"
+  | "released" => pure .released
+  | "idle" => pure .idle
+  | "error" => .error <$> field j "rule"
+  | t => throw s!"unknown mailbox reply '{t}'"⟩
+
+end
+
 /-! ## Cases and results -/
 
 /-- The case object without its `id`. -/
@@ -662,6 +794,8 @@ def caseFields : Case → List (String × Json)
       ("events", toJson es)]
   | .relAdmission b s p m => [("kind", "relationship-admission"), ("book", toJson b),
       ("state", toJson s), ("policy", toJson p), ("message", toJson m)]
+  | .mailboxTrace s b ops => [("kind", "mailbox-trace"), ("state", toJson s), ("box", toJson b),
+      ("ops", toJson ops)]
 
 def caseJson (id : String) (c : Case) : Json := Json.mkObj (("id", toJson id) :: caseFields c)
 
@@ -687,6 +821,7 @@ def Case.fromJson? (j : Json) : Except String Case := do
   | "relationship-trace" => return .relTrace (← field j "book") (← field j "host") (← field j "events")
   | "relationship-admission" =>
     return .relAdmission (← field j "book") (← field j "state") (← field j "policy") (← field j "message")
+  | "mailbox-trace" => return .mailboxTrace (← field j "state") (← field j "box") (← field j "ops")
   | k => throw s!"unknown kind '{k}'"
 
 def resultJson : Result → Json
@@ -702,5 +837,6 @@ def resultJson : Result → Json
   | .relStep b r => Json.mkObj [("book", toJson b), ("receipt", toJson r)]
   | .relTrace b rs acc => Json.mkObj [("book", toJson b), ("receipts", toJson rs), ("accepted", toJson acc)]
   | .relDecision d => Json.mkObj [("decision", toJson d)]
+  | .mailboxTrace rs b => Json.mkObj [("replies", toJson rs), ("box", toJson b)]
 
 end Oracle

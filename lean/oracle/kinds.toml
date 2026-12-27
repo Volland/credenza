@@ -271,3 +271,51 @@ buckets = [
   "decision:admit",
   "decision:refuse:relationship-required",
 ]
+
+# mailbox (m2-mailbox): `Credenza.Mailbox.apply` over a trace of operations, compared on every reply
+# and on the final box (leases included). Buckets of a trace:
+# - op:<constructor>            every operation the trace runs;
+# - reply:<constructor>         every reply it gets;
+# - error:<rule>                every `error` reply, by rule;
+# - refused:<rule>              every `refused` reply: the two reply rules by name, other for a
+#                               refusal routed by admission;
+# - revoked:pull|lease          a pull by a grantee whose chain is revoked at the pull's time, and a
+#                               claim that takes over a lease whose holder's chain is revoked (a
+#                               trace has no subscription, which `grant-revoked` closes);
+# - host:<h>                    the box's host;
+# - filter:empty|protocol|sender|both  the filter of every pull.
+[kinds.mailbox-trace]
+spec = "mailbox"
+buckets = [
+  "op:arrive",
+  "op:pull",
+  "op:ack",
+  "op:claim",
+  "op:release",
+  "op:tick",
+  "reply:appended",
+  "reply:existing",
+  "reply:refused",
+  "reply:entries",
+  "reply:acked",
+  "reply:leased",
+  "reply:released",
+  "reply:idle",
+  "reply:error",
+  "error:sequence-regression",
+  "error:not-found",
+  "error:ack-not-permitted",
+  "error:lease-held",
+  "error:invalid-lease",
+  "refused:reply-after-timeout",
+  "refused:reply-unknown-request",
+  "refused:other",
+  "revoked:pull",
+  "revoked:lease",
+  "host:relay",
+  "host:core",
+  "filter:empty",
+  "filter:protocol",
+  "filter:sender",
+  "filter:both",
+]

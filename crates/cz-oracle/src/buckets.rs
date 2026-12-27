@@ -48,6 +48,7 @@ pub fn kind_of(b: &CaseBody) -> &'static str {
         CaseBody::RelationshipStep { .. } => "relationship-step",
         CaseBody::RelationshipTrace { .. } => "relationship-trace",
         CaseBody::RelationshipAdmission { .. } => "relationship-admission",
+        CaseBody::MailboxTrace { .. } => "mailbox-trace",
     }
 }
 
@@ -209,6 +210,9 @@ pub fn buckets_of(b: &CaseBody, r: &CaseResult) -> Vec<String> {
             CaseBody::RelationshipAdmission { book, message, .. },
             CaseResult::RelationshipDecision { decision },
         ) => crate::rel_buckets::admission(book, message, decision),
+        (CaseBody::MailboxTrace { state, mbox, ops }, CaseResult::MailboxTrace { .. }) => {
+            crate::mb_buckets::trace(state, mbox, ops)
+        }
         _ => vec!["mismatched-result".to_string()],
     }
 }

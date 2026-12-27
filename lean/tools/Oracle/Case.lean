@@ -1,12 +1,13 @@
 /-
 Oracle cases and results (differential-oracle "Shared case format"). Shell code: it calls only the
-verified definitions of `Credenza.Authz`, `Credenza.Crypto`, `Credenza.Query` and
-`Credenza.Relationship`.
+verified definitions of `Credenza.Authz`, `Credenza.Crypto`, `Credenza.Query`,
+`Credenza.Relationship` and `Credenza.Mailbox`.
 -/
 import Credenza.Authz
 import Credenza.Crypto
 import Credenza.Query
 import Credenza.Relationship
+import Credenza.Mailbox
 
 namespace Oracle
 open Credenza.Authz
@@ -69,6 +70,8 @@ inductive Case
       (es : List (Time × Credenza.Relationship.Event))
   /-- kind `relationship-admission`: `decide` over the state with the book's accepted peers -/
   | relAdmission (b : Credenza.Relationship.Book) (s : State) (p : Policy) (m : Message)
+  /-- kind `mailbox-trace`: operations on a box in order (m2-mailbox) -/
+  | mailboxTrace (s : State) (b : Credenza.Mailbox.Box) (ops : List Credenza.Mailbox.Op)
   deriving DecidableEq, Repr
 
 /-- The result of a case. A `decide` result also carries `Policy.wf` of the case's policy, so the
@@ -91,6 +94,8 @@ inductive Result
       (accepted : List Vid)
   /-- `relationship-admission`: the decision alone. -/
   | relDecision (d : Decision)
+  /-- `mailbox-trace`: the reply of each operation and the final box, leases included. -/
+  | mailboxTrace (replies : List Credenza.Mailbox.Reply) (b : Credenza.Mailbox.Box)
   deriving DecidableEq, Repr
 
 def Case.kind : Case → String
@@ -104,6 +109,7 @@ def Case.kind : Case → String
   | .relStep .. => "relationship-step"
   | .relTrace .. => "relationship-trace"
   | .relAdmission .. => "relationship-admission"
+  | .mailboxTrace .. => "mailbox-trace"
 
 /-- Run a case through the verified definitions. -/
 def Case.run : Case → Result
@@ -128,5 +134,10 @@ def Case.run : Case → Result
     .relTrace r.1 r.2 (Credenza.Relationship.accepted r.1)
   | .relAdmission b s p m =>
     .relDecision (Credenza.Authz.decide (Credenza.Relationship.withRelationships s b) p m)
+  | .mailboxTrace s b ops =>
+    let r := ops.foldl (fun (acc : Credenza.Mailbox.Box × List Credenza.Mailbox.Reply) op =>
+      let x := Credenza.Mailbox.apply s acc.1 op
+      (x.1, acc.2 ++ [x.2])) (b, [])
+    .mailboxTrace r.2 r.1
 
 end Oracle

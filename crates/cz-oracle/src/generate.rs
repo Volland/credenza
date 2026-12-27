@@ -1024,6 +1024,14 @@ impl Gen {
     }
 
     /// `ORACLE_SEED`, or a fixed default.
+    /// `mailbox-trace` cases (m2-mailbox task 6.1).
+    pub fn mailbox_trace(seed: u64) -> Self {
+        Self {
+            strategy: crate::mb_gen::trace_body(),
+            seed,
+        }
+    }
+
     pub fn env_seed() -> u64 {
         std::env::var("ORACLE_SEED")
             .ok()

@@ -153,6 +153,10 @@ pub fn try_rust_result(
                 message,
             ),
         },
+        CaseBody::MailboxTrace { state, mbox, ops } => {
+            let (mbox, replies) = cz_mailbox::run(state, mbox, ops);
+            CaseResult::MailboxTrace { replies, mbox }
+        }
         _ => authz_result(c),
     })
 }
@@ -195,7 +199,8 @@ fn authz_result(c: &Case) -> CaseResult {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => rust_result(c),
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => rust_result(c),
     }
 }
 

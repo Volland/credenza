@@ -308,38 +308,38 @@ Theorems (in `CredenzaProofs.Mailbox`):
 theorem seq_is_tx : (apply s b (.arrive tx t a)).2 = .appended n → n = tx
 theorem wf_preserved : Wf b → Wf (apply s b op).1
 -- Every accepted arrival has exactly one entry
-theorem arrive_exactly_once : Wf b → tx > b.last → t ≥ b.lastAt → a.outcome ≠ .refused st r →
+theorem arrive_exactly_once : Wf b → tx > b.last → t ≥ b.lastAt → Accepted a →
   (apply s b (.arrive tx t a)).2 ≠ .refused .admission "reply-after-timeout" →
   (apply s b (.arrive tx t a)).2 ≠ .refused .admission "reply-unknown-request" →
   ((apply s b (.arrive tx t a)).1.entries.filter (·.hash = a.hash)).length = 1
 theorem entries_never_removed : e ∈ b.entries →
   ∃ e' ∈ (apply s b op).1.entries, e'.seq = e.seq ∧ e'.hash = e.hash ∧ e'.sender = e.sender ∧ e'.kind = e.kind
 -- Duplicate arrivals are idempotent
-theorem duplicate_existing : e ∈ b.entries → e.hash = a.hash → apply s b (.arrive tx t a) = (b, .existing e.seq)
+theorem duplicate_existing : Wf b → e ∈ b.entries → e.hash = a.hash → apply s b (.arrive tx t a) = (b, .existing e.seq)
 -- Order is FIFO per sender only
 theorem fifo_per_sender : Wf b → e₁ ∈ b.entries → e₂ ∈ b.entries → e₁.sender = e₂.sender →
   e₁.record.addedAt < e₂.record.addedAt → e₁.seq < e₂.seq
 -- Pull returns visible entries after the cursor
 theorem pull_spec : (apply s b (.pull who g c f n t)).2 =
-  .entries ((b.entries.filter (fun e => e.seq > c ∧ mayPull s b who g e t ∧ matches f e)).take n)
+  .entries ((b.entries.filter (fun e => e.seq > c ∧ mayPull s b who g e t ∧ filterMatches f e)).take n)
 theorem pull_no_mutation : (apply s b (.pull who g c f n t)).1 = b
 -- Paging from the last sequence loses nothing
 theorem pull_no_gap : Wf b → (apply s b (.pull who g c f n t)).2 = .entries es → (h : es ≠ []) →
-  e ∈ b.entries → mayPull s b who g e t = true → matches f e = true → c < e.seq → e.seq ≤ (es.getLast h).seq → e ∈ es
+  e ∈ b.entries → mayPull s b who g e t = true → filterMatches f e = true → c < e.seq → e.seq ≤ (es.getLast h).seq → e ∈ es
 -- Ack keeps the receipt and applies retention
 theorem ack_until_ack_releases_blob : (apply s b (.ack who g (.one h) t)).2 = .acked 1 →
   e ∈ (apply s b (.ack who g (.one h) t)).1.entries → e.hash = h →
-  (e.retention = .untilAck ∨ e.opaque = true) → e.acked = true ∧ e.blob = false
-theorem ack_requires_permission : e ∈ b.entries → e.hash = h → mayAck s b who g e t = false →
+  (e.retention = .untilAck ∨ e.isOpaque = true) → e.acked = true ∧ e.blob = false
+theorem ack_requires_permission : Wf b → e ∈ b.entries → e.hash = h → mayAck s b who g e t = false →
   apply s b (.ack who g (.one h) t) = (b, .error "ack-not-permitted")
 theorem ack_idempotent : (apply s (apply s b (.ack who g x t)).1 (.ack who g x t)).1 = (apply s b (.ack who g x t)).1
 -- Ack up to a cursor covers only what the acker may ack
-theorem ack_upto_exact : e ∈ b.entries → e' ∈ (apply s b (.ack who g (.upTo n) t)).1.entries → e'.seq = e.seq →
-  (e'.acked ≠ e.acked ↔ (e.seq ≤ n ∧ mayAck s b who g e t ∧ !leasedByOther s b who e.hash t ∧ !e.acked))
+theorem ack_upto_exact : Wf b → e ∈ b.entries → e' ∈ (apply s b (.ack who g (.upTo n) t)).1.entries → e'.seq = e.seq →
+  (e'.acked ≠ e.acked ↔ (e.seq ≤ n ∧ mayAck s b who g e t = true ∧ leasedByOther s b who e.hash t = false ∧ e.acked = false))
 -- Leases are exclusive and expire at node time
 theorem claim_exclusive : (apply s b (.claim w g h d t)).2 = .leased x →
   ∀ l ∈ b.leases, l.hash = h → leaseLive s l t = true → l.holder = w
-theorem claim_after_expiry : e ∈ b.entries → e.hash = h → mayAck s b w g e t = true →
+theorem claim_after_expiry : Wf b → e ∈ b.entries → e.hash = h → mayAck s b w g e t = true → 0 < min d b.maxLease →
   (∀ l ∈ b.leases, l.hash = h → leaseLive s l t = false ∨ l.holder = w) →
   (apply s b (.claim w g h d t)).2 = .leased (t + min d b.maxLease)
 theorem lease_bounded : (apply s b (.claim w g h d t)).2 = .leased x → x ≤ t + b.maxLease
@@ -347,21 +347,21 @@ theorem lease_no_history : (op = .claim w g h d t ∨ op = .release w h t) →
   (apply s b op).1.entries = b.entries ∧ (apply s b op).1.refused = b.refused
 -- Leases end when their grant is revoked
 theorem revoked_lease_not_live : l.grant = some id → chainRevoked s id t = true → leaseLive s l t = false
-theorem claim_after_revocation : e ∈ b.entries → e.hash = h → mayAck s b w g e t = true →
+theorem claim_after_revocation : Wf b → e ∈ b.entries → e.hash = h → mayAck s b w g e t = true → 0 < min d b.maxLease →
   (∀ l ∈ b.leases, l.hash = h → l.holder ≠ w → l.expires ≤ t ∨ ∃ id, l.grant = some id ∧ chainRevoked s id t = true) →
   (apply s b (.claim w g h d t)).2 = .leased (t + min d b.maxLease)
 -- Requests time out at their deadline
 theorem tick_times_out : Wf b → tx > b.last → t ≥ b.lastAt → r ∈ b.entries → r.deadline = some d → d ≤ t →
-  hasReply b r = false → hasTimeout b r = false → EarliestExpired s b t r →
+  hasReply b r = false → hasTimeout b r = false → EarliestExpired b t r →
   ∃ e ∈ (apply s b (.tick tx t)).1.entries, e.kind = .timedOut r.hash ∧ e.seq = tx
 theorem timeout_once : Wf b → r ∈ b.entries →
   ((apply s b op).1.entries.filter (·.kind = .timedOut r.hash)).length ≤ 1
 -- Late and unmatched replies are refused
-theorem late_reply_refused : (∀ e ∈ b.entries, e.hash ≠ a.hash) → tx > b.last → t ≥ b.lastAt →
-  a.outcome ≠ .refused st r' → a.replyTo = some h → r ∈ b.entries → r.hash = h → r.deadline = some d → d ≤ t →
+theorem late_reply_refused : Wf b → (∀ e ∈ b.entries, e.hash ≠ a.hash) → tx > b.last → t ≥ b.lastAt →
+  Accepted a → a.replyTo = some h → r ∈ b.entries → r.hash = h → r.deadline = some d → d ≤ t →
   (apply s b (.arrive tx t a)).2 = .refused .admission "reply-after-timeout"
 theorem reply_unknown_refused : (∀ e ∈ b.entries, e.hash ≠ a.hash) → tx > b.last → t ≥ b.lastAt →
-  a.outcome ≠ .refused st r' → a.replyTo = some h → (∀ e ∈ b.entries, e.hash ≠ h) →
+  Accepted a → a.replyTo = some h → (∀ e ∈ b.entries, e.hash ≠ h) →
   (apply s b (.arrive tx t a)).2 = .refused .admission "reply-unknown-request"
 -- Refused arrivals get a receipt but no entry
 theorem refused_no_entry : (∀ e ∈ b.entries, e.hash ≠ a.hash) → tx > b.last → t ≥ b.lastAt →
@@ -370,18 +370,20 @@ theorem refused_no_entry : (∀ e ∈ b.entries, e.hash ≠ a.hash) → tx > b.l
 -- Subscriptions end when their grant is revoked
 theorem revoked_pull_empty : who ≠ b.owner → g = some g' → revokedBy s g'.id t →
   (apply s b (.pull who g c f n t)).2 = .entries []
-theorem subscription_sound : e ∈ subscriptionDeliveries s b who g → mayPull s b who g e e.record.addedAt = true
+theorem subscription_sound : e ∈ subscriptionDeliveries s b who g c f → mayPull s b who g e e.record.addedAt = true
 -- Owner-custody entries stay opaque on the relay
-theorem relay_owner_custody_opaque : Wf b → b.host = .relay → e ∈ b.entries → e.custody = .owner → e.opaque = true
-theorem opaque_only_owner : e.opaque = true → mayPull s b who g e t = true → who = b.owner
+theorem relay_owner_custody_opaque : Wf b → b.host = .relay → e ∈ b.entries → e.custody = .owner → e.isOpaque = true
+theorem opaque_only_owner : e.isOpaque = true → mayPull s b who g e t = true → who = b.owner
 -- Unfetched owner-custody payloads expire on the relay
-theorem unfetched_blob_expires : Wf b → b.host = .relay → e ∈ b.entries → e.opaque = true → e.acked = false →
+theorem unfetched_blob_expires : Wf b → b.host = .relay → e ∈ b.entries → e.isOpaque = true → e.acked = false →
   e.record.addedAt + b.unfetchedTtl ≤ t → e' ∈ (apply s b (.tick tx t)).1.entries → e'.seq = e.seq → e'.blob = false
-theorem unfetched_blob_kept : e ∈ b.entries → e.opaque = true → e.retention = .untilAck →
+theorem unfetched_blob_kept : Wf b → e ∈ b.entries → e.isOpaque = true → e.retention = .untilAck →
   t < e.record.addedAt + b.unfetchedTtl → e' ∈ (apply s b (.tick tx t)).1.entries → e'.seq = e.seq → e'.blob = e.blob
 ```
 
-`subscriptionDeliveries s b who g` is the list of entries a subscription opened on `b` pushes: each entry `e` appended after it opened, checked with `mayPull` at `e.record.addedAt`; the stream stops at the first entry for which the grant's chain is revoked at or before that time. `EarliestExpired s b t r`: `r` is the least-sequence request with an expired deadline, no reply and no timeout.
+`subscriptionDeliveries s b who g c f` is the list of entries a subscription opened on `b` at cursor `c` with filter `f` pushes: each entry `e` after `c` that `f` matches, checked with `mayPull` at `e.record.addedAt`; the stream stops at the first entry for which the grant's chain is revoked at or before that time. `EarliestExpired b t r`: `r` is the least-sequence request with an expired deadline, no reply and no timeout.
+
+As built (task group 3): `Accepted a` is `∀ st r, a.outcome ≠ .refused st r`; the field and filter are `isOpaque` and `filterMatches`, because `opaque` and `matches` are Lean keywords. Five theorems gained a `Wf b` premise: `duplicate_existing`, `ack_requires_permission`, `ack_upto_exact`, `late_reply_refused` and `unfetched_blob_kept`. Each needs either unique hashes (so `findEntry` returns the given entry) or unique sequences (so the entry with `e.seq` after the step is the image of `e`). The two claim theorems take `0 < min d b.maxLease`, because a lease of length 0 is refused with `invalid-lease`. `EarliestExpired` does not depend on the policy state, so it takes no `s`. The model names the box updates it proves against: `ackOneBox`, `ackUpToBox` and `expireBlobs`. The proofs are in `CredenzaProofs/Mailbox/{Basic,Arrive,Pull,Ack,Wf,Tick}.lean`.
 
 #### Oracle
 

@@ -18,7 +18,8 @@ pub fn state_of(b: &CaseBody) -> Option<&State> {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => None,
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => None,
     }
 }
 
@@ -33,7 +34,8 @@ pub fn state_mut(b: &mut CaseBody) -> Option<&mut State> {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => None,
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => None,
     }
 }
 
@@ -47,7 +49,8 @@ pub fn message_of(b: &CaseBody) -> Option<&Message> {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => None,
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => None,
     }
 }
 
@@ -61,7 +64,8 @@ pub fn message_mut(b: &mut CaseBody) -> Option<&mut Message> {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => None,
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => None,
     }
 }
 
@@ -75,7 +79,8 @@ pub fn policy_mut(b: &mut CaseBody) -> Option<&mut Policy> {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => None,
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => None,
     }
 }
 

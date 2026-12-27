@@ -1035,6 +1035,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cz-mailbox"
+version = "0.1.0"
+dependencies = [
+ "cz-authz",
+ "cz-model",
+ "serde_json",
+]
+
+[[package]]
 name = "cz-model"
 version = "0.1.0"
 dependencies = [
@@ -1055,6 +1064,7 @@ dependencies = [
  "cz-core",
  "cz-crypto",
  "cz-jsonld",
+ "cz-mailbox",
  "cz-model",
  "cz-protocol",
  "cz-query",

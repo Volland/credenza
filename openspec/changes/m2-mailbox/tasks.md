@@ -38,82 +38,82 @@
 
 ## 3. Proofs (`CredenzaProofs.Mailbox`)
 
-- [ ] 3.1 Prove `seq_is_tx`, `wf_preserved`.
+- [x] 3.1 Prove `seq_is_tx`, `wf_preserved`.
   - **Spec:** [[openspec:mailbox#The mailbox sequence is the transaction number]] (its `Machine-checked` scenario)
   - **Proof:** `seq_is_tx`; `wf_preserved` for every `Op` constructor (split per constructor if it exceeds half a day), axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.2 Prove `arrive_exactly_once`, `entries_never_removed`.
+- [x] 3.2 Prove `arrive_exactly_once`, `entries_never_removed`.
   - **Spec:** [[openspec:mailbox#Every accepted arrival has exactly one entry]] (its `Machine-checked` scenario)
   - **Proof:** `arrive_exactly_once`, `entries_never_removed`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.3 Prove `duplicate_existing`.
+- [x] 3.3 Prove `duplicate_existing`.
   - **Spec:** [[openspec:mailbox#Duplicate arrivals are idempotent]] (its `Machine-checked` scenario)
   - **Proof:** `duplicate_existing`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.4 Prove `fifo_per_sender`.
+- [x] 3.4 Prove `fifo_per_sender`.
   - **Spec:** [[openspec:mailbox#Order is FIFO per sender only]] (its `Machine-checked` scenario)
   - **Proof:** `fifo_per_sender`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.5 Prove `pull_spec`, `pull_no_mutation`.
+- [x] 3.5 Prove `pull_spec`, `pull_no_mutation`.
   - **Spec:** [[openspec:mailbox#Pull returns visible entries after the cursor]] (its `Machine-checked` scenario)
   - **Proof:** `pull_spec`, `pull_no_mutation`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.6 Prove `pull_no_gap`.
+- [x] 3.6 Prove `pull_no_gap`.
   - **Spec:** [[openspec:mailbox#Paging from the last sequence loses nothing]] (its `Machine-checked` scenario)
   - **Proof:** `pull_no_gap`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.7 Prove `ack_until_ack_releases_blob`, `ack_requires_permission`, `ack_idempotent`.
+- [x] 3.7 Prove `ack_until_ack_releases_blob`, `ack_requires_permission`, `ack_idempotent`.
   - **Spec:** [[openspec:mailbox#Ack keeps the receipt and applies retention]] (its `Machine-checked` scenario)
   - **Proof:** `ack_until_ack_releases_blob`, `ack_requires_permission`, `ack_idempotent`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.8 Prove `ack_upto_exact`.
+- [x] 3.8 Prove `ack_upto_exact`.
   - **Spec:** [[openspec:mailbox#Ack up to a cursor covers only what the acker may ack]] (its `Machine-checked` scenario)
   - **Proof:** `ack_upto_exact`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.9 Prove `claim_exclusive`, `claim_after_expiry`, `lease_bounded`, `lease_no_history`.
+- [x] 3.9 Prove `claim_exclusive`, `claim_after_expiry`, `lease_bounded`, `lease_no_history`.
   - **Spec:** [[openspec:mailbox#Leases are exclusive and expire at node time]] (its `Machine-checked` scenario)
   - **Proof:** `claim_exclusive`, `claim_after_expiry`, `lease_bounded`, `lease_no_history`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.10 Prove `revoked_lease_not_live`, `claim_after_revocation`.
+- [x] 3.10 Prove `revoked_lease_not_live`, `claim_after_revocation`.
   - **Spec:** [[openspec:mailbox#Leases end when their grant is revoked]] (its `Machine-checked` scenario)
   - **Proof:** `revoked_lease_not_live`, `claim_after_revocation`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.11 Prove `tick_times_out`, `timeout_once`.
+- [x] 3.11 Prove `tick_times_out`, `timeout_once`.
   - **Spec:** [[openspec:mailbox#Requests time out at their deadline]] (its `Machine-checked` scenario)
   - **Proof:** `tick_times_out`, `timeout_once`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.12 Prove `late_reply_refused`, `reply_unknown_refused`.
+- [x] 3.12 Prove `late_reply_refused`, `reply_unknown_refused`.
   - **Spec:** [[openspec:mailbox#Late and unmatched replies are refused]] (its `Machine-checked` scenario)
   - **Proof:** `late_reply_refused`, `reply_unknown_refused`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.13 Prove `refused_no_entry`.
+- [x] 3.13 Prove `refused_no_entry`.
   - **Spec:** [[openspec:mailbox#Refused arrivals get a receipt but no entry]] (its `Machine-checked` scenario)
   - **Proof:** `refused_no_entry`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.14 Prove `revoked_pull_empty`, `subscription_sound`.
+- [x] 3.14 Prove `revoked_pull_empty`, `subscription_sound`.
   - **Spec:** [[openspec:mailbox#Subscriptions end when their grant is revoked]] (its `Machine-checked` scenario)
   - **Proof:** `revoked_pull_empty`, `subscription_sound`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.15 Prove `relay_owner_custody_opaque`, `opaque_only_owner`.
+- [x] 3.15 Prove `relay_owner_custody_opaque`, `opaque_only_owner`.
   - **Spec:** [[openspec:mailbox#Owner-custody entries stay opaque on the relay]] (its `Machine-checked` scenario)
   - **Proof:** `relay_owner_custody_opaque`, `opaque_only_owner`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
 
-- [ ] 3.16 Prove `unfetched_blob_expires`, `unfetched_blob_kept`.
+- [x] 3.16 Prove `unfetched_blob_expires`, `unfetched_blob_kept`.
   - **Spec:** [[openspec:mailbox#Unfetched owner-custody payloads expire on the relay]] (its `Machine-checked` scenario)
   - **Proof:** `unfetched_blob_expires`, `unfetched_blob_kept`, axioms within the proof policy.
   - **Verify:** `(cd lean && lake build CredenzaProofs && lake exe policy-check --change m2-mailbox)` → no pending theorem for this requirement.
@@ -121,12 +121,12 @@
 
 ## 4. Oracle (Lean side)
 
-- [ ] 4.1 Register `mailbox-trace` in `lean/oracle/kinds.toml` with the buckets of the design (`op:`, `reply:`, `error:`, `host:`, `filter:`), and add its Lean evaluator to `cz-oracle`.
+- [x] 4.1 Register `mailbox-trace` in `lean/oracle/kinds.toml` with the buckets of the design (`op:`, `reply:`, `error:`, `host:`, `filter:`), and add its Lean evaluator to `cz-oracle`. As built: the case is `{state, box, ops}` and the result `{replies, box}`; an operation's node time is encoded as `at`, because `t` is the constructor tag. The buckets are `op:`, `reply:`, `error:`, `refused:`, `revoked:pull|lease`, `host:` and `filter:`. A trace has no subscription, so `revoked:` stands for the `grant-revoked` rule.
   - **Spec:** design "Capability model" Oracle; [[openspec:differential-oracle#Shared case format]].
   - **Proof:** the evaluator is `apply`, proven in group 3.
   - **Verify:** `(cd lean && lake build cz-oracle)` → success.
 
-- [ ] 4.2 Lean `Gen` and the fixed corpus `lean/oracle/cases/mailbox/*.jsonl`, covering every reply constructor and every error rule (`sequence-regression`, `ack-not-permitted`, `lease-held`, `reply-after-timeout`, `reply-unknown-request`, `grant-revoked`).
+- [x] 4.2 Lean `Gen` and the fixed corpus `lean/oracle/cases/mailbox/*.jsonl`, covering every reply constructor and every error rule (`sequence-regression`, `ack-not-permitted`, `lease-held`, `reply-after-timeout`, `reply-unknown-request`, `grant-revoked`). As built: 68 hand-written cases in `tools/Oracle/MailboxScenarios.lean` (`--emit-corpus mailbox`), at least one per scenario of the spec. As in the relationships corpus, a `Machine-checked` or `Differential` scenario gets a representative trace of its property, and "Revocation during a subscription" is a pull before and a pull after the revocation. There is no Lean generator: generated cases come from the Rust strategies (6.1). `--check` passes 68/68, `--self-test` passes (297 scenarios), and the Rust classifier (`mb_buckets`) finds all 31 buckets filled by the corpus. `grant-revoked` is the `revoked:pull` and `revoked:lease` buckets (4.1).
   - **Spec:** each `Differential` scenario of `mailbox`.
   - **Proof:** n/a (corpus).
   - **Verify:** `(cd lean && lake exe cz-oracle --check oracle/cases/mailbox)` → every case passes and every bucket is filled.
@@ -192,7 +192,11 @@
 
 ## 6. Differential
 
-- [ ] 6.1 Rust side of `mailbox-trace` in `cz-oracle`, with the proptest generators of the design (three senders, two agents with generated grants and chains, revocations including lease holders', both hosts and custodies, skipping transaction numbers, times near deadlines, lease expiries and `addedAt + unfetchedTtl`, generated filters, replayed arrivals).
+- [x] 6.1 Rust side of `mailbox-trace` in `cz-oracle`, with the proptest generators of the design (three senders, two agents with generated grants and chains, revocations including lease holders', both hosts and custodies, skipping transaction numbers, times near deadlines, lease expiries and `addedAt + unfetchedTtl`, generated filters, replayed arrivals). As built:
+  - `cz-model::mailbox` holds the serde mirrors, `CaseBody`/`CaseResult::MailboxTrace` the case and result, and the runner calls `cz_mailbox::run`.
+  - `mb_gen::trace_body` starts each trace with one to three seed arrivals, some of them requests with deadlines, so later operations have entries to act on. In 30% of traces it adds a contention pair: agent A claims `h0` under `gA` or the depth-2 `aDeep`, and the owner or agent B claims it last. Revocations of leaves and chain links fall inside the trace's time span, and `replayed` delivers every arrival twice.
+  - `mb_buckets::trace` classifies each case by replaying it with the Rust model.
+  - 6,000 cases (`ORACLE_MAILBOX_CASES`) run in about 3 s: every case agrees and all 31 buckets are filled, also at 500 cases.
   - **Spec:** each `Differential` scenario of `mailbox`.
   - **Proof:** agreement with the proven model.
   - **Verify:** `cargo test --locked -p cz-oracle --test mailbox` → every case agrees and every bucket is filled.

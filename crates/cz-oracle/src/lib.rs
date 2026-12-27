@@ -18,6 +18,8 @@ pub mod corpus;
 pub mod deviations;
 pub mod generate;
 pub mod lean;
+pub mod mb_buckets;
+pub mod mb_gen;
 pub mod mutators;
 pub mod query_buckets;
 pub mod query_gen;

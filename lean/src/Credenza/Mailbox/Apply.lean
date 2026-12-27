@@ -102,6 +102,14 @@ def ackUpToPick (s : State) (b : Box) (who : Vid) (g : Option Grant) (n : Nat) (
     (e : Entry) : Bool :=
   decide (e.seq ≤ n) && mayAck s b who g e t && !leasedByOther s b who e.hash t && !e.acked
 
+/-- `b` with the entries of hash `h` acked. -/
+def ackOneBox (b : Box) (h : Hash) : Box :=
+  { b with entries := b.entries.map fun e => if e.hash == h then ackEntry e else e }
+
+/-- `b` with the entries `pick` selects acked. -/
+def ackUpToBox (pick : Entry → Bool) (b : Box) : Box :=
+  { b with entries := b.entries.map fun e => if pick e then ackEntry e else e }
+
 def ack (s : State) (b : Box) (who : Vid) (g : Option Grant) (x : AckTarget) (t : Time) :
     Box × Reply :=
   match x with
@@ -112,12 +120,10 @@ def ack (s : State) (b : Box) (who : Vid) (g : Option Grant) (x : AckTarget) (t 
       if !mayAck s b who g e t then (b, .error "ack-not-permitted")
       else if who != b.owner && leasedByOther s b who h t then (b, .error "lease-held")
       else if e.acked then (b, .acked 0)
-      else ({ b with entries := b.entries.map fun e' => if e'.hash == h then ackEntry e' else e' },
-        .acked 1)
+      else (ackOneBox b h, .acked 1)
   | .upTo n =>
     let pick := ackUpToPick s b who g n t
-    ({ b with entries := b.entries.map fun e => if pick e then ackEntry e else e },
-      .acked (b.entries.countP pick))
+    (ackUpToBox pick b, .acked (b.entries.countP pick))
 
 /-- The grant id a lease records: none for the owner (D7). -/
 def leaseGrant (b : Box) (who : Vid) (g : Option Grant) : Option Hash :=

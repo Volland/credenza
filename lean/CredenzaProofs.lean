@@ -19,3 +19,8 @@ import CredenzaProofs.Query.Respond
 import CredenzaProofs.Query.Paging
 import CredenzaProofs.Query.Subscribe
 import CredenzaProofs.Relationship.Machine
+import CredenzaProofs.Mailbox.Arrive
+import CredenzaProofs.Mailbox.Pull
+import CredenzaProofs.Mailbox.Ack
+import CredenzaProofs.Mailbox.Wf
+import CredenzaProofs.Mailbox.Tick

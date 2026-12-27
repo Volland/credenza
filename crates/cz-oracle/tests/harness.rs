@@ -64,6 +64,7 @@ fn kinds_registry_has_buckets() {
         [
             "accept",
             "decide",
+            "mailbox-trace",
             "query-noninterference",
             "query-subscribe",
             "query-view",

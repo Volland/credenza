@@ -1,0 +1,22 @@
+[package]
+name = "cz-mailbox"
+description = "The mailbox (refining Credenza.Mailbox.apply): sequence = transaction number, pull with a filter, ack, entry leases, timeouts and blob expiry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = []
+
+[dependencies]
+cz-model.workspace = true
+cz-authz.workspace = true
+
+[dev-dependencies]
+serde_json = { workspace = true, features = ["std"] }

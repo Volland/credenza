@@ -30,8 +30,12 @@ def timeoutEntry (b : Box) (tx : Nat) (t : Time) (r : Entry) : Entry :=
     record := { r.record with addedAt := t }, custody := r.custody, isOpaque := r.isOpaque,
     retention := .forever, deadline := none, acked := false, blob := false }
 
+/-- `b` with every expired payload blob dropped (D3, D11); the entries stay. -/
+def expireBlobs (b : Box) (t : Time) : Box :=
+  { b with entries := b.entries.map fun e => if blobExpired b t e then { e with blob := false } else e }
+
 def tick (b : Box) (tx : Nat) (t : Time) : Box × Reply :=
-  let b1 := { b with entries := b.entries.map fun e => if blobExpired b t e then { e with blob := false } else e }
+  let b1 := expireBlobs b t
   match b1.entries.find? (timeoutDue b1 t) with
   | some r =>
     if tx ≤ b.last ∨ t < b.lastAt then (b1, .idle) else

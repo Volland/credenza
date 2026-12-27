@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships, relay-host]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships, relay-host, mailbox]
 ---
 # Architecture
 
@@ -263,6 +263,20 @@ A step applies one event (request, inbound request, accept, approve, decline, ca
 On the Rust side, `cz-oracle` runs the same three kinds through `cz-relationship` (`crates/cz-oracle/tests/relationships.rs`). Its generators draw books over four peers and two pairwise VIDs, every mode, both hosts and node times on both sides of `declinedAt + cooldown`. Every trace is replayed with each event delivered twice, and every registered bucket must fill.
 
 Each `relationships` scenario is also named by one Rust test. `crates/cz-relationship/tests/scenarios.rs` covers the cells the machine alone decides. The relay's `tests/e2e.rs` covers the scenarios that need admission: pending and accepted peers writing, and records that stay after a cancel. `tg trace relationships`, `relay-host` and `policy-records` show no gap.
+
+## Mailbox
+
+Each owner's mailbox is a verified operation log over the receipts ingest already writes: the entry sequence is the tiramemsu transaction number, and the Lean model `Credenza.Mailbox.apply` defines arrive, pull, ack, claim, release and tick.
+
+- cites:: [[decisions#Mailbox delivery]] {intent: usesMethodIn}
+- cites:: [[decisions#Lean-guided specification]] {intent: citesAsAuthority}
+- cites:: [[decisions#Receipts and blobs]] {intent: usesMethodIn}
+
+Pull returns the entries after a cursor that `mayPull` allows (the owner sees all; a grantee sees what `visible` allows, never an opaque owner-custody entry on the relay), narrowed by a filter on protocol and sender. Ack and claim also need `process`. An entry lease names the grant it was claimed under and stops being live when that grant's chain is revoked. A tick drops expired payloads (ttl, and unfetched opaque payloads after the relay's `unfetchedTtl`) and writes at most one timeout entry, for the earliest expired request without a reply. The 30 theorems in `lean/CredenzaProofs/Mailbox/` prove the sequence, no loss, idempotent arrival, per-sender order, paging without gaps, bounded ack, lease exclusivity and revocation, timeouts, refusals, opacity and expiry, over the invariant `Wf` that every operation preserves.
+
+The oracle kind `mailbox-trace` (`{state, box, ops}` to `{replies, box}`) runs the hand-written corpus `lean/oracle/cases/mailbox/`: at least one case per scenario, and all 31 buckets filled. `crates/cz-mailbox` module `model` ports `apply` name for name over the serde mirrors in `cz-model::mailbox`. It is pure and builds for wasm32. `crates/cz-oracle/tests/mailbox.rs` compares it with the Lean model on generated traces. Each trace starts with seed arrivals and may add lease contention on one entry, revocations of leaves and chain links inside its time span, and arrivals replayed twice. Every bucket must fill.
+
+The binding to the owner store, ingest, the relay and TSP payload operations is m2-mailbox task group 5. Late and unmatched replies are already refused by `cz-protocol`'s reply check, and timeouts are the `timedOut` statements that check writes.
 
 ## Relay host
 

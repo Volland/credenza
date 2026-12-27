@@ -50,7 +50,8 @@ fn run(id: &str) -> CaseResult {
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
-        | CaseBody::RelationshipAdmission { .. } => panic!("{id} is not an authorization case"),
+        | CaseBody::RelationshipAdmission { .. }
+        | CaseBody::MailboxTrace { .. } => panic!("{id} is not an authorization case"),
     }
 }
 

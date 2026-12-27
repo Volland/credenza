@@ -46,7 +46,7 @@ verified definitions of `Credenza`. -/
 lean_lib Oracle where
   srcDir := "tools"
   globs := #[.one `Oracle.Case, .one `Oracle.Scenarios, .one `Oracle.QueryScenarios,
-    .one `Oracle.RelationshipScenarios, .one `Oracle.Json]
+    .one `Oracle.RelationshipScenarios, .one `Oracle.MailboxScenarios, .one `Oracle.Json]
 
 /-- The Lean side of the differential oracle. -/
 @[default_target]

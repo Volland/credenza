@@ -11,6 +11,7 @@
 
 extern crate alloc;
 
+pub mod mailbox;
 pub mod query;
 pub mod relationship;
 pub mod wire;
@@ -411,6 +412,14 @@ pub enum CaseBody {
         policy: Policy,
         message: Message,
     },
+    /// Kind `mailbox-trace` (mailbox, m2-mailbox): operations on a box in order.
+    #[serde(rename = "mailbox-trace")]
+    MailboxTrace {
+        state: State,
+        #[serde(rename = "box")]
+        mbox: mailbox::MailBox,
+        ops: Vec<mailbox::Op>,
+    },
 }
 
 /// One oracle case line (differential-oracle "Shared case format").
@@ -477,6 +486,12 @@ pub enum CaseResult {
     /// `relationship-admission`: the decision alone.
     RelationshipDecision {
         decision: Decision,
+    },
+    /// `mailbox-trace`: the reply of each operation and the final box, leases included.
+    MailboxTrace {
+        replies: Vec<mailbox::Reply>,
+        #[serde(rename = "box")]
+        mbox: mailbox::MailBox,
     },
 }
 
