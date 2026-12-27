@@ -27,7 +27,7 @@ This change is spec-only: its tasks review the specs, settle open questions and 
   - **Spec:** proposal P10; `tsp-messaging`, `relationships`.
   - **Proof:** n/a (external). Evidence: spike S2 report from `m0-hybrid-crypto`.
   - **Verify:** exact `tsp_sdk` version recorded in the proposal table before `m2-tsp-identity` starts.
-- [ ] 2.2 PREREQUISITE, owner tiramemsu maintainers, outside this repository: P11 (volatile table with expiring entries; per-subject crypto-shredding).
+- [x] 2.2 PREREQUISITE, owner tiramemsu maintainers, outside this repository: P11 (volatile table with expiring entries; per-subject crypto-shredding). As built: there is no `tiramemsu.lock`; the pin lives in the workspace `Cargo.toml`. Shredding was in the M1 pin `360167bd` (`m1-storage-ingest` task 1.1). Leases came with tiramemsu v0.15.1, pinned at `67d546c` by `m2-relay-relationships` task 1.3 (archived tiramemsu change `2026-12-26-add-volatile-leases`), before `m2-mailbox` starts.
   - **Spec:** proposal P11; `owner-storage`, `mailbox`.
   - **Proof:** n/a (external). Evidence: archived tiramemsu changes.
   - **Verify:** commits pinned in `tiramemsu.lock` before `m1-storage-ingest` (shredding) and `m2-mailbox` (leases) start.
