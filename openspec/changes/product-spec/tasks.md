@@ -68,10 +68,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3 for `relationships`.
   - **Verify:** as 3.3. As built (2026-12-23): four questions settled with the owner, and one by an accepted requirement (`credenza:relationships` is a built-in system protocol). New requirements: an offboarded owner leaves only a keyed HMAC tombstone, recorded as a known conflict with the right to erasure; a message refused after decryption still counts toward the quota; node acceptance forms a node-VID relationship that the owner's core nests later. Failed VP-gated requests write a receipt only. 32 requirements carved (16 relay-host, 14 relationships, 2 policy-records stage 1); 44 remain. The relationships Lean model (21 theorems) moved into the new design. spec-lean-consistency now treats a capability carved out whole as checked in its new change.
-- [ ] 3.6 Carve `m2-mailbox` (`mailbox`). Critical path.
+- [x] 3.6 Carve `m2-mailbox` (`mailbox`). Critical path.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3.
-  - **Verify:** as 3.3.
+  - **Verify:** as 3.3. As built (2026-12-27): the owner settled the eight questions first. Pull takes a protocol and sender filter after `mayPull`; leases end when their grant is revoked (new requirement, which agent-access needed); subscriptions use `read`; timeouts stay in the owner's mailbox, in the transaction that writes `urn:cz:p:timedOut`; the first permitted ack counts; the relay expires unfetched owner-custody payloads after `unfetchedTtl`, default 30 days, with no envelope hint (new requirement). 16 requirements carved; 30 remain. The model's filter type is `PullFilter`, since `Authz.Filter` is the grant filter.
 - [ ] 3.7 Carve `m3-sync` (`owner-sync`). Critical path.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3; imports P14.

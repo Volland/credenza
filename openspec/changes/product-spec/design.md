@@ -186,9 +186,7 @@ No M0 oracle kind is fed: storage holds no authorization logic.
 
 #### Open questions
 
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). `until-ack` expiry depends on acks from the mailbox capability. Storage provides the sweep, and mailbox decides when an item counts as acked.
 - **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Unfetched owner-custody blobs on the relay** (adr:0007 deletes the blob "on ack or TTL"). The relay's receipt of an opaque entry has no TTL or protocol hint, since it cannot read the inner message, so only the owner's ack frees the blob. Should the outer envelope carry a retention hint, or the relay apply an operator default for unfetched mail (the mailbox model already has a ttl tick)?
 
 ### record-ingest
 
@@ -524,7 +522,6 @@ Feeds M0 oracle kinds `decide` and `route`. The compiler is checked differential
 
 #### Open questions
 
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents. The two must use the same deadline statement.
 - **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
 
 ### grant-lifecycle
@@ -724,7 +721,7 @@ Store unverified grants until the key arrives. Every later check would have to e
 
 #### Open questions
 
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
+None left for this capability's carving changes: the subscription-end part of "Revocation removes read access immediately" is mailbox "Subscriptions end when their grant is revoked" (settled 2026-12-27).
 
 ### policy-records
 
@@ -1706,6 +1703,72 @@ Hiding leased entries makes pull depend on the volatile table and node time, and
 
 **Replies are judged by deadline, not by tick.** A reply at node time `t ≥ d` is refused whether or not the tick wrote `timedOut` yet, so the outcome does not depend on scheduling.
 
+**Pull takes a filter, applied after `mayPull`.** adr:0012 names `pull(after, filter, limit)`. The filter names at most one protocol and at most one sender. It runs after `mayPull`, so it can only narrow what the grant allows, and `pull_no_gap` covers filtered pulls: a consumer that pages with the same filter misses nothing it may see. Paths are narrowed through the grant's scope. Settled with the owner on 2026-12-27.
+
+- motivated_by:: [[decisions#Mailbox delivery]] {weight: primary}
+
+<option id="filter-after-maypull" outcome="chosen">
+
+Protocol and sender filters after `mayPull`; one more conjunct in `pull_spec` and `pull_no_gap`.
+
+</option>
+
+<option id="grant-is-the-filter" outcome="rejected">
+
+The grant's scope as the only filter. An agent with a broad grant would have to page through everything to find one sender's mail.
+
+</option>
+
+**Leases end when their grant is revoked.** A lease remembers the grant it was claimed under, and stops being live at the node time that grant or any link of its chain is revoked. agent-access ("Revoking the agent's grant cuts it off") requires the release; waiting for expiry would let a revoked agent withhold an entry for up to `maxLease`. Settled with the owner on 2026-12-27.
+
+- motivated_by:: [[decisions#Grants as VCs]] {note: "revocation is local and immediate"}
+
+<option id="release-on-revocation" outcome="chosen">
+
+Liveness checks the holder's grant, so no sweep is needed in the model; Rust also releases the volatile entries when it ingests the revocation.
+
+</option>
+
+<option id="expire-only" outcome="rejected">
+
+Leases end only at expiry, and agent-access is relaxed. A revoked agent keeps blocking competing consumers.
+
+</option>
+
+**Subscriptions use `read`.** `subscribe` delivers what `pull` would return, so it is gated by `mayPull`, that is `visible`, which needs `read`. Grants do not list `subscribe` separately, although the M0 `Action` type has it. Settled with the owner on 2026-12-27.
+
+- motivated_by:: [[decisions#Grants as VCs]]
+
+**Timeouts stay in the owner's mailbox.** A `timedOut` entry is not sent to the original requester over TSP in M2; the requester keeps its own deadline. The tick writes the entry in the same transaction as the `urn:cz:p:timedOut` statement on the request, at the deadline the type's `response.ttl` gives (protocol-definitions), so there is one deadline and one transaction. Settled with the owner on 2026-12-27.
+
+- motivated_by:: [[decisions#Mailbox delivery]]
+
+**An `until-ack` entry counts as acked at the first permitted ack.** The first `ack`, of the entry or `upTo` a sequence that covers it, by the owner or a grantee who may ack it, sets `acked` and starts storage's blob deletion; later acks are no-ops. Settled with the owner on 2026-12-27.
+
+- motivated_by:: [[decisions#Receipts and blobs]]
+
+**Unfetched owner-custody payloads expire after a relay setting.** The relay cannot read an opaque entry's protocol, so only the owner's ack would free its blob. A relay setting `unfetchedTtl` (default 30 days, 1 to 365 days) bounds that: the tick deletes the blob and keeps the entry and receipt. No envelope field carries a lifetime, because a retention hint on the outer envelope is metadata the relay should not see. Settled with the owner on 2026-12-27.
+
+- motivated_by:: [[decisions#Receipts and blobs]] {weight: primary}
+
+<option id="relay-default-ttl" outcome="chosen">
+
+One operator setting, applied by the tick.
+
+</option>
+
+<option id="envelope-hint" outcome="rejected">
+
+A retention hint on the outer envelope. It leaks the protocol's retention to the relay and lets a sender pin relay storage.
+
+</option>
+
+<option id="ack-only" outcome="rejected">
+
+Blobs wait for the owner's ack forever. An owner who never comes back fills the relay.
+
+</option>
+
 #### Lean model
 
 ```lean
@@ -1722,11 +1785,13 @@ structure Entry where
   deadline : Option Time               -- reply deadline of a request (node time)
   acked : Bool; blob : Bool
 
-structure Lease where hash : Hash; holder : Vid; expires : Time
+structure Lease where hash : Hash; holder : Vid; expires : Time; grant : Option Hash  -- grant id; none for the owner
+structure PullFilter where protocol : Option Hash; sender : Option Vid  -- {} matches every entry (Authz.Filter is the grant filter)
 structure Refusal where hash : Hash; stage : Stage; rule : String; at : Time
 
 structure Box where
   owner : Vid; host : Host; last : Nat; lastAt : Time; maxLease : Time
+  unfetchedTtl : Time                  -- relay setting; deletes unacked opaque blobs
   entries : List Entry                 -- in sequence order
   leases : List Lease                  -- volatile: never part of history
   refused : List Refusal               -- refusal receipts, outside the sequence
@@ -1738,11 +1803,12 @@ structure Arrival where
 inductive AckTarget | one (h : Hash) | upTo (seq : Nat)
 inductive Op
   | arrive  (tx : Nat) (t : Time) (a : Arrival)
-  | pull    (who : Vid) (g : Option Grant) (cursor limit : Nat) (t : Time)
+  | pull    (who : Vid) (g : Option Grant) (cursor : Nat) (f : PullFilter) (limit : Nat) (t : Time)
   | ack     (who : Vid) (g : Option Grant) (target : AckTarget) (t : Time)
   | claim   (who : Vid) (g : Option Grant) (h : Hash) (dur : Time) (t : Time)
   | release (who : Vid) (h : Hash) (t : Time)
-  | tick    (tx : Nat) (t : Time)      -- times out the earliest expired, unanswered request, if any
+  | tick    (tx : Nat) (t : Time)      -- times out the earliest expired, unanswered request, if any;
+                                       -- expires ttl and unfetched opaque blobs
 inductive Reply
   | appended (seq : Nat) | existing (seq : Nat) | refused (stage : Stage) (rule : String)
   | entries (es : List Entry) | acked (n : Nat) | leased (expires : Time) | released | idle
@@ -1754,8 +1820,15 @@ def mayPull (s : State) (b : Box) (who : Vid) (g : Option Grant) (e : Entry) (t 
     | none => false)
 def mayAck (s : State) (b : Box) (who : Vid) (g : Option Grant) (e : Entry) (t : Time) : Bool :=
   who = b.owner ∨ (mayPull s b who g e t ∧ g.any (fun g => .process ∈ g.scope.actions))
-def leasedByOther (b : Box) (who : Vid) (h : Hash) (t : Time) : Bool :=
-  b.leases.any (fun l => l.hash = h ∧ l.expires > t ∧ l.holder ≠ who)
+def matches (f : PullFilter) (e : Entry) : Bool :=
+  f.protocol.all (· = e.record.protocol) ∧ f.sender.all (· = e.sender)
+/-- some link of `gid`'s chain was revoked at or before `t` -/
+def chainRevoked (s : State) (gid : Hash) (t : Time) : Bool :=
+  (resolve s gid).any (·.any (fun g => revokedB s g.id t))
+def leaseLive (s : State) (l : Lease) (t : Time) : Bool :=
+  l.expires > t ∧ !(l.grant.any (fun id => chainRevoked s id t))
+def leasedByOther (s : State) (b : Box) (who : Vid) (h : Hash) (t : Time) : Bool :=
+  b.leases.any (fun l => l.hash = h ∧ leaseLive s l t ∧ l.holder ≠ who)
 def hasReply (b : Box) (r : Entry) : Bool      -- some message entry with record.parent = some r.hash
 def hasTimeout (b : Box) (r : Entry) : Bool    -- some entry with kind = timedOut r.hash
 def apply (s : State) (b : Box) : Op → Box × Reply
@@ -1765,7 +1838,7 @@ def apply (s : State) (b : Box) : Op → Box × Reply
 def Wf (b : Box) : Prop
 ```
 
-`apply` on `arrive tx t a`, in order: an existing hash → `existing seq` (box unchanged); `tx ≤ last ∨ t < lastAt` → `error "sequence-regression"`; outcome `refused st r` → append a `Refusal`, reply `refused st r`; `replyTo = some h` with no entry `h` → refusal `reply-unknown-request`; the request's `deadline = some d ∧ d ≤ t` → refusal `reply-after-timeout`; otherwise append an entry with `seq := tx`, `opaque := host = relay ∧ custody = owner`, `blob := true`, and reply `appended tx`. Ack sets `acked := true` and `blob := false` when the retention is `untilAck` or the entry is opaque; a ttl tick sets `blob := false` once `until ≤ t`.
+`apply` on `arrive tx t a`, in order: an existing hash → `existing seq` (box unchanged); `tx ≤ last ∨ t < lastAt` → `error "sequence-regression"`; outcome `refused st r` → append a `Refusal`, reply `refused st r`; `replyTo = some h` with no entry `h` → refusal `reply-unknown-request`; the request's `deadline = some d ∧ d ≤ t` → refusal `reply-after-timeout`; otherwise append an entry with `seq := tx`, `opaque := host = relay ∧ custody = owner`, `blob := true`, and reply `appended tx`. Ack sets `acked := true` and `blob := false` when the retention is `untilAck` or the entry is opaque; a tick sets `blob := false` on a ttl entry once `until ≤ t`, and on an unacked opaque entry once `addedAt + unfetchedTtl ≤ t`. A claim records the claimer's grant id in the lease (none for the owner).
 
 Theorems (in `CredenzaProofs.Mailbox`):
 
@@ -1786,12 +1859,12 @@ theorem duplicate_existing : e ∈ b.entries → e.hash = a.hash → apply s b (
 theorem fifo_per_sender : Wf b → e₁ ∈ b.entries → e₂ ∈ b.entries → e₁.sender = e₂.sender →
   e₁.record.addedAt < e₂.record.addedAt → e₁.seq < e₂.seq
 -- Pull returns visible entries after the cursor
-theorem pull_spec : (apply s b (.pull who g c n t)).2 =
-  .entries ((b.entries.filter (fun e => e.seq > c ∧ mayPull s b who g e t)).take n)
-theorem pull_no_mutation : (apply s b (.pull who g c n t)).1 = b
+theorem pull_spec : (apply s b (.pull who g c f n t)).2 =
+  .entries ((b.entries.filter (fun e => e.seq > c ∧ mayPull s b who g e t ∧ matches f e)).take n)
+theorem pull_no_mutation : (apply s b (.pull who g c f n t)).1 = b
 -- Paging from the last sequence loses nothing
-theorem pull_no_gap : Wf b → (apply s b (.pull who g c n t)).2 = .entries es → (h : es ≠ []) →
-  e ∈ b.entries → mayPull s b who g e t = true → c < e.seq → e.seq ≤ (es.getLast h).seq → e ∈ es
+theorem pull_no_gap : Wf b → (apply s b (.pull who g c f n t)).2 = .entries es → (h : es ≠ []) →
+  e ∈ b.entries → mayPull s b who g e t = true → matches f e = true → c < e.seq → e.seq ≤ (es.getLast h).seq → e ∈ es
 -- Ack keeps the receipt and applies retention
 theorem ack_until_ack_releases_blob : (apply s b (.ack who g (.one h) t)).2 = .acked 1 →
   e ∈ (apply s b (.ack who g (.one h) t)).1.entries → e.hash = h →
@@ -1801,16 +1874,21 @@ theorem ack_requires_permission : e ∈ b.entries → e.hash = h → mayAck s b 
 theorem ack_idempotent : (apply s (apply s b (.ack who g x t)).1 (.ack who g x t)).1 = (apply s b (.ack who g x t)).1
 -- Ack up to a cursor covers only what the acker may ack
 theorem ack_upto_exact : e ∈ b.entries → e' ∈ (apply s b (.ack who g (.upTo n) t)).1.entries → e'.seq = e.seq →
-  (e'.acked ≠ e.acked ↔ (e.seq ≤ n ∧ mayAck s b who g e t ∧ !leasedByOther b who e.hash t ∧ !e.acked))
+  (e'.acked ≠ e.acked ↔ (e.seq ≤ n ∧ mayAck s b who g e t ∧ !leasedByOther s b who e.hash t ∧ !e.acked))
 -- Leases are exclusive and expire at node time
 theorem claim_exclusive : (apply s b (.claim w g h d t)).2 = .leased x →
-  ∀ l ∈ b.leases, l.hash = h → l.expires > t → l.holder = w
+  ∀ l ∈ b.leases, l.hash = h → leaseLive s l t = true → l.holder = w
 theorem claim_after_expiry : e ∈ b.entries → e.hash = h → mayAck s b w g e t = true →
-  (∀ l ∈ b.leases, l.hash = h → l.expires ≤ t ∨ l.holder = w) →
+  (∀ l ∈ b.leases, l.hash = h → leaseLive s l t = false ∨ l.holder = w) →
   (apply s b (.claim w g h d t)).2 = .leased (t + min d b.maxLease)
 theorem lease_bounded : (apply s b (.claim w g h d t)).2 = .leased x → x ≤ t + b.maxLease
 theorem lease_no_history : (op = .claim w g h d t ∨ op = .release w h t) →
   (apply s b op).1.entries = b.entries ∧ (apply s b op).1.refused = b.refused
+-- Leases end when their grant is revoked
+theorem revoked_lease_not_live : l.grant = some id → chainRevoked s id t = true → leaseLive s l t = false
+theorem claim_after_revocation : e ∈ b.entries → e.hash = h → mayAck s b w g e t = true →
+  (∀ l ∈ b.leases, l.hash = h → l.holder ≠ w → l.expires ≤ t ∨ ∃ id, l.grant = some id ∧ chainRevoked s id t = true) →
+  (apply s b (.claim w g h d t)).2 = .leased (t + min d b.maxLease)
 -- Requests time out at their deadline
 theorem tick_times_out : Wf b → tx > b.last → t ≥ b.lastAt → r ∈ b.entries → r.deadline = some d → d ≤ t →
   hasReply b r = false → hasTimeout b r = false → EarliestExpired s b t r →
@@ -1830,11 +1908,16 @@ theorem refused_no_entry : (∀ e ∈ b.entries, e.hash ≠ a.hash) → tx > b.l
   (apply s b (.arrive tx t a)).1.refused = b.refused ++ [⟨a.hash, st, r, t⟩]
 -- Subscriptions end when their grant is revoked
 theorem revoked_pull_empty : who ≠ b.owner → g = some g' → revokedBy s g'.id t →
-  (apply s b (.pull who g c n t)).2 = .entries []
+  (apply s b (.pull who g c f n t)).2 = .entries []
 theorem subscription_sound : e ∈ subscriptionDeliveries s b who g → mayPull s b who g e e.record.addedAt = true
 -- Owner-custody entries stay opaque on the relay
 theorem relay_owner_custody_opaque : Wf b → b.host = .relay → e ∈ b.entries → e.custody = .owner → e.opaque = true
 theorem opaque_only_owner : e.opaque = true → mayPull s b who g e t = true → who = b.owner
+-- Unfetched owner-custody payloads expire on the relay
+theorem unfetched_blob_expires : Wf b → b.host = .relay → e ∈ b.entries → e.opaque = true → e.acked = false →
+  e.record.addedAt + b.unfetchedTtl ≤ t → e' ∈ (apply s b (.tick tx t)).1.entries → e'.seq = e.seq → e'.blob = false
+theorem unfetched_blob_kept : e ∈ b.entries → e.opaque = true → e.retention = .untilAck →
+  t < e.record.addedAt + b.unfetchedTtl → e' ∈ (apply s b (.tick tx t)).1.entries → e'.seq = e.seq → e'.blob = e.blob
 ```
 
 `subscriptionDeliveries s b who g` is the list of entries a subscription opened on `b` pushes: each entry `e` appended after it opened, checked with `mayPull` at `e.record.addedAt`; the stream stops at the first entry for which the grant's chain is revoked at or before that time. `EarliestExpired s b t r`: `r` is the least-sequence request with an expired deadline, no reply and no timeout.
@@ -1842,16 +1925,17 @@ theorem opaque_only_owner : e.opaque = true → mayPull s b who g e t = true →
 #### Rust shape
 
 - Crate `cz-mailbox` (`forbid(unsafe_code)`): `Mailbox` over a tiramemsu owner-file handle; `Entry`, `Kind`, `Retention`, `Lease`, `Refusal`, `Arrival`, `Op`, `Reply` mirror the Lean names; `Mailbox::apply(&State, Op) -> Reply` runs each op in its own write transaction (one entry per transaction; `seq = TxId`).
-- Leases use the tiramemsu volatile table with expiring entries (P11); `maxLease` comes from policy (default 300 000 ms).
+- Leases use the tiramemsu volatile table with expiring entries (P11); `maxLease` comes from policy (default 300 000 ms). A lease's value records the claimer's grant id; ingesting a revocation releases the leases held under that grant (or a grant below it in a chain) in the same transaction.
+- The relay setting `unfetchedTtl` (default 30 days, 1 to 365) lives in the relay configuration beside the inline size limit and the chunk window.
 - Blob deletion follows ADR 0007's order: graph commit (ack) first, then blob delete; orphans are collected on startup (owner-storage capability).
-- `subscribe` is a stream that re-runs `pull` from its last sequence on each commit notification and closes with `grant-revoked` when `visible` fails because of a revocation.
+- `subscribe` takes the same filter as `pull`. It is a stream that re-runs `pull` from its last sequence on each commit notification and closes with `grant-revoked` when `visible` fails because of a revocation.
 - TSP mapping: `pull`, `ack`, `claim`, `release` and `subscribe` arrive as Credenza TSP payload operations from the owner or agent VIDs (tsp-messaging capability); arrivals come from `route` (`m0-authz-model`).
 
 #### Oracle
 
 Kind `mailbox-trace`, registered in `lean/oracle/kinds.toml`: `{state, box, ops: [Op…]}` → `{replies: [Reply…], box}`; `pull` replies compare entry lists in order; the volatile lease table is part of the compared box.
 
-Generators: proptest with three senders, two agents with generated grants (with and without `process`, `history` both ways, revocations at generated node times), both hosts and both custodies, transaction numbers that skip, node times non-decreasing, deadlines and lease expiries chosen near the op times, and every arrival replayed once. Lean fixed corpus `lean/oracle/cases/mailbox/*.jsonl` covers every reply constructor and every error rule.
+Generators: proptest with three senders, two agents with generated grants (with and without `process`, `history` both ways, revocations at generated node times), both hosts and both custodies, transaction numbers that skip, node times non-decreasing, deadlines, lease expiries and `addedAt + unfetchedTtl` chosen near the op times, revocations of lease holders' grants, empty and generated filters, and every arrival replayed once. Lean fixed corpus `lean/oracle/cases/mailbox/*.jsonl` covers every reply constructor and every error rule.
 
 #### Carving
 
@@ -1871,13 +1955,12 @@ Generators: proptest with three senders, two agents with generated grants (with 
 | Refused arrivals get a receipt but no entry | m2-mailbox |
 | Subscriptions end when their grant is revoked | m2-mailbox |
 | Owner-custody entries stay opaque on the relay | m2-mailbox |
+| Leases end when their grant is revoked | m2-mailbox |
+| Unfetched owner-custody payloads expire on the relay | m2-mailbox |
 
 #### Open questions
 
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Pull filter** (adr:0012: `pull(after, filter, limit)`). `pull` and `Op.pull` take no filter, so a consumer narrows entries only through its grant. Add a filter (protocol, path, sender) applied after `mayPull`, extending `pull_no_gap` to filtered pulls, or record that grant scope is the only filter.
-- **→ m2-mailbox** (owner: Volodymyr Pavlyshyn). **Leases on revocation.** agent-access ("Revoking the agent's grant cuts it off") requires the agent's leases to be released, but "Leases are exclusive and expire at node time" releases them only at expiry. Add release on revocation, with its theorem, or relax agent-access to expiry.
+None left: the six `m2-mailbox` questions were settled on 2026-12-27.
 
 ### record-queries
 
@@ -2643,6 +2726,8 @@ Authoritative assignment of every requirement to the change that implements it (
 | m2-mailbox | mailbox | Refused arrivals get a receipt but no entry |
 | m2-mailbox | mailbox | Subscriptions end when their grant is revoked |
 | m2-mailbox | mailbox | Owner-custody entries stay opaque on the relay |
+| m2-mailbox | mailbox | Leases end when their grant is revoked |
+| m2-mailbox | mailbox | Unfetched owner-custody payloads expire on the relay |
 | m3-sync | owner-sync | Owner-custody content never reaches the relay |
 | m3-sync | owner-sync | Owner export to the relay is exact |
 | m3-sync | owner-sync | Relay exports only node records and receipts |
@@ -2699,17 +2784,7 @@ None: spec-only, greenfield.
 
 ## Open Questions
 
-Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions. The six `m2-tsp-identity` questions were settled the same day; grants moved to the credential clock, so adr:0011 needs no amendment. The five `m2-relay-relationships` questions were settled on 2026-12-23; the keyed offboarding tombstone is recorded as a known conflict with the right to erasure.
-
-**m2-mailbox** (8)
-- owner-storage: `until-ack` expiry depends on acks from the mailbox capability.
-- protocol-definitions: Request/response timeouts write `timedOut` in M1, but the mailbox capability (M2) owns delivery of timeouts to waiting agents.
-- grant-lifecycle: The subscription-end part of "Revocation removes read access immediately" is enforced by the mailbox capability; its exact requirement name is to be linked when both are carved.
-- mailbox: Whether `timedOut` should also notify the original requester over TSP (currently only the owner's mailbox gets the entry).
-- mailbox: Whether `visible` (which needs `read`) is the right gate for `subscribe`, or whether grants should list `subscribe` separately; the M0 `Action` type already has `subscribe`.
-- owner-storage: **Unfetched owner-custody blobs on the relay** (adr:0007 deletes the blob "on ack or TTL"). The relay's receipt of an opaque entry has no TTL or protocol hint, since it cannot read the inner message, so only the owner's ack frees the blob. Should the outer envelope carry a retention hint, or the relay apply an operator default for unfetched mail (the mailbox model already has a ttl tick)?
-- mailbox: **Pull filter** (adr:0012: `pull(after, filter, limit)`). `pull` and `Op.pull` take no filter, so a consumer narrows entries only through its grant. Add a filter (protocol, path, sender) applied after `mayPull`, extending `pull_no_gap` to filtered pulls, or record that grant scope is the only filter.
-- mailbox: **Leases on revocation.** agent-access ("Revoking the agent's grant cuts it off") requires the agent's leases to be released, but "Leases are exclusive and expire at node time" releases them only at expiry. Add release on revocation, with its theorem, or relax agent-access to expiry.
+Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions. The six `m2-tsp-identity` questions were settled the same day; grants moved to the credential clock, so adr:0011 needs no amendment. The five `m2-relay-relationships` questions were settled on 2026-12-23; the keyed offboarding tombstone is recorded as a known conflict with the right to erasure. The eight `m2-mailbox` questions were settled on 2026-12-27: pull takes a protocol and sender filter after `mayPull`, leases end when their grant is revoked, subscriptions use `read`, timeouts stay in the owner's mailbox, the first permitted ack counts, and the relay expires unfetched owner-custody payloads after `unfetchedTtl` (two new requirements).
 
 **m3-sync** (7)
 - owner-storage: Whether erasure of `custody: owner` content must also propagate to the relay's receipts.

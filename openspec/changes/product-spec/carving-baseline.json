@@ -54,14 +54,16 @@
   "Every accepted arrival has exactly one entry": "79068365740fcb19ba3ed7990f6c3d4d58883f2cf2e6fc793a23f9ae67bdf675",
   "Late and unmatched replies are refused": "78a1b5883f81e7049cd0fc4139207edc876fa59cd235a32f22c3cc43fd9798b3",
   "Leases are exclusive and expire at node time": "6b29b1f93cc7ec93764b8704b35d9cb743cb91c9bd0fd49373c561ddfd46776f",
+  "Leases end when their grant is revoked": "a520ccc13cca94c3c1104cd893c80db613aaa002a3559a5945b31668b8664e4e",
   "Order is FIFO per sender only": "721f3fccf516ad721b2739925797977dbeb7534aa134c1a4cdc71a991f168de3",
   "Owner-custody entries stay opaque on the relay": "930de94c071e167c7ed810cda28b30a5f42973ccd19bac38a5e30b1db14223c3",
-  "Paging from the last sequence loses nothing": "25a381fc8ffc35e111904b40d0c0191098a389f3652d679e59a81d6480e53396",
-  "Pull returns visible entries after the cursor": "1d3d4be8733a3767a99df5cda122e0969f4059884da23dc11cc96907451a40ba",
+  "Paging from the last sequence loses nothing": "2c512cf7f3cc35656992ef0ce71ef1a8a25838127ff5def762e43c817d1d4ac5",
+  "Pull returns visible entries after the cursor": "c7b7f5f35697cb89307a51c13542a578293bfe90b831d8f36fb75cc70a446283",
   "Refused arrivals get a receipt but no entry": "13fc90ba19b1b92ed0595792693f6f505eaa03384bf404eea417a12f698190b3",
   "Requests time out at their deadline": "4f45e8f22b0ff295aa6f8f27d9eb85b0d191d42ec2e12a569e8dc6e00d18dd4a",
   "Subscriptions end when their grant is revoked": "0d60f294754dbd55fbc4c1cad036e049093cdd92c0e86ded9e8a2815e3b98937",
-  "The mailbox sequence is the transaction number": "b1f84d01bde887bb5dbdee2fb91551c680aeea57e69ffa8d88aa7e83a9b5a7ab"
+  "The mailbox sequence is the transaction number": "b1f84d01bde887bb5dbdee2fb91551c680aeea57e69ffa8d88aa7e83a9b5a7ab",
+  "Unfetched owner-custody payloads expire on the relay": "bfff5f73b84ee20240487a4b231918799ce5f70b68860b0707f49d71d8bbff97"
  },
  "owner-storage": {
   "Backups are consistent units": "be0bba33ee7665a56a5b31df7a3aa5774cfc564824308d33e48b8b55c3d5ee6f",

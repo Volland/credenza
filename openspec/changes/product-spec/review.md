@@ -26,9 +26,9 @@ Requirement counts per capability (`grep -c '^### Requirement:'`) are all at lea
 | Custody pinned per protocol URI | 0003 | Fixed 2026-12-22: `custody-downgrade` unless the install lists the type in `allowCustodyChange` |
 | Policy fields `Mode`, `nodeMayAccept`, `cooldown`, `maxDepth` undefined in policy-records | 0006, 0009 | Fixed 2026-12-22: policy-records "Policy sets relationship and delegation settings" (defaults `ownerApproved`, `false`, 24 h, 3) |
 | Who signs a relay grant's inline VP | 0019 | Fixed 2026-12-22: grant-lifecycle "Relay grants are admitted as evidence" (sender signs as holder) |
-| TTL of unfetched owner-custody blobs on the relay | 0007 | Open question → m2-mailbox |
-| `pull` has no filter | 0012 | Open question → m2-mailbox |
-| Leases released on grant revocation | (agent-access vs mailbox) | Open question → m2-mailbox |
+| TTL of unfetched owner-custody blobs on the relay | 0007 | Settled 2026-12-27: mailbox "Unfetched owner-custody payloads expire on the relay" (relay setting `unfetchedTtl`, default 30 days; no envelope hint) |
+| `pull` has no filter | 0012 | Settled 2026-12-27: protocol and sender filter after `mayPull` (mailbox "Pull returns visible entries after the cursor") |
+| Leases released on grant revocation | (agent-access vs mailbox) | Settled 2026-12-27: mailbox "Leases end when their grant is revoked" |
 | In-process binding calls carry no owner authority | 0020 | Carried: record-queries "Owner queries see every present record" (owner keystore), record-ingest "Ingest is the only write path", tsp-messaging "A local app is an agent VID" scenario |
 | `openspec:tiramemsu-contract#…` links resolve only after m0-tiramemsu-contract archives | 0010 | Ordering: m0-tiramemsu-contract archives before m3-sync carves owner-sync |
 
