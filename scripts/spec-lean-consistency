@@ -4,7 +4,9 @@
 
 A capability is critical path when its section in the change's design.md has a `#### Lean model`
 subsection. For each one, every requirement in specs/<capability>/spec.md must have a
-`Machine-checked ...` and a `Differential ...` scenario; each theorem a Machine-checked scenario
+`Machine-checked ...` and a `Differential ...` scenario (a capability carved out whole is checked
+in its carving change while that is open, and left to policy-check once it is archived to
+openspec/specs); each theorem a Machine-checked scenario
 names (the backticked names before "hold"/"holds") must have a `theorem <name>` signature in that
 capability's Lean model; and each Differential scenario must name an oracle kind listed in the
 capability's `#### Oracle` subsection. Each row of the design's `## Cross-cutting invariants`
@@ -142,6 +144,11 @@ def check(change_dir: Path, label: str) -> int:
                       and cap in design_sections((d / "design.md").read_text() if (d / "design.md").exists() else "")]
             if carved:
                 print(f"carved: {cap}: checked in {', '.join(carved)}")
+                continue
+            # Once that change archives, the capability's spec is a main spec and its proofs are
+            # policy-check's to judge (theorem index); the source design still keeps its section.
+            if (ROOT / "openspec" / "specs" / cap / "spec.md").exists():
+                print(f"carved: {cap}: archived to openspec/specs/{cap}")
                 continue
             report("missing", f"{cap}: design has a Lean model but specs/{cap}/spec.md is absent")
             continue
