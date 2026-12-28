@@ -5,6 +5,8 @@
 //!   it against the Lean model.
 //! - `store` (feature `store`, default): `Mailbox` over an owner file: reads the model's box back from the receipts,
 //!   decides each operation with `model::apply` and makes the writes it implies.
+//! - `wire` (feature `store`): operations and replies as TSP payloads (`credenza/mailbox/v1`,
+//!   `credenza/mailbox-reply/v1`), strict and canonical, and [`Mailbox::handle_payload`].
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), no_std)]
 
@@ -13,6 +15,8 @@ extern crate alloc;
 pub mod model;
 #[cfg(feature = "store")]
 pub mod store;
+#[cfg(feature = "store")]
+pub mod wire;
 
 pub use cz_model::mailbox::{
     AckTarget, Arrival, Entry, Kind, Lease, MailBox, Op, PullFilter, Refusal, Reply, Retention,

@@ -864,3 +864,233 @@ fn reply_to_nothing_is_refused() {
         (Stage::Admission, "reply-unknown-request".to_string())
     );
 }
+
+// --- TSP payload operations (task 5.11) ----------------------------------------------------------
+
+use cz_mailbox::wire::{self, Filter as WireFilter, Target, WireOp};
+
+fn reply_of(payload: &[u8]) -> Value {
+    wire::decode_reply(payload).unwrap_or_else(|| panic!("{}", String::from_utf8_lossy(payload)))
+}
+
+/// The wire form is exactly the canonical one: shapes as specified, and unknown keys, nulls,
+/// a wrong type or a non-canonical byte form are malformed.
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads#Operation shapes]]
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads#Malformed operation]]
+#[test]
+fn mailbox_ops_codec_is_strict() {
+    let pull = WireOp::Pull {
+        cursor: 7,
+        filter: WireFilter {
+            protocol: Some("P".into()),
+            sender: None,
+        },
+        limit: 10,
+    };
+    let bytes = wire::encode_op(&pull, Some("gA"));
+    assert_eq!(
+        String::from_utf8(bytes.clone()).unwrap(),
+        r#"{"grant":"gA","op":{"cursor":7,"filter":{"protocol":"P"},"limit":10,"t":"pull"},"type":"credenza/mailbox/v1"}"#
+    );
+    assert!(wire::is_op(&bytes));
+    assert_eq!(wire::decode_op(&bytes), Some((pull, Some("gA".into()))));
+    let shapes = [
+        (
+            WireOp::Ack {
+                target: Target::One { h: "h1".into() },
+            },
+            r#"{"op":{"t":"ack","target":{"h":"h1","t":"one"}},"type":"credenza/mailbox/v1"}"#,
+        ),
+        (
+            WireOp::Ack {
+                target: Target::UpTo { seq: 4 },
+            },
+            r#"{"op":{"t":"ack","target":{"seq":4,"t":"upTo"}},"type":"credenza/mailbox/v1"}"#,
+        ),
+        (
+            WireOp::Claim {
+                h: "h1".into(),
+                dur: 500,
+            },
+            r#"{"op":{"dur":500,"h":"h1","t":"claim"},"type":"credenza/mailbox/v1"}"#,
+        ),
+        (
+            WireOp::Release { h: "h1".into() },
+            r#"{"op":{"h":"h1","t":"release"},"type":"credenza/mailbox/v1"}"#,
+        ),
+        (
+            WireOp::Subscribe {
+                cursor: 0,
+                filter: WireFilter::default(),
+            },
+            r#"{"op":{"cursor":0,"filter":{},"t":"subscribe"},"type":"credenza/mailbox/v1"}"#,
+        ),
+    ];
+    for (op, json) in shapes {
+        assert_eq!(String::from_utf8(wire::encode_op(&op, None)).unwrap(), json);
+        assert_eq!(wire::decode_op(json.as_bytes()), Some((op, None)));
+    }
+    for bad in [
+        // an extra key beside op, in op, in the filter and in the target
+        r#"{"op":{"h":"h1","t":"release"},"priority":1,"type":"credenza/mailbox/v1"}"#,
+        r#"{"op":{"h":"h1","priority":1,"t":"release"},"type":"credenza/mailbox/v1"}"#,
+        r#"{"op":{"cursor":0,"filter":{"priority":1},"t":"subscribe"},"type":"credenza/mailbox/v1"}"#,
+        r#"{"op":{"t":"ack","target":{"h":"h1","priority":1,"t":"one"}},"type":"credenza/mailbox/v1"}"#,
+        // keys out of JCS order, whitespace, a null, a missing key, another type
+        r#"{"type":"credenza/mailbox/v1","op":{"h":"h1","t":"release"}}"#,
+        r#"{"op": {"h":"h1","t":"release"},"type":"credenza/mailbox/v1"}"#,
+        r#"{"op":{"cursor":0,"filter":{"sender":null},"t":"subscribe"},"type":"credenza/mailbox/v1"}"#,
+        r#"{"op":{"t":"release"},"type":"credenza/mailbox/v1"}"#,
+        r#"{"op":{"h":"h1","t":"release"},"type":"credenza/mailbox/v2"}"#,
+    ] {
+        assert_eq!(wire::decode_op(bad.as_bytes()), None, "{bad}");
+    }
+    assert!(!wire::is_op(br#"{"type":"credenza/message/v1"}"#));
+}
+
+/// Operations from a TSP sender answer as the same local operations do, write no entry, and a
+/// grant held by another VID or a malformed operation answers an error and changes nothing.
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads#Operations write no entry]]
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads#Grant of another grantee]]
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox replies are sealed to the sender#Subscribe over TSP]]
+#[test]
+fn mailbox_ops_answer_like_local_operations() {
+    let w = world();
+    let installed = w.env.installed();
+    let mb = Mailbox::new(&w.env.store, &installed, Settings::core());
+    let n1 = w.send(&w.bob, &["note"], None, T0).to_string();
+    let p1 = w.send(&w.carol, &["post"], None, later(T0, 1)).to_string();
+    let s = w.state(&[]);
+    let at = t(later(T0, 10));
+    let all = WireFilter {
+        protocol: Some(w.hash.clone()),
+        sender: None,
+    };
+    let entries = |s: &State| hashes(&mb.entries_after(s, 0, &PullFilter::default(), at).unwrap());
+    let before = entries(&s);
+
+    // pull over TSP is the grantee's local pull
+    let op = wire::encode_op(
+        &WireOp::Pull {
+            cursor: 0,
+            filter: all.clone(),
+            limit: 50,
+        },
+        Some("gA"),
+    );
+    let r = reply_of(&mb.handle_payload(&s, &w.agent.did, &op, at).unwrap());
+    let local = mb
+        .apply(
+            &s,
+            &cz_model::mailbox::Op::Pull {
+                who: w.agent.did.clone(),
+                g: Some(w.ga()),
+                cursor: 0,
+                f: PullFilter {
+                    protocol: Some(w.hash.clone()),
+                    sender: None,
+                },
+                limit: 50,
+                at,
+            },
+        )
+        .unwrap();
+    assert_eq!(r, serde_json::to_value(&local).unwrap());
+    assert_eq!(r["t"], "entries");
+    // claim, release and ack answer as locally
+    let claim = wire::encode_op(
+        &WireOp::Claim {
+            h: n1.clone(),
+            dur: 1_000,
+        },
+        Some("gA"),
+    );
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.agent.did, &claim, at).unwrap()),
+        json!({"t": "leased", "expires": at + 1_000})
+    );
+    let rel = wire::encode_op(&WireOp::Release { h: n1.clone() }, Some("gA"));
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.agent.did, &rel, at).unwrap()),
+        json!({"t": "released"})
+    );
+    let ack = wire::encode_op(
+        &WireOp::Ack {
+            target: Target::One { h: p1.clone() },
+        },
+        Some("gA"),
+    );
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.agent.did, &ack, at).unwrap()),
+        json!({"t": "acked", "n": 1})
+    );
+    // the owner acts without a grant
+    let owner_pull = wire::encode_op(
+        &WireOp::Pull {
+            cursor: 0,
+            filter: all.clone(),
+            limit: 50,
+        },
+        None,
+    );
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.owner(), &owner_pull, at).unwrap())["es"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    // none of it is an entry
+    assert_eq!(entries(&s), before);
+
+    // a grant whose grantee is another VID, and a malformed operation
+    let stolen = wire::encode_op(
+        &WireOp::Claim {
+            h: n1.clone(),
+            dur: 1_000,
+        },
+        Some("gB"),
+    );
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.agent.did, &stolen, at).unwrap()),
+        json!({"t": "error", "rule": "no-authority"})
+    );
+    let bad = br#"{"op":{"h":"x","priority":1,"t":"release"},"type":"credenza/mailbox/v1"}"#;
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.agent.did, bad, at).unwrap()),
+        json!({"t": "error", "rule": "payload-malformed"})
+    );
+    // the stolen claim left n1 free for its grantee
+    let claim_b = wire::encode_op(
+        &WireOp::Claim {
+            h: n1.clone(),
+            dur: 1_000,
+        },
+        Some("gB"),
+    );
+    assert_eq!(
+        reply_of(&mb.handle_payload(&s, &w.agent_b.did, &claim_b, at).unwrap())["t"],
+        "leased"
+    );
+
+    // subscribe delivers what a pull would, then ends once the grant is revoked
+    let sub = wire::encode_op(
+        &WireOp::Subscribe {
+            cursor: 0,
+            filter: all,
+        },
+        Some("gA"),
+    );
+    let d = reply_of(&mb.handle_payload(&s, &w.agent.did, &sub, at).unwrap());
+    assert_eq!(
+        (d["t"].as_str(), d["ended"].is_null()),
+        (Some("delivery"), true)
+    );
+    assert_eq!(d["es"].as_array().unwrap().len(), 2);
+    let revoked = w.state(&[("gA", later(T0, 20))]);
+    let d = reply_of(
+        &mb.handle_payload(&revoked, &w.agent.did, &sub, t(later(T0, 30)))
+            .unwrap(),
+    );
+    assert_eq!(d["ended"], "grant-revoked");
+}

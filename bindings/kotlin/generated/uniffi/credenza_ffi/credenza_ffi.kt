@@ -9422,6 +9422,8 @@ data class ReceiveResult (
     var `receipt`: kotlin.String?
     , 
     var `error`: kotlin.String?
+    , 
+    var `reply`: kotlin.ByteArray?
     
 ){
     
@@ -9446,6 +9448,7 @@ public object FfiConverterTypeReceiveResult: FfiConverterRustBuffer<ReceiveResul
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
         )
     }
 
@@ -9457,7 +9460,8 @@ public object FfiConverterTypeReceiveResult: FfiConverterRustBuffer<ReceiveResul
             FfiConverterOptionalString.allocationSize(value.`stage`) +
             FfiConverterOptionalString.allocationSize(value.`rule`) +
             FfiConverterOptionalString.allocationSize(value.`receipt`) +
-            FfiConverterOptionalString.allocationSize(value.`error`)
+            FfiConverterOptionalString.allocationSize(value.`error`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`reply`)
     )
 
     override fun write(value: ReceiveResult, buf: ByteBuffer) {
@@ -9469,6 +9473,7 @@ public object FfiConverterTypeReceiveResult: FfiConverterRustBuffer<ReceiveResul
             FfiConverterOptionalString.write(value.`rule`, buf)
             FfiConverterOptionalString.write(value.`receipt`, buf)
             FfiConverterOptionalString.write(value.`error`, buf)
+            FfiConverterOptionalByteArray.write(value.`reply`, buf)
     }
 }
 
@@ -10706,7 +10711,8 @@ enum class ReceiveOutcome {
     EXISTING,
     REFUSED,
     RECEIPT_ONLY,
-    PENDING;
+    PENDING,
+    MAILBOX;
 
     
 

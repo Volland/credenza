@@ -12,11 +12,16 @@
 //!   lease while its stream lives: each call opens or renews it and returns what the stream
 //!   delivers after the cursor; a stream that ends (`grant-revoked`) releases it.
 //!
+//! - **TSP:** [`Relay::mailbox_payload`] answers a `credenza/mailbox/v1` operation from its
+//!   authenticated TSP sender with the reply payload the host seals back to it; a `subscribe`
+//!   goes through [`Relay::mailbox_subscribe`], so it holds the subscriber's lease too.
+//!
 //! Every operation runs as the owner's single writer, at the writer's node time.
 
 use std::sync::Arc;
 
 use cz_grants::GrantInputs;
+use cz_mailbox::wire::{self, Resolved};
 use cz_mailbox::{Delivery, Mailbox, Settings};
 use cz_model::mailbox::{Op, PullFilter, Reply};
 use cz_model::{Grant, State, Time};
@@ -37,6 +42,9 @@ pub const MAX_UNFETCHED_TTL_DAYS: i64 = 365;
 /// At most this many timeouts are written by one tick of one file (each its own transaction); the
 /// next tick writes the rest.
 pub const MAX_TIMEOUTS_PER_TICK: usize = 1024;
+/// The lease a TSP `subscribe` opens or renews: 5 minutes; the subscriber renews it by
+/// subscribing again with the last sequence it received.
+pub const TSP_SUBSCRIPTION_TTL_MS: i64 = 300_000;
 
 /// A subscription's step: what the stream delivers now, and the node time its lease expires at
 /// (`None` once the stream ended and its lease was released).
@@ -44,6 +52,18 @@ pub const MAX_TIMEOUTS_PER_TICK: usize = 1024;
 pub struct SubscriptionStep {
     pub delivery: Delivery,
     pub lease_expires: Option<i64>,
+}
+
+/// A TSP operation after its first write: answered, or a subscription step still to take under
+/// the subscriber's lease.
+enum Step {
+    Answered(Vec<u8>),
+    Subscribe {
+        who: String,
+        g: Option<Box<Grant>>,
+        cursor: u64,
+        filter: PullFilter,
+    },
 }
 
 fn time(t: NodeTime) -> Time {
@@ -219,5 +239,66 @@ impl Relay {
         now: NodeTime,
     ) -> Result<bool, RelayError> {
         self.tenant(owner_vid)?.unsubscribe(&FixedNow(now.0), who)
+    }
+
+    /// Answers the mailbox operation `payload` that the TSP sender `sender` sent to
+    /// `owner_vid`'s mailbox, at the writer's node time: the reply payload for the host to seal to
+    /// `sender`. A `subscribe` opens or renews `sender`'s subscription lease for
+    /// [`TSP_SUBSCRIPTION_TTL_MS`]. A malformed operation, or one naming a grant `sender` does not
+    /// hold, answers an error and changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// `UnknownOwner`, or a store failure.
+    // @tg: implements:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads]] {note: "relay"}
+    pub fn mailbox_payload(
+        &self,
+        owner_vid: &str,
+        sender: &str,
+        payload: &[u8],
+        now: NodeTime,
+    ) -> Result<Vec<u8>, RelayError> {
+        let tenant = self.tenant(owner_vid)?;
+        let step = tenant.write(&FixedNow(now.0), |store, at| {
+            self.with_mailbox(store, |mb, s| {
+                Ok(match wire::resolve(s, sender, payload, time(at)) {
+                    Err(rule) => Step::Answered(wire::encode_reply(&wire::error(rule))),
+                    Ok(Resolved::Apply(op)) => {
+                        Step::Answered(wire::encode_reply(&mb.apply(s, &op)?))
+                    }
+                    Ok(Resolved::Subscribe {
+                        who,
+                        g,
+                        cursor,
+                        filter,
+                    }) => Step::Subscribe {
+                        who,
+                        g: g.map(Box::new),
+                        cursor,
+                        filter,
+                    },
+                })
+            })
+        })?;
+        match step {
+            Step::Answered(reply) => Ok(reply),
+            Step::Subscribe {
+                who,
+                g,
+                cursor,
+                filter,
+            } => {
+                let s = self.mailbox_subscribe(
+                    owner_vid,
+                    &who,
+                    g.as_deref(),
+                    cursor,
+                    &filter,
+                    TSP_SUBSCRIPTION_TTL_MS,
+                    now,
+                )?;
+                Ok(wire::encode_delivery(&s.delivery.entries, s.delivery.ended))
+            }
+        }
     }
 }

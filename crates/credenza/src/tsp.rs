@@ -378,6 +378,9 @@ pub enum ReceiveOutcome {
     ReceiptOnly,
     /// A chunk, or a message waiting for its chunks: nothing written yet.
     Pending,
+    /// A mailbox operation (`credenza/mailbox/v1`): answered, never stored; `reply` is the TSP
+    /// message to send back to the sender.
+    Mailbox,
 }
 
 /// The result of [`Store::receive`]. Fields that do not apply to the outcome are `None`.
@@ -392,6 +395,8 @@ pub struct ReceiveResult {
     pub rule: Option<String>,
     pub receipt: Option<String>,
     pub error: Option<String>,
+    /// For a mailbox operation: the reply, sealed to the sender, for the host to send.
+    pub reply: Option<Vec<u8>>,
 }
 
 impl ReceiveResult {
@@ -411,6 +416,7 @@ impl ReceiveResult {
             rule: r.rule,
             receipt: r.receipt,
             error: r.error,
+            reply: None,
         }
     }
 
@@ -429,6 +435,7 @@ impl ReceiveResult {
             rule: Some(rule),
             receipt: Some(receipt),
             error: None,
+            reply: None,
         }
     }
 }
@@ -489,6 +496,26 @@ impl Store {
                 ));
             }
         };
+        if cz_mailbox::wire::is_op(&opened.payload) {
+            // An operation is answered and never stored (tsp-messaging "Mailbox operations are
+            // typed TSP payloads"); the reply is sealed back to the authenticated sender.
+            let reply = self.mailbox_reply(&opened.sender, &opened.payload, inputs, now_ms)?;
+            let keys = resolver
+                .with(fetch, |r| r.resolve(&opened.sender, at, false))?
+                .keys;
+            let sealed = cz_tsp::seal::seal_raw(&owner.party, &keys, &reply)?;
+            return Ok(ReceiveResult {
+                outcome: ReceiveOutcome::Mailbox,
+                sender: Some(opened.sender.clone()),
+                record_cid: None,
+                witness_json: None,
+                stage: None,
+                rule: None,
+                receipt: None,
+                error: None,
+                reply: Some(sealed),
+            });
+        }
         let empty = cz_core::Base::new();
         let base: &dyn cz_ingest::CompiledInputs = match inputs {
             Some(i) => i.compiled(),
@@ -511,6 +538,7 @@ impl Store {
                 rule: None,
                 receipt: None,
                 error: None,
+                reply: None,
             },
             Admitted::Refused {
                 stage,

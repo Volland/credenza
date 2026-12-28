@@ -1073,6 +1073,7 @@ pub enum ReceiveOutcome {
     Refused,
     ReceiptOnly,
     Pending,
+    Mailbox,
 }
 
 #[uniffi::remote(Record)]
@@ -1085,6 +1086,7 @@ pub struct ReceiveResult {
     pub rule: Option<String>,
     pub receipt: Option<String>,
     pub error: Option<String>,
+    pub reply: Option<Vec<u8>>,
 }
 
 #[uniffi::remote(Record)]

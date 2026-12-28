@@ -211,4 +211,21 @@ impl Store {
             jcs(&serde_json::json!({"entries": d.entries, "ended": d.ended}))
         })
     }
+
+    /// The reply payload to the mailbox operation `payload` from the TSP sender `sender` at
+    /// `now_ms`, under the store's state composed over `inputs` (host `core`).
+    pub(crate) fn mailbox_reply(
+        &self,
+        sender: &str,
+        payload: &[u8],
+        inputs: Option<&Inputs>,
+        now_ms: i64,
+    ) -> Result<Vec<u8>, CredenzaError> {
+        let at = node_ms(now_ms)?;
+        let state = self.authz_state(inputs, now_ms)?;
+        let store = self.owner_store();
+        let installed = Installed::load(store)?;
+        let mb = Mailbox::new(store, &installed, Settings::core());
+        Ok(mb.handle_payload(&state, sender, payload, at)?)
+    }
 }

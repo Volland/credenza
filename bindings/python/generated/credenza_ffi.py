@@ -2732,6 +2732,8 @@ class ReceiveOutcome(enum.Enum):
     
     PENDING = 4
     
+    MAILBOX = 5
+    
 
 
 class _UniffiFfiConverterTypeReceiveOutcome(_UniffiConverterRustBuffer):
@@ -2748,6 +2750,8 @@ class _UniffiFfiConverterTypeReceiveOutcome(_UniffiConverterRustBuffer):
             return ReceiveOutcome.RECEIPT_ONLY
         if variant == 5:
             return ReceiveOutcome.PENDING
+        if variant == 6:
+            return ReceiveOutcome.MAILBOX
         raise InternalError("Raw enum value doesn't match any cases")
 
     @staticmethod
@@ -2761,6 +2765,8 @@ class _UniffiFfiConverterTypeReceiveOutcome(_UniffiConverterRustBuffer):
         if value == ReceiveOutcome.RECEIPT_ONLY:
             return
         if value == ReceiveOutcome.PENDING:
+            return
+        if value == ReceiveOutcome.MAILBOX:
             return
         raise ValueError(value)
 
@@ -2776,12 +2782,39 @@ class _UniffiFfiConverterTypeReceiveOutcome(_UniffiConverterRustBuffer):
             buf.write_i32(4)
         if value == ReceiveOutcome.PENDING:
             buf.write_i32(5)
+        if value == ReceiveOutcome.MAILBOX:
+            buf.write_i32(6)
 
 
+
+class _UniffiFfiConverterOptionalBytes(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterBytes.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterBytes.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterBytes.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
 
 @dataclass
 class ReceiveResult:
-    def __init__(self, *, outcome:ReceiveOutcome, sender:typing.Optional[str], record_cid:typing.Optional[str], witness_json:typing.Optional[str], stage:typing.Optional[str], rule:typing.Optional[str], receipt:typing.Optional[str], error:typing.Optional[str]):
+    def __init__(self, *, outcome:ReceiveOutcome, sender:typing.Optional[str], record_cid:typing.Optional[str], witness_json:typing.Optional[str], stage:typing.Optional[str], rule:typing.Optional[str], receipt:typing.Optional[str], error:typing.Optional[str], reply:typing.Optional[bytes]):
         self.outcome = outcome
         self.sender = sender
         self.record_cid = record_cid
@@ -2790,12 +2823,13 @@ class ReceiveResult:
         self.rule = rule
         self.receipt = receipt
         self.error = error
+        self.reply = reply
         
         
 
     
     def __str__(self):
-        return "ReceiveResult(outcome={}, sender={}, record_cid={}, witness_json={}, stage={}, rule={}, receipt={}, error={})".format(self.outcome, self.sender, self.record_cid, self.witness_json, self.stage, self.rule, self.receipt, self.error)
+        return "ReceiveResult(outcome={}, sender={}, record_cid={}, witness_json={}, stage={}, rule={}, receipt={}, error={}, reply={})".format(self.outcome, self.sender, self.record_cid, self.witness_json, self.stage, self.rule, self.receipt, self.error, self.reply)
     def __eq__(self, other):
         if self.outcome != other.outcome:
             return False
@@ -2813,6 +2847,8 @@ class ReceiveResult:
             return False
         if self.error != other.error:
             return False
+        if self.reply != other.reply:
+            return False
         return True
 
 class _UniffiFfiConverterTypeReceiveResult(_UniffiConverterRustBuffer):
@@ -2827,6 +2863,7 @@ class _UniffiFfiConverterTypeReceiveResult(_UniffiConverterRustBuffer):
             rule=_UniffiFfiConverterOptionalString.read(buf),
             receipt=_UniffiFfiConverterOptionalString.read(buf),
             error=_UniffiFfiConverterOptionalString.read(buf),
+            reply=_UniffiFfiConverterOptionalBytes.read(buf),
         )
 
     @staticmethod
@@ -2839,6 +2876,7 @@ class _UniffiFfiConverterTypeReceiveResult(_UniffiConverterRustBuffer):
         _UniffiFfiConverterOptionalString.check_lower(value.rule)
         _UniffiFfiConverterOptionalString.check_lower(value.receipt)
         _UniffiFfiConverterOptionalString.check_lower(value.error)
+        _UniffiFfiConverterOptionalBytes.check_lower(value.reply)
 
     @staticmethod
     def write(value, buf):
@@ -2850,6 +2888,7 @@ class _UniffiFfiConverterTypeReceiveResult(_UniffiConverterRustBuffer):
         _UniffiFfiConverterOptionalString.write(value.rule, buf)
         _UniffiFfiConverterOptionalString.write(value.receipt, buf)
         _UniffiFfiConverterOptionalString.write(value.error, buf)
+        _UniffiFfiConverterOptionalBytes.write(value.reply, buf)
 
 
 
@@ -2898,31 +2937,6 @@ class _UniffiFfiConverterTypeRecordOp(_UniffiConverterRustBuffer):
             buf.write_i32(3)
 
 
-
-class _UniffiFfiConverterOptionalBytes(_UniffiConverterRustBuffer):
-    @classmethod
-    def check_lower(cls, value):
-        if value is not None:
-            _UniffiFfiConverterBytes.check_lower(value)
-
-    @classmethod
-    def write(cls, value, buf):
-        if value is None:
-            buf.write_u8(0)
-            return
-
-        buf.write_u8(1)
-        _UniffiFfiConverterBytes.write(value, buf)
-
-    @classmethod
-    def read(cls, buf):
-        flag = buf.read_u8()
-        if flag == 0:
-            return None
-        elif flag == 1:
-            return _UniffiFfiConverterBytes.read(buf)
-        else:
-            raise InternalError("Unexpected flag byte for optional type")
 
 @dataclass
 class RecordWrite:

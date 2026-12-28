@@ -223,7 +223,7 @@ Visibility is the M0 `visible` function over the grants and revocations of the o
 
 ## TSP messaging
 
-`crates/cz-tsp` is the only party-to-party path: TSP envelopes over the pinned `tsp_sdk` post-quantum suites, sealed by custody, carrying the strictly decoded Credenza payload from `cz-model::wire`.
+`crates/cz-tsp` is the only party-to-party path: TSP envelopes over the pinned `tsp_sdk` post-quantum suites, sealed by custody, carrying the strictly decoded Credenza payload from `cz-model::wire`, or a mailbox operation from `cz-mailbox::wire`.
 
 - cites:: [[adr:0022]] {intent: citesAsSourceDocument}
 - cites:: [[decisions-tsp#Payload is JCS JSON with a type tag]] {intent: usesMethodIn}
@@ -289,7 +289,9 @@ Module `store` (default feature `store`) binds the model to an owner file. `Mail
 - A relay keeps one receipt per retransmitted opaque message, found by sender and payload CID. `cz_ingest::mailbox::arrival_seq` gives an arrival's sequence.
 - Deadlines come from the installed protocol's reply ttl, via the `Protocols` trait.
 
-Without the `store` feature the crate is the pure model and builds for bare wasm32. Late and unmatched replies are refused by `cz-protocol`'s reply check. On the relay, `credenza-relay` module `mailbox` runs the same code with `Settings::relay`, so owner-custody entries are opaque. `unfetchedTtl` is a relay setting in the system file: 30 days by default, refused outside 1 to 365 days. `Relay::tick_open` ticks the open files, and a file is also ticked when it opens, so a file that stayed closed gets the same result at its next open. A subscription holds its `Tenant::subscribe` lease while the stream lives and releases it when the stream ends with `grant-revoked`. The `credenza` facade exposes `Store.mailbox_pull`, `mailbox_ack`, `mailbox_claim`, `mailbox_release` and `mailbox_subscribe` on the owner's store, for the owner or the grantee of a grant, with JSON arguments and results in the mailbox encoding. They reach every binding through `credenza-ffi` and `credenza-node`. The TSP payload operations remain (m2-mailbox task 5.11).
+Without the `store` feature the crate is the pure model and builds for bare wasm32. Late and unmatched replies are refused by `cz-protocol`'s reply check. On the relay, `credenza-relay` module `mailbox` runs the same code with `Settings::relay`, so owner-custody entries are opaque. `unfetchedTtl` is a relay setting in the system file: 30 days by default, refused outside 1 to 365 days. `Relay::tick_open` ticks the open files, and a file is also ticked when it opens, so a file that stayed closed gets the same result at its next open. A subscription holds its `Tenant::subscribe` lease while the stream lives and releases it when the stream ends with `grant-revoked`. The `credenza` facade exposes `Store.mailbox_pull`, `mailbox_ack`, `mailbox_claim`, `mailbox_release` and `mailbox_subscribe` on the owner's store, for the owner or the grantee of a grant, with JSON arguments and results in the mailbox encoding. They reach every binding through `credenza-ffi` and `credenza-node`. Over TSP, an operation is a `credenza/mailbox/v1` payload from the authenticated sender. `Store.receive` answers it with outcome `mailbox` and a reply sealed back to that sender, and `Relay::mailbox_payload` answers it on the relay. An operation is never stored.
+
+- cites:: [[decisions-mailbox#Mailbox operations travel as typed TSP payloads]] {intent: usesMethodIn}
 
 ## Relay host
 

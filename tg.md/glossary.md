@@ -115,6 +115,12 @@ A narrowing of a mailbox pull or subscription to at most one protocol and one se
 
 - defines:: [[openspec:mailbox#Pull returns visible entries after the cursor]]
 
+## Mailbox operation payload
+
+A `pull`, `ack`, `claim`, `release` or `subscribe` sent over TSP as a `credenza/mailbox/v1` payload. The TSP sender acts, the operation is answered with a reply sealed back to it, and the operation is never stored.
+
+- defines:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads]]
+
 ## Change set
 
 A tiramemsu `export_changes` result, filtered to the relay's partition and wrapped in a signed bundle, sent between owner and node over TSP.

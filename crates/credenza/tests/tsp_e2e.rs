@@ -851,3 +851,109 @@ fn onboarding_publishes_the_route_and_resolution_caches_it() {
         format!("TspParty {{ vid: {:?}, .. }}", bob.vid())
     );
 }
+
+// --- mailbox operations (m2-mailbox task 5.11) ----------------------------------------------------
+
+/// An agent pulls the owner's mailbox over TSP: its `pull`, sealed end to end to the owner and
+/// held by the relay, is answered by the owner's core (`Mailbox`), never stored, and the reply
+/// sealed back to the agent carries what the grantee's local pull returns.
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox replies are sealed to the sender#Agent pulls over TSP]]
+#[test]
+fn agent_pulls_the_owner_mailbox_over_tsp() {
+    use cz_mailbox::wire::{self, Filter, WireOp};
+
+    let w = World::new(&[NODE]);
+    let bob = Sender::new();
+    let core = w.owner.store(&w.core_root(), &[bob.vid()]);
+    let agent = relay_party(&w.web, "did:web:agent.example.org");
+    let hash = protocol_hash(PROTOCOL).unwrap();
+    let spec = GrantSpec {
+        issuer: w.owner.vid(),
+        grantee: agent.vid().to_owned(),
+        scope_json: format!(
+            r#"{{"protocol":"{hash}","protocolPath":["diary"],"actions":["read","process"],
+                 "validFrom":"2027-01-01T00:00:00Z"}}"#
+        ),
+        parent: None,
+    };
+    let grant = core
+        .issue_grant(&w.owner.key, &spec, None, NOW + 4000)
+        .unwrap()
+        .grant_id;
+    // bob's diary entry reaches the owner's core
+    let s = w.seal(
+        Custody::Owner,
+        &bob,
+        &bob.message("diary", None, b"{}", true),
+        0,
+    );
+    let diary = admitted(&w.receive(&core, &w.relay.hold(&s, at(0)), &related(&[bob.vid()]), 1));
+    let local = core
+        .mailbox_pull(
+            0,
+            &format!(r#"{{"protocol":"{hash}"}}"#),
+            50,
+            Some(&grant),
+            None,
+            at(2),
+        )
+        .unwrap();
+
+    // the agent's pull travels like any owner-custody message
+    let op = WireOp::Pull {
+        cursor: 0,
+        filter: Filter {
+            protocol: Some(hash.clone()),
+            sender: None,
+        },
+        limit: 50,
+    };
+    let payload = wire::encode_op(&op, Some(&grant));
+    let agent_resolver = DidResolver::new(w.web.clone(), ResolverConfig::default());
+    let sealed = cz_tsp::seal::seal_to_owner(
+        cz_model::Custody::Owner,
+        &agent,
+        &w.owner.vid(),
+        &agent_resolver,
+        tsp_at(2),
+        false,
+        &payload,
+    )
+    .unwrap();
+    let sealed = Sealed {
+        to: sealed.to,
+        endpoint: sealed.endpoint.to_string(),
+        bytes: sealed.bytes,
+    };
+    let inner = match w.relay.receive(&sealed, at(2)) {
+        Received::Held(h) => h.inner,
+        other => panic!("expected a held operation, got {other:?}"),
+    };
+    let r = w.receive(&core, &inner, &related(&[bob.vid()]), 2);
+    assert_eq!(r.outcome, ReceiveOutcome::Mailbox, "{r:?}");
+    assert_eq!(r.sender.as_deref(), Some(agent.vid()));
+    assert_eq!((r.record_cid.as_ref(), r.receipt.as_ref()), (None, None));
+
+    // the agent opens the reply: the owner sent it, and it is the grantee's local pull
+    let opened = cz_tsp::receive::open_held(
+        &agent,
+        r.reply.as_deref().unwrap(),
+        &agent_resolver,
+        &NoContext,
+        &cz_tsp::Limits::default(),
+        tsp_at(3),
+    )
+    .unwrap();
+    assert_eq!(opened.sender, w.owner.vid());
+    let reply = wire::decode_reply(&opened.payload).unwrap();
+    assert_eq!(
+        reply,
+        serde_json::from_str::<serde_json::Value>(&local).unwrap()
+    );
+    assert_eq!(reply["es"][0]["hash"], diary);
+    // the operation added no entry
+    assert_eq!(
+        core.mailbox_pull(0, "", 50, None, None, at(4)).unwrap(),
+        core.mailbox_pull(0, "", 50, None, None, at(2)).unwrap()
+    );
+}

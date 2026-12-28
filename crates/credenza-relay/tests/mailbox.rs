@@ -337,3 +337,83 @@ fn mailbox_owner_fetches_and_acks_an_opaque_entry() {
         .unwrap();
     assert!(e.acked && !e.blob, "receipt and entry kept");
 }
+
+/// TSP payload operations on the relay (task 5.11): the reply payload answers as the operation
+/// does, a `subscribe` holds the sender's lease, and a grant of another VID or a malformed payload
+/// answers an error.
+// @tg: verifies:: [[openspec:tsp-messaging#Mailbox operations are typed TSP payloads#Grant of another grantee]]
+#[test]
+fn mailbox_payload_answers_tsp_operations_on_the_relay() {
+    use cz_mailbox::wire::{self, Filter, WireOp};
+    let dir = tempfile::tempdir().unwrap();
+    let h = hosted(dir.path());
+    let out = h
+        .relay
+        .receive(
+            &h.owner,
+            h.sender_message("thread", r#"{"n":1}"#),
+            NodeTime(NOW + 1_000),
+        )
+        .unwrap();
+    let IngestOutcome::Admitted { record, .. } = out else {
+        panic!("{out:?}")
+    };
+    let d = delegation(&h);
+    let owner = h.owner.clone();
+    let ask = |sender: &str, op: &WireOp, grant: Option<&str>, at: i64| {
+        let reply = h
+            .relay
+            .mailbox_payload(&owner, sender, &wire::encode_op(op, grant), NodeTime(at))
+            .unwrap();
+        wire::decode_reply(&reply).unwrap()
+    };
+    let pull = WireOp::Pull {
+        cursor: 0,
+        filter: Filter::default(),
+        limit: 50,
+    };
+    let r = ask(NODE, &pull, Some(&d.id), NOW + 2_000);
+    assert_eq!(r["t"], "entries");
+    assert!(
+        r["es"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["hash"] == record.to_string())
+    );
+    // a subscribe holds the sender's lease
+    let sub = WireOp::Subscribe {
+        cursor: 0,
+        filter: Filter::default(),
+    };
+    let r = ask(NODE, &sub, Some(&d.id), NOW + 3_000);
+    assert_eq!(
+        (r["t"].as_str(), r["ended"].is_null()),
+        (Some("delivery"), true)
+    );
+    let tenant = h.relay.tenant(&owner).unwrap();
+    assert!(
+        tenant
+            .subscriptions(NOW + 3_001)
+            .unwrap()
+            .iter()
+            .any(|(who, _)| who == NODE)
+    );
+    drop(tenant);
+    // another VID cannot use the node's grant; a malformed payload changes nothing
+    let r = ask("did:example:mallory", &pull, Some(&d.id), NOW + 4_000);
+    assert_eq!(r, serde_json::json!({"t": "error", "rule": "no-authority"}));
+    let bad = h
+        .relay
+        .mailbox_payload(
+            &owner,
+            NODE,
+            br#"{"op":{"h":"x","t":"release"},"type":"credenza/mailbox/v1","x":1}"#,
+            NodeTime(NOW + 5_000),
+        )
+        .unwrap();
+    assert_eq!(
+        wire::decode_reply(&bad).unwrap(),
+        serde_json::json!({"t": "error", "rule": "payload-malformed"})
+    );
+}

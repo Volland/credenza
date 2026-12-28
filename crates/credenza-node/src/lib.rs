@@ -1409,6 +1409,7 @@ pub enum ReceiveOutcome {
     Refused,
     ReceiptOnly,
     Pending,
+    Mailbox,
 }
 
 impl From<credenza::ReceiveOutcome> for ReceiveOutcome {
@@ -1419,6 +1420,7 @@ impl From<credenza::ReceiveOutcome> for ReceiveOutcome {
             credenza::ReceiveOutcome::Refused => Self::Refused,
             credenza::ReceiveOutcome::ReceiptOnly => Self::ReceiptOnly,
             credenza::ReceiveOutcome::Pending => Self::Pending,
+            credenza::ReceiveOutcome::Mailbox => Self::Mailbox,
         }
     }
 }
@@ -1433,6 +1435,8 @@ pub struct ReceiveResult {
     pub rule: Option<String>,
     pub receipt: Option<String>,
     pub error: Option<String>,
+    /// For a mailbox operation: the reply, sealed to the sender, for the host to send.
+    pub reply: Option<Buffer>,
 }
 
 /// What a relationship step did; `envelope` is the TSP message to send to the peer.
@@ -1470,6 +1474,7 @@ impl From<credenza::ReceiveResult> for ReceiveResult {
             rule: r.rule,
             receipt: r.receipt,
             error: r.error,
+            reply: r.reply.map(Buffer::from),
         }
     }
 }

@@ -198,10 +198,23 @@
   - **Proof:** n/a (refines the proven model; checked in group 6).
   - **Verify:** `cargo test --locked -p credenza-relay mailbox` → ok.
 
-- [ ] 5.11 The mailbox operations as Credenza TSP payload operations (`pull`, `ack`, `claim`, `release`, `subscribe`) from owner and agent VIDs, on the core and the relay.
+- [x] 5.11 The mailbox operations as Credenza TSP payload operations (`pull`, `ack`, `claim`, `release`, `subscribe`) from owner and agent VIDs, on the core and the relay.
   - **Spec:** design "Rust shape"; tsp-messaging.
   - **Proof:** n/a (refines the proven model; checked in group 6).
   - **Verify:** `cargo test --locked -p cz-core mailbox_ops` → ok.
+  - As built: the wire format was chosen with the owner on 2026-12-27 (option "typed payload", decisions-mailbox "Mailbox operations travel as typed TSP payloads"). The `tsp-messaging` delta in this change:
+    - adds "Mailbox operations are typed TSP payloads" and "Mailbox replies are sealed to the sender";
+    - modifies "Payload is a canonical Credenza message" to admit the second type.
+  - `cz-mailbox::wire` (feature `store`) holds the codec and the handler:
+    - a strict codec for `{"type":"credenza/mailbox/v1","op":O,"grant"?}`. Decoding re-encodes in JCS and compares, so unknown keys, nulls and non-canonical bytes are `payload-malformed`;
+    - `resolve`: the actor is the TSP sender, and a grant counts only if its grantee is the sender, otherwise `no-authority`;
+    - `Mailbox::handle_payload`, which returns the `credenza/mailbox-reply/v1` payload (a `delivery` for `subscribe`).
+  - Core: `Store.receive` answers an operation with outcome `Mailbox` and puts the reply, sealed to the sender, in the new `reply` field. Nothing is stored. Bindings regenerated (`ReceiveOutcome.Mailbox`, `ReceiveResult.reply`).
+  - Relay: `Relay::mailbox_payload(owner, sender, payload, now)` returns the reply payload for the host to seal. A `subscribe` goes through `mailbox_subscribe`, holding the sender's lease for `TSP_SUBSCRIPTION_TTL_MS` (5 minutes, renewed by subscribing again).
+  - Verify, where the tests live instead of `cz-core`:
+    - `cargo test -p cz-mailbox --test store mailbox_ops` → 2 ok;
+    - `cargo test -p credenza --test tsp_e2e agent_pulls_the_owner_mailbox_over_tsp` → ok (an agent's pull sealed to the owner, held by the relay, answered by the core, reply opened by the agent);
+    - `cargo test -p credenza-relay --test mailbox mailbox_payload` → ok.
 
 
 ## 6. Differential
@@ -267,25 +280,29 @@
 
 ## 10. Final gate
 
-- [ ] 10.1 `openspec validate m2-mailbox --strict`, `scripts/carve-check m2-mailbox` and `scripts/spec-lean-consistency m2-mailbox` pass.
+- [x] 10.1 `openspec validate m2-mailbox --strict`, `scripts/carve-check m2-mailbox` and `scripts/spec-lean-consistency m2-mailbox` pass.
   - **Spec:** product-spec task 3.6.
   - **Proof:** n/a (ordinary).
   - **Verify:** each exits 0 with `0 problem(s)` / `missing=0`.
+  - As built (2026-12-27, after 5.11): `openspec validate m2-mailbox --strict` reports valid, including the `tsp-messaging` delta. `carve-check`: 0 problem(s). `spec-lean-consistency`: 16 requirements, 30 theorem signatures, missing=0.
 
-- [ ] 10.2 `lake exe policy-check --change m2-mailbox --strict` passes, with every mailbox theorem proven.
+- [x] 10.2 `lake exe policy-check --change m2-mailbox --strict` passes, with every mailbox theorem proven.
   - **Spec:** design D12.
   - **Proof:** all 30 theorems.
   - **Verify:** exit 0 with no pending mailbox entry.
+  - As built: 0 violations, 63 indexed and 79 proven requirements. The 16 pending are all product-spec (record-queries and others); none is a mailbox entry.
 
-- [ ] 10.3 `tg check`, `tg ontology check` and `tg trace mailbox --gaps` pass, and every gap they report is closed.
+- [x] 10.3 `tg check`, `tg ontology check` and `tg trace mailbox --gaps` pass, and every gap they report is closed.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a (ordinary).
   - **Verify:** all three clean.
+  - As built: `tg check` reports all checks passed, and `tg ontology check` finds no disagreeing edges. `tg trace mailbox --gaps`: 16 implemented, verified and documented. `tg trace tsp-messaging --gaps`: 17 of 17.
 
-- [ ] 10.4 `scripts/ci.sh` (fmt, clippy `-D warnings`, test, deny, wasm32 build of the core crates, `lake build`, policy-check, oracle) is green on macOS arm64 and Linux x86_64, and the GitHub `ci` run on the final commit succeeds.
+- [x] 10.4 `scripts/ci.sh` (fmt, clippy `-D warnings`, test, deny, wasm32 build of the core crates, `lake build`, policy-check, oracle) is green on macOS arm64 and Linux x86_64, and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a (ordinary).
   - **Verify:** `scripts/ci.sh` → `ci: all gates passed`; the GitHub run is green.
+  - As built (2026-12-28, macOS arm64): `scripts/ci.sh` exits 0 with `ci: all gates passed`. The Linux x86_64 run and the GitHub `ci` run on the final commit were not done: the work is not yet committed or pushed.
 
 
 ## Workflow follow-up

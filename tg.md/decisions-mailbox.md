@@ -223,4 +223,25 @@ Built for task 5.10: `unfetchedTtl` lives in the relay's system file; open files
 - motivated_by:: [[decisions-mailbox#Unfetched owner-custody payloads expire]] {weight: primary, since: "m2-mailbox 5.10"}
 - motivated_by:: [[decisions-relay#Open on demand with an LRU of handles]]
 
-A subscription is a sequence of `Relay::mailbox_subscribe` steps: each opens or renews the subscriber's lease and returns that step's delivery, and the step that ends with `grant-revoked` releases it. The push loop that drives the steps over TSP comes with task 5.11.
+A subscription is a sequence of `Relay::mailbox_subscribe` steps: each opens or renews the subscriber's lease and returns that step's delivery, and the step that ends with `grant-revoked` releases it. Over TSP, each `subscribe` operation is one step (see [[decisions-mailbox#Mailbox operations travel as typed TSP payloads]]).
+
+## Mailbox operations travel as typed TSP payloads
+
+Built for task 5.11: an operation is its own strict payload type, `credenza/mailbox/v1`, sent by the TSP sender the envelope authenticated. It is answered with a reply sealed back to that sender, and never stored.
+
+- motivated_by:: [[decisions-tsp#Payload is JCS JSON with a type tag]] {weight: primary, since: "m2-mailbox 5.11"}
+- motivated_by:: [[decisions-mailbox#An arrival is the ingest transaction]]
+
+<option id="typed-op-payload" outcome="chosen">
+
+A second payload type, versioned through `type` as the payload decision intends. An operation is not a record, so reading or acking the mailbox adds nothing to it. The envelope already authenticates the sender, so the operation needs no author signature.
+
+</option>
+
+<option id="ops-as-records" outcome="rejected">
+
+Operations as signed messages to a built-in protocol, like `credenza:grants`. That fits the existing payload rule, but every pull or ack would be ingested, so readers would add entries to the log they read.
+
+</option>
+
+On the owner's core, `Store.receive` answers an operation with outcome `mailbox` and returns the reply, sealed to the sender, in `reply`. On the relay, `Relay::mailbox_payload` returns the reply payload for the host to seal, as `onboard_payload` does, and a `subscribe` opens or renews the sender's lease for 5 minutes. Each `subscribe` is one step: the subscriber renews it by subscribing again with the last sequence it received, and the relay does not push entries on its own.

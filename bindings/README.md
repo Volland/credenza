@@ -61,8 +61,10 @@ behind it are ADR 0020 (adr:0020, all communication is TSP) and ADR 0021 (adr:00
   and returns `Sealed{to, endpoint, bytes}` for the host to send; on an unknown-owner answer from
   the relay, seal again with `refresh`. `Store.receive(owner, envelope, resolver, fetch, inputs,
   now_ms)` opens a message sealed to the store's owner and admits it, returning a
-  `ReceiveResult` (outcome admitted, existing, refused, receiptOnly or pending for a chunk or a
-  message waiting for chunks); `Store.expire_uploads(now_ms)` ends incomplete uploads.
+  `ReceiveResult` (outcome admitted, existing, refused, receiptOnly, pending for a chunk or a
+  message waiting for chunks, or mailbox for a `credenza/mailbox/v1` operation, answered and never
+  stored, whose reply sealed to the sender is in `reply`); `Store.expire_uploads(now_ms)` ends
+  incomplete uploads.
 - Relay and relationships: `OwnerDid.onboard_payload(assertion_key, delegation, now_ms)` builds the
   relay's `onboard` payload (the log signed for import and the node delegation write) and
   `OwnerDid.offboard_payload(assertion_key, grant_id, now_ms)` the revocation that offboards; the

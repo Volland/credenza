@@ -373,6 +373,7 @@ export declare const enum ReceiveOutcome {
   Refused = 'refused',
   ReceiptOnly = 'receiptOnly',
   Pending = 'pending',
+  Mailbox = 'mailbox',
 }
 
 export interface ReceiveResult {
@@ -384,6 +385,8 @@ export interface ReceiveResult {
   rule?: string
   receipt?: string
   error?: string
+  /** For a mailbox operation: the reply, sealed to the sender, for the host to send. */
+  reply?: Buffer
 }
 
 export declare const enum RecordOp {

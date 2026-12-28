@@ -16,7 +16,7 @@ workspace = true
 # which builds for bare wasm32; with it, a browser build links the OPFS host for randomness, as
 # cz-query does.
 default = ["store"]
-store = ["dep:cz-store", "dep:cz-ingest", "dep:cz-protocol", "dep:serde_json", "dep:thiserror"]
+store = ["dep:cz-store", "dep:cz-ingest", "dep:cz-protocol", "dep:cz-crypto", "dep:serde", "dep:serde_json", "dep:thiserror"]
 
 [dependencies]
 cz-model.workspace = true
@@ -25,6 +25,9 @@ cz-authz.workspace = true
 cz-store = { workspace = true, optional = true }
 cz-ingest = { workspace = true, optional = true }
 cz-protocol = { workspace = true, optional = true }
+# The TSP wire form of operations and replies (module `wire`): JCS and strict serde.
+cz-crypto = { workspace = true, optional = true }
+serde = { workspace = true, features = ["derive"], optional = true }
 serde_json = { workspace = true, features = ["std"], optional = true }
 thiserror = { workspace = true, features = ["std"], optional = true }
 

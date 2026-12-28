@@ -4914,10 +4914,11 @@ public struct ReceiveResult: Equatable, Hashable {
     public var rule: String?
     public var receipt: String?
     public var error: String?
+    public var reply: Data?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(outcome: ReceiveOutcome, sender: String?, recordCid: String?, witnessJson: String?, stage: String?, rule: String?, receipt: String?, error: String?) {
+    public init(outcome: ReceiveOutcome, sender: String?, recordCid: String?, witnessJson: String?, stage: String?, rule: String?, receipt: String?, error: String?, reply: Data?) {
         self.outcome = outcome
         self.sender = sender
         self.recordCid = recordCid
@@ -4926,6 +4927,7 @@ public struct ReceiveResult: Equatable, Hashable {
         self.rule = rule
         self.receipt = receipt
         self.error = error
+        self.reply = reply
     }
 
     
@@ -4951,7 +4953,8 @@ public struct FfiConverterTypeReceiveResult: FfiConverterRustBuffer {
                 stage: FfiConverterOptionString.read(from: &buf), 
                 rule: FfiConverterOptionString.read(from: &buf), 
                 receipt: FfiConverterOptionString.read(from: &buf), 
-                error: FfiConverterOptionString.read(from: &buf)
+                error: FfiConverterOptionString.read(from: &buf), 
+                reply: FfiConverterOptionData.read(from: &buf)
         )
     }
 
@@ -4964,6 +4967,7 @@ public struct FfiConverterTypeReceiveResult: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.rule, into: &buf)
         FfiConverterOptionString.write(value.receipt, into: &buf)
         FfiConverterOptionString.write(value.error, into: &buf)
+        FfiConverterOptionData.write(value.reply, into: &buf)
     }
 }
 
@@ -6201,6 +6205,7 @@ public enum ReceiveOutcome: Equatable, Hashable {
     case refused
     case receiptOnly
     case pending
+    case mailbox
 
 
 
@@ -6232,6 +6237,8 @@ public struct FfiConverterTypeReceiveOutcome: FfiConverterRustBuffer {
         
         case 5: return .pending
         
+        case 6: return .mailbox
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -6258,6 +6265,10 @@ public struct FfiConverterTypeReceiveOutcome: FfiConverterRustBuffer {
         
         case .pending:
             writeInt(&buf, Int32(5))
+        
+        
+        case .mailbox:
+            writeInt(&buf, Int32(6))
         
         }
     }
