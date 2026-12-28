@@ -522,7 +522,7 @@ Feeds M0 oracle kinds `decide` and `route`. The compiler is checked differential
 
 #### Open questions
 
-- **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language. To be decided in `m3-named-queries`.
+- **→ m3-named-queries** (owner: Volodymyr Pavlyshyn). Settled 2026-12-28: a SPARQL text subset (m3-named-queries D1).
 
 ### grant-lifecycle
 
@@ -2795,8 +2795,8 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 - owner-sync: **Erasure log replication.** Replicate the owner's erasure log to the relay so restores on a new device replay later erasures.
 - owner-sync: **Merged statements are re-checked** (adr:0024).
 
-**m3-named-queries** (1)
-- protocol-definitions: The exact template language for named queries: a SPARQL basic-graph-pattern subset or a JSON pattern language.
+**m3-named-queries** (0)
+- protocol-definitions: settled 2026-12-28, a SPARQL text subset (m3-named-queries D1).
 
 **m3-mcp** (3)
 - agent-access: Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)?

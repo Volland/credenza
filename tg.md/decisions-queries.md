@@ -97,7 +97,7 @@ Wall-clock budgets. Whether they trip depends on load, and that is a timing chan
 
 ## A small named-query language
 
-Carried for context: the language itself is specified and built by `m3-named-queries`; this change fixes only its types (D9).
+Carried for context: the language itself is specified and built by `m3-named-queries`; this change fixes only its types (D9). The surface syntax and the cost model are decided in [[decisions-named-queries#Named queries use a SPARQL text subset]].
 
 Named queries are basic graph patterns with variables and parameters, equality filters, projection, `ORDER BY` over projected variables with `(addedAt, id)` as the tiebreak, and `LIMIT`. This is a SPARQL subset that is small enough to model in Lean (ADR 0005 risk). The protocol compiler rejects anything outside it.
 
