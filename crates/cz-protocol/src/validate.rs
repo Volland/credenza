@@ -214,6 +214,7 @@ pub fn validate_with(doc: &ProtocolDoc, pins: &PinManifest) -> Result<(), Protoc
     for t in &doc.types {
         check_type(doc, t, pins)?;
     }
+    crate::named::check_queries(doc)?;
     Ok(())
 }
 

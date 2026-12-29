@@ -59,6 +59,11 @@ function = "parse_protocol_doc"
 target = "fuzz_protocol_doc"
 
 [[parser]]
+crate = "cz-protocol"
+function = "parse_named_query"
+target = "fuzz_named_query"
+
+[[parser]]
 crate = "cz-model"
 function = "decode_payload"
 target = "fuzz_payload"

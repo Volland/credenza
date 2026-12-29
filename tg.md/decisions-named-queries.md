@@ -86,3 +86,43 @@ Ceilings as relay or owner settings: an install could succeed on one host and fa
 D5: one step per triple examined while joining a pattern, and `bindings` is the size of the largest intermediate binding set, so `evalNamed` takes no clock and the Rust evaluator increments the same counters at the same points.
 
 - motivated_by:: [[decisions#Lean-guided specification]] {weight: primary}
+
+## Where limits are checked in the Lean model
+
+Built for tasks 2.1 and 2.2: steps are charged per pattern before the join and bindings are checked after it, so the first limit reached (steps, then bindings, then rows) is the one reported, and the Rust evaluator must check at the same points.
+
+`gateNamed` answers `UnknownQuery` for an undeclared or unapproved hash, `NoAuthority` for a grant without `query` on the protocol, and `InvalidQuery "args"` when the arguments do not name exactly the declared parameters.
+
+- motivated_by:: [[decisions-named-queries#The cost model is part of the Lean model]]
+- motivated_by:: [[decisions#Lean-guided specification]] {weight: secondary}
+
+A template without `LIMIT` takes `rows + 1` as its limit, the least value that still shows an oversized result as `BudgetExceeded rows` instead of cutting it (D3); the Rust parser must produce the same `limit`.
+
+The oracle kind `query-named` takes one state or two (`stateB`, equal datasets) and answers a `Response` or both. Its 30 hand-written queries run over one contact graph whose invisible entry reuses the visible IRI `c1`, with budgets at cost − 1, cost and cost + 1; the expected results were worked out by hand and the model reproduces all of them.
+
+## The Rust template parser mirrors the Lean parser
+
+Built for task 5.1: `cz_protocol::named::parse_named_query` tokenizes and parses the same subset in the same order as `Credenza.Query.parse` and returns the model's `NamedQuery`, so the differential run compares parsed queries, not text.
+
+The one deliberate difference is a `LIMIT` beyond `u64`, which saturates where the model's `Nat` is unbounded; install refuses both. The parser is registered in the fuzz registry as `fuzz_named_query`.
+
+- motivated_by:: [[decisions-named-queries#Named queries use a SPARQL text subset]]
+- motivated_by:: [[decisions-m0#M0 toolchain decisions#Parser-fuzzing registry]]
+
+## Install checks a protocol's named queries
+
+Built for task 5.2: a protocol may carry a `queries` member, and install refuses a missing or over-ceiling budget, a `LIMIT` above `maxRows`, wrong `params`, and any predicate or class outside its own shapes.
+
+Each refusal is an `InvalidProtocol` at `/queries/<id>/<member>` naming the query. "The protocol's types" means the shapes' `sh:path`, `sh:class` and `sh:targetClass` terms; a variable predicate is allowed because the dataset is already the protocol's own. Parameters carry names only, because the model has no parameter types.
+
+- motivated_by:: [[decisions-named-queries#Rows over the budget are an error and LIMIT must fit]]
+- motivated_by:: [[decisions-named-queries#Budget ceilings are fixed by the protocol rules]]
+
+## The Rust evaluator counts at the model's points
+
+Built for task 5.3: `cz_query::named::run_named` charges `bindings × |dataset|` steps before each pattern's join, checks the binding set after it and the rows at the end, so the first limit reached is the one the Lean model reports.
+
+It sees only the grantee view's dataset, never the owner file, and reads no clock. Sorting is stable and bytewise, the same order as the model's string comparison.
+
+- motivated_by:: [[decisions-named-queries#Where limits are checked in the Lean model]]
+- motivated_by:: [[decisions-named-queries#The cost model is part of the Lean model]]

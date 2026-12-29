@@ -22,6 +22,7 @@ pub mod doc;
 pub mod duration;
 pub mod error;
 pub mod identity;
+pub mod named;
 pub mod predicates;
 pub mod rules;
 pub mod shapes;
@@ -41,6 +42,7 @@ pub use compile::{Compiled, Response, Retention, TypeSpec, check, compile, compi
 pub use doc::{ProtocolDoc, parse_protocol_doc};
 pub use error::{InvalidProtocol, ProtocolError, UnsupportedShape};
 pub use identity::{ProtocolId, protocol_hash};
+pub use named::{NamedParseError, parse_named_query};
 pub use predicates::{PredicateError, Predicates};
 pub use shapes::{ShapeError, Shapes};
 pub use system::{

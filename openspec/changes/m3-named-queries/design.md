@@ -110,7 +110,7 @@ Each requirement is covered by its `Machine-checked` and `Differential` scenario
 namespace Credenza.Query
 
 -- Types are fixed by m1-records-api (D9). This change gives these bodies.
-def parse : String → Except ParseError NamedQuery           -- the SPARQL subset (D1)
+def parse (hash protocol : Hash) (budget : (rows : Nat) × (steps : Nat) × Nat) (text : String) : Except ParseError NamedQuery  -- the SPARQL subset (D1)
 def gateNamed (s : QState) (p : Principal) : Req → Except Err (Option (NamedQuery × List (String × String)))
 def evalNamed (ds : List (String × String × String)) (q : NamedQuery) (args : List (String × String))
   : Except Limit (List (List (String × String)))            -- fuel = q.budget.steps (D5)
@@ -118,16 +118,18 @@ def stepsUsed (ds : List (String × String × String)) (q : NamedQuery) (args : 
 
 -- Theorems (CredenzaProofs.Query.Named)
 theorem named_needs_approval : respond s p (.named pr qid args) t ≠ .error .unknownQuery →
-  qid ∈ s.approved ∧ (pr, qid) ∈ declaredIds s
+  (∃ nq, (pr, nq) ∈ s.namedQueries ∧ nq.hash = qid) ∧ qid ∈ s.approved
 theorem named_needs_query_action : respond s (.grantee g) (.named pr qid args) t = .bindings bs →
-  .query ∈ (leafScope s.authz g).actions ∧ (leafScope s.authz g).protocol = pr
+  .query ∈ g.scope.actions ∧ g.scope.protocol = pr
 theorem named_dataset_restricted : respond s p (.named pr qid args) t = .bindings bs → b ∈ bs →
-  ∀ v ∈ b.map (·.2), v ∈ termsOf (datasetOf (viewSet s p t t)) ∨ v ∈ args.map (·.2)
+  ∀ v ∈ b.map (·.2), (∃ tr ∈ datasetOf (viewSet s p t t), v = tr.1 ∨ v = tr.2.1 ∨ v = tr.2.2) ∨ v ∈ args.map (·.2)
 theorem named_noninterference : datasetOf (viewSet s p t t) = datasetOf (viewSet s' p t t) →
-  gateNamed s p r = gateNamed s' p r → respond s p r t = respond s' p r t
+  gateNamed s p (.named pr qid args) = gateNamed s' p (.named pr qid args) →
+  respond s p (.named pr qid args) t = respond s' p (.named pr qid args) t
 theorem budget_deterministic : datasetOf (viewSet s p t t) = datasetOf (viewSet s' p t t) →
-  gateNamed s p r = gateNamed s' p r →
-  respond s p r t = .error (.budgetExceeded l) → respond s' p r t = .error (.budgetExceeded l)
+  gateNamed s p (.named pr qid args) = gateNamed s' p (.named pr qid args) →
+  respond s p (.named pr qid args) t = .error (.budgetExceeded l) →
+  respond s' p (.named pr qid args) t = .error (.budgetExceeded l)
 theorem budget_respected : evalNamed ds q args = .ok bs → bs.length ≤ q.budget.1 ∧ stepsUsed ds q args ≤ q.budget.2.1
 
 end Credenza.Query

@@ -3,6 +3,7 @@ Requests and responses: validation, the named-query gate, evaluation over the vi
 (design D2, D3, D9). `respond = eval ∘ viewSet` after validation and the gate. Verified module.
 -/
 import Credenza.Query.View
+import Credenza.Query.Named
 
 namespace Credenza.Query
 open Credenza.Authz
@@ -23,24 +24,31 @@ def validate : Req → Time → Except Err Unit
   | .read _, _ => .ok ()
   | .named _ _ _, _ => .ok ()
 
-/-- The named-query gate. No protocol declares a named query in this change, so every named
-request answers `unknownQuery`; `m3-named-queries` resolves `proto`/`qid` in `s.namedQueries`. -/
-def gateNamed (_s : QState) (_p : Principal) :
+/-- The named-query gate (design D2 of `m3-named-queries`). A request resolves `qid` among the
+queries declared by protocol `proto`; an undeclared or unapproved query answers `unknownQuery`
+(a query is approved by its hash, so a changed body is a different, unapproved hash). A grantee
+whose grant lacks the `query` action for `proto` answers `noAuthority`. The arguments must name
+exactly the declared parameters, else `invalidQuery "args"`. The owner passes the same
+declared-and-approved check. A revoked or expired grant is not judged here: its view is empty. -/
+def gateNamed (s : QState) (p : Principal) :
     Req → Except Err (Option (NamedQuery × List (String × String)))
-  | .named _ _ _ => .error .unknownQuery
+  | .named pr qid args =>
+    match s.namedQueries.find? (fun e => e.1 == pr && e.2.hash == qid) with
+    | none => .error .unknownQuery
+    | some (_, nq) =>
+      if !(s.approved.contains qid) then .error .unknownQuery
+      else
+        let authorized : Bool := match p with
+          | .owner => true
+          | .grantee g => g.scope.actions.contains .query && g.scope.protocol == pr
+        if !authorized then .error .noAuthority
+        else if !(nq.params.all (fun x => args.any (·.1 == x)) &&
+                  args.all (fun a => nq.params.contains a.1)) then .error (.invalidQuery "args")
+        else .ok (some (nq, args))
   | _ => .ok none
 
 /-- The dataset a named query runs over: the named graphs of the view. -/
 def datasetOf (view : List Entry) : List (String × String × String) := view.flatMap (·.graph)
-
-/-- Named-query evaluation. Its body and theorems belong to `m3-named-queries`; no proof of this
-change depends on it, and `gateNamed` never lets a request reach it.
-
-The design declares it `opaque`. The proof policy forbids `opaque` in verified modules
-(`verified-total`), so it is an irreducible total placeholder instead. -/
-@[irreducible] def evalNamed (_ds : List (String × String × String)) (_q : NamedQuery)
-    (_args : List (String × String)) : Except Limit (List (List (String × String))) :=
-  .ok []
 
 /-- One page of a query over a view: the matching rows strictly after the cursor, at most
 `limit` of them; `total` counts every matching row; `next` is the key of the last row when more

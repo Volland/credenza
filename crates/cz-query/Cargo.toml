@@ -31,6 +31,7 @@ base64ct.workspace = true
 thiserror = { workspace = true, features = ["std"] }
 
 [dev-dependencies]
+cz-protocol.workspace = true
 # The query suite (tests/suite) signs its messages with deterministic composite keys, and issues
 # and revokes grants through ingest (task 5.4a).
 cz-crypto.workspace = true

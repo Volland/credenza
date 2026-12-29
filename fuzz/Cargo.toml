@@ -91,6 +91,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "fuzz_named_query"
+path = "fuzz_targets/fuzz_named_query.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "fuzz_envelope"
 path = "fuzz_targets/fuzz_envelope.rs"
 test = false

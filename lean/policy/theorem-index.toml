@@ -325,3 +325,20 @@ theorems = ["Credenza.Mailbox.relay_owner_custody_opaque", "Credenza.Mailbox.opa
 spec = "mailbox"
 name = "Unfetched owner-custody payloads expire on the relay"
 theorems = ["Credenza.Mailbox.unfetched_blob_expires", "Credenza.Mailbox.unfetched_blob_kept"]
+
+# record-queries, named part (m3-named-queries): theorems in lean/CredenzaProofs/Query/Named.lean
+
+[[requirement]]
+spec = "record-queries"
+name = "Named queries require approval and the query action"
+theorems = ["Credenza.Query.named_needs_approval", "Credenza.Query.named_needs_query_action"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Named queries see only the grantee view"
+theorems = ["Credenza.Query.named_dataset_restricted", "Credenza.Query.named_noninterference"]
+
+[[requirement]]
+spec = "record-queries"
+name = "Query budgets are deterministic"
+theorems = ["Credenza.Query.budget_deterministic", "Credenza.Query.budget_respected"]

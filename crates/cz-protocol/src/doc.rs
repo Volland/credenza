@@ -18,6 +18,8 @@
 //!    }
 //!  },
 //!  "predicates": { … },
+//!  "queries": {"byCity": {"template": "SELECT ?s WHERE { ?s <…> $city }", "params": ["city"],
+//!              "maxRows": 100, "maxSteps": 10000, "maxBindings": 1000}},   // optional (M3)
 //!  "proof": { … }}                             // optional, outside the hash
 //! ```
 //!
@@ -97,6 +99,19 @@ pub struct TypeDecl {
     pub required_strength: Option<Strength>,
 }
 
+/// A named query as declared: its template and budgets. A missing budget parses (`None`) and is
+/// refused at install, naming the query (m3-named-queries task 5.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryDecl {
+    pub id: String,
+    pub pointer: String,
+    pub template: String,
+    pub params: Vec<String>,
+    pub max_rows: Option<u64>,
+    pub max_steps: Option<u64>,
+    pub max_bindings: Option<u64>,
+}
+
 /// A parsed protocol document. Closed: every member is known, or parsing fails with a pointer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProtocolDoc {
@@ -107,6 +122,8 @@ pub struct ProtocolDoc {
     /// Every type, parents before children, siblings in key order.
     pub types: Vec<TypeDecl>,
     pub predicates: Predicates,
+    /// The named queries, by id.
+    pub queries: Vec<QueryDecl>,
     /// The document as given (its `proof` included).
     pub value: Value,
 }
@@ -126,7 +143,7 @@ pub const TYPE_KEYWORDS: [&str; 11] = [
     "requiredStrength",
 ];
 
-const TOP_KEYWORDS: [&str; 8] = [
+const TOP_KEYWORDS: [&str; 9] = [
     "@context",
     "type",
     "uri",
@@ -134,8 +151,84 @@ const TOP_KEYWORDS: [&str; 8] = [
     "allowCustodyChange",
     "structure",
     "predicates",
+    "queries",
     "proof",
 ];
+
+const QUERY_KEYWORDS: [&str; 5] = ["template", "params", "maxRows", "maxSteps", "maxBindings"];
+
+/// The most named queries a protocol declares.
+pub const MAX_QUERIES: usize = 64;
+
+fn budget_at(q: &Map<String, Value>, key: &str, ptr: &str) -> Result<Option<u64>, ProtocolError> {
+    match q.get(key) {
+        None => Ok(None),
+        Some(v) => v.as_u64().map(Some).ok_or_else(|| {
+            invalid(
+                child(ptr, key),
+                format!("{key} must be a non-negative integer"),
+            )
+        }),
+    }
+}
+
+fn parse_queries(v: &Value, ptr: &str) -> Result<Vec<QueryDecl>, ProtocolError> {
+    let o = v
+        .as_object()
+        .ok_or_else(|| invalid(ptr, "queries must be an object of named queries"))?;
+    if o.len() > MAX_QUERIES {
+        return Err(invalid(
+            ptr,
+            format!("more than {MAX_QUERIES} named queries"),
+        ));
+    }
+    let mut ids: Vec<&String> = o.keys().collect();
+    ids.sort();
+    let mut out = Vec::new();
+    for id in ids {
+        let p = child(ptr, id);
+        if !is_type_name(id) {
+            return Err(invalid(&p, format!("malformed query id {id}")));
+        }
+        let q = o
+            .get(id)
+            .and_then(Value::as_object)
+            .ok_or_else(|| invalid(&p, format!("query {id} must be an object")))?;
+        for k in q.keys() {
+            if !QUERY_KEYWORDS.contains(&k.as_str()) {
+                return Err(invalid(child(&p, k), format!("unknown keyword {k}")));
+            }
+        }
+        let template = q
+            .get("template")
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid(child(&p, "template"), format!("query {id} has no template")))?
+            .to_string();
+        let mut params = Vec::new();
+        if let Some(a) = q.get("params") {
+            let pp = child(&p, "params");
+            let a = a
+                .as_array()
+                .ok_or_else(|| invalid(&pp, "params must be an array of names"))?;
+            for (i, x) in a.iter().enumerate() {
+                let name = x.as_str().filter(|n| is_type_name(n)).ok_or_else(|| {
+                    invalid(child(&pp, &i.to_string()), "malformed parameter name")
+                })?;
+                params.push(name.to_string());
+            }
+        }
+        out.push(QueryDecl {
+            id: id.clone(),
+            pointer: p.clone(),
+            template,
+            params,
+            max_rows: budget_at(q, "maxRows", &p)?,
+            max_steps: budget_at(q, "maxSteps", &p)?,
+            max_bindings: budget_at(q, "maxBindings", &p)?,
+        });
+    }
+    Ok(out)
+}
 
 /// Whether `s` may name a type.
 pub fn is_type_name(s: &str) -> bool {
@@ -457,6 +550,10 @@ pub fn parse_value(value: Value) -> Result<ProtocolDoc, ProtocolError> {
         Some(v) => parse_predicates(v, "/predicates")?,
         None => Predicates::default(),
     };
+    let queries = match o.get("queries") {
+        Some(v) => parse_queries(v, "/queries")?,
+        None => Vec::new(),
+    };
     Ok(ProtocolDoc {
         contexts,
         uri,
@@ -464,6 +561,7 @@ pub fn parse_value(value: Value) -> Result<ProtocolDoc, ProtocolError> {
         allow_custody_change,
         types,
         predicates,
+        queries,
         value,
     })
 }

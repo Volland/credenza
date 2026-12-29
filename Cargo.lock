@@ -1172,6 +1172,7 @@ dependencies = [
  "cz-ingest",
  "cz-model",
  "cz-oracle",
+ "cz-protocol",
  "cz-store",
  "cz-store-native",
  "cz-store-opfs",
