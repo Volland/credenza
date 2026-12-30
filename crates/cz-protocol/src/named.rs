@@ -408,6 +408,7 @@ fn ceiling(q: &QueryDecl, key: &str, value: Option<u64>, max: u64) -> Result<u64
 /// # Errors
 ///
 /// `InvalidProtocol` at the first offending query member.
+// @tg: implements:: [[openspec:protocol-definitions#Named queries are declared with budgets]]
 pub(crate) fn check_queries(doc: &ProtocolDoc) -> Result<(), ProtocolError> {
     let vocab = if doc.queries.is_empty() {
         None
