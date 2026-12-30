@@ -107,7 +107,7 @@
   - **Proof:** all six theorems.
   - **Verify:** exit 0 with no pending entry of this change.
 
-- [ ] 7.3 `scripts/ci.sh` is green and the GitHub `ci` run on the final commit succeeds.
+- [x] 7.3 `scripts/ci.sh` is green and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a (ordinary).
   - **Verify:** `scripts/ci.sh` → `ci: all gates passed`; the GitHub run is green.
