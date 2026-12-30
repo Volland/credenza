@@ -186,7 +186,7 @@ No M0 oracle kind is fed: storage holds no authorization logic.
 
 #### Open questions
 
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether erasure of `custody: owner` content must also propagate to the relay's receipts. Receipts hold no content, so it probably does not.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). No: receipts hold no content, so a shred of owner-custody content changes nothing in them (m3-sync D6).
 
 ### record-ingest
 
@@ -882,7 +882,7 @@ A stranger waits for the owner, and chains stop at owner → agent → sub-agent
 
 #### Open questions
 
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). They sync: a relay receipt of any kind is a `receipt` statement in the relay → owner change set (m3-sync D5).
 
 ### identity-resolution
 
@@ -2418,6 +2418,11 @@ theorem sync_before_revocation_stable : t < tr → importCS (sd.revokeDelegation
 theorem merge_preserves_valid : m ∈ (merge sd cs t).stmts → m ∉ sd.stmts →
   ∃ st ∈ cs.stmts, st.sid = m.stmt.sid ∧ st.valid = m.stmt.valid
 theorem merge_records_origin : m ∈ (merge sd cs t).stmts → m ∉ sd.stmts → m.localTx = t ∧ m.bundle = cs.bundle
+theorem merge_rechecked : importCS sd cs t = .ok sd' → m ∈ sd'.stmts → m ∉ sd.stmts → ingestOk sd m.stmt
+theorem recheck_refusal_unchanged : (∃ st ∈ cs.stmts, ¬ ingestOk sd st) → PassesAuthAndParts sd cs t →
+  importCS sd cs t = .refused "sync/ingest-check"
+theorem erasure_log_exported : r ∈ o.erasureLog → c < r.tx → r ∈ (exportOwner o c).erasures
+theorem restore_replays_erasures : r ∈ o.erasureLog → FullExchange o rl o' rl' → contentReadable (restore rl'.erasures b) r.graph = false
 end Credenza.Sync
 ```
 
@@ -2463,14 +2468,16 @@ end Credenza.Sync
 | Erasure propagates through sync | m3-sync |
 | Revoked node delegation stops sync | m3-sync |
 | Merge preserves valid time and origin | m3-sync |
+| Merged statements pass the ingest checks | m3-sync |
+| The erasure log reaches the relay | m3-sync |
 
 #### Open questions
 
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)? The current spec includes them, so the owner gets one history.
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Erasure log replication.** owner-storage keeps the owner's signed erasure requests in an erasure log that restore replays ("Erasures survive restore"). m3-sync must replicate that log to the relay so a restore on a new device can replay erasures made after the backup; decide whether this extends "Erasure propagates through sync" or is a new requirement.
-- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Merged statements are re-checked** (adr:0024). Add the requirement that owner-sync re-runs the compiled protocol, grant and policy checks on every merged statement before the merge commits, with its Lean theorem and oracle kind.
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Receipts.** Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). They belong in the relay → owner change set, so the owner has one history (m3-sync D5).
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Drift during long gaps.** Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). Cursors are per peer: a new node VID starts at 0, and the same node VID after a re-issued delegation continues from its cursor (m3-sync D4).
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **P14 scope.** Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). Yes: P14 must model statement ids as content hashes of (graph, op, origin, originTx); without it `merge_idempotent` cannot be proven (m3-sync D7).
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Erasure log replication.** Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). A new requirement, "The erasure log reaches the relay" (m3-sync D3).
+- **→ m3-sync** (owner: Volodymyr Pavlyshyn). **Merged statements are re-checked** (adr:0024). Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). A new requirement, "Merged statements pass the ingest checks" (m3-sync D2).
 
 ### agent-access
 
@@ -2741,6 +2748,8 @@ Authoritative assignment of every requirement to the change that implements it (
 | m3-sync | owner-sync | Erasure propagates through sync |
 | m3-sync | owner-sync | Revoked node delegation stops sync |
 | m3-sync | owner-sync | Merge preserves valid time and origin |
+| m3-sync | owner-sync | Merged statements pass the ingest checks |
+| m3-sync | owner-sync | The erasure log reaches the relay |
 | m3-named-queries | protocol-definitions | Named queries are declared with budgets |
 | m3-named-queries | record-queries | Named queries require approval and the query action |
 | m3-named-queries | record-queries | Named queries see only the grantee view |
@@ -2786,14 +2795,8 @@ None: spec-only, greenfield.
 
 Each open question lives in its capability's `#### Open questions` list, tagged with the carving change that must settle it before carving its requirements and with its owner (Volodymyr Pavlyshyn for all of them). This index groups them by that change; the capability lists are authoritative. The one question M0 answered (X-Wing in `tsp_sdk`) is now a tsp-messaging decision, and the three `m1-storage-ingest` questions (erasure versus backups, M1 DID documents, size limits) were settled on 2026-12-22 as owner-storage and record-ingest decisions; carving brought owner DID creation into M1, so the composite root-key question was settled the same day by accepting adr:0023. The eight `m1-protocols-grants-policy` questions were settled on 2026-12-22 as protocol-definitions, grant-lifecycle and policy-records decisions, one of them by adr:0024, and the three `m1-records-api` questions as record-queries decisions. The six `m2-tsp-identity` questions were settled the same day; grants moved to the credential clock, so adr:0011 needs no amendment. The five `m2-relay-relationships` questions were settled on 2026-12-23; the keyed offboarding tombstone is recorded as a known conflict with the right to erasure. The eight `m2-mailbox` questions were settled on 2026-12-27: pull takes a protocol and sender filter after `mayPull`, leases end when their grant is revoked, subscriptions use `read`, timeouts stay in the owner's mailbox, the first permitted ack counts, and the relay expires unfetched owner-custody payloads after `unfetchedTtl` (two new requirements).
 
-**m3-sync** (7)
-- owner-storage: Whether erasure of `custody: owner` content must also propagate to the relay's receipts.
-- policy-records: Whether stage-1 receipts for refused `custody: owner` traffic live only in the relay system file or are also synced to the owner file (depends on owner-sync).
-- owner-sync: **Receipts.** Do relay receipts for `custody: owner` mail belong in the relay → owner change set, or only in the mailbox (as `mailbox` would have it)?
-- owner-sync: **Drift during long gaps.** Should the owner re-export from 0 (a full partition snapshot) after a delegation is re-issued to a new node VID, or only from the old cursor?
-- owner-sync: **P14 scope.** Does lean-tiramemsu model statement ids as content hashes? `merge_idempotent` depends on it.
-- owner-sync: **Erasure log replication.** Replicate the owner's erasure log to the relay so restores on a new device replay later erasures.
-- owner-sync: **Merged statements are re-checked** (adr:0024).
+**m3-sync** (0)
+- owner-storage, policy-records, owner-sync: settled 2026-12-30 with the recommended defaults (m3-sync D2–D7).
 
 **m3-named-queries** (0)
 - protocol-definitions: settled 2026-12-28, a SPARQL text subset (m3-named-queries D1).

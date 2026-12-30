@@ -86,6 +86,7 @@
   "Erasure propagates through sync": "d21666e09b7ea10be042ad026fef4da632aa7327fa8b6e53ca8e245a5a7ab56a",
   "Import trusts exactly the peer's key": "d71c5a0e5f13675e45fa644db9b9d5eb38863bc9234717d9180cf8ada38d83bd",
   "Merge preserves valid time and origin": "57eb259743e1ba5a9428dea07af81f934601cf647d24a7cc70b812cd10a4e00f",
+  "Merged statements pass the ingest checks": "985d0fb9aa5ee03c0e2274802798e588630236fec4c60464ca2ad95cc362108b",
   "Owner and relay converge": "a429031554c090a76e0f5e3cc080830738a87156e979d36ec04f780680b85227",
   "Owner export to the relay is exact": "ecb34b374bd474577ac43d5f5588bbf59d9d5d35b9eadf0c901f5e193d0a4c58",
   "Owner origin takes precedence in conflicts": "72bbf541de36e0be29dadf5af7d92f4d507c6003a0624835fca1f2c73b9f6c37",
@@ -93,7 +94,8 @@
   "Relay exports only node records and receipts": "ad92254238eb364da878030767a541b8ef52e949f480829a9a5947d83efe153a",
   "Revoked node delegation stops sync": "644b994688bceaca1ec8be53e36ebe3eeb38bf10b01d4de771f7611ad809ba9b",
   "Sync cursors advance only on committed merge": "d895628197133dd282d10481d3c1fb9a061ee0c891bf4a96f505979f74cded21",
-  "Sync replays are idempotent": "86ad412126d7c9c9f46875c34b396dd7db6baf80f1c5f090eee9ca9081280ea8"
+  "Sync replays are idempotent": "86ad412126d7c9c9f46875c34b396dd7db6baf80f1c5f090eee9ca9081280ea8",
+  "The erasure log reaches the relay": "590c734f1abba33e30f09c0327136f689e70da3f1221f5fbb2d73dca34f5dea5"
  },
  "policy-records": {
   "Absent policy is the empty policy": "8738dd47abeb51aea01b34642535c6b0cb485390ee03db425d4cb4d9d30b00de",

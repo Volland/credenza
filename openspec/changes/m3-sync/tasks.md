@@ -1,0 +1,125 @@
+# Tasks
+
+## 1. Prerequisites
+
+- [ ] 1.1 PREREQUISITE, owner lean-tiramemsu maintainers, outside this repository: land and archive P14 (a Lean model of tiramemsu change sets: filter, cursor, merge, with statement ids as content hashes), and pin its commit here.
+  - **Spec:** design D7; `product-spec` task 2.5.
+  - **Proof:** the P14 change's own theorems, imported by `Credenza.Sync`.
+  - **Verify:** archived change in `../lean-tiramemsu`, commit recorded in `lean/lake-manifest.json`.
+
+- [ ] 1.2 Confirm `m0-tiramemsu-contract` is archived (filtered export, filtered merge, composite signed bundles), so `[[openspec:tiramemsu-contract#…]]` links resolve.
+  - **Spec:** proposal "Impact".
+  - **Proof:** n/a (ordinary).
+  - **Verify:** `ls -d openspec/changes/archive/*-m0-tiramemsu-contract` → one directory.
+
+- [ ] 1.3 Confirm `m2-relay-relationships`, `m2-mailbox` and `m2-tsp-identity` are archived: sync runs over TSP between the owner and node VIDs, and receipts come from the relay host.
+  - **Spec:** proposal "M3 sequence".
+  - **Proof:** n/a (ordinary).
+  - **Verify:** `ls -d openspec/changes/archive/*-m2-*` → three directories.
+
+## 2. Lean model (`Credenza.Sync`)
+
+- [ ] 2.1 `lean/src/Credenza/Sync.lean`: `Origin`, `Part`, `Op`, `Stmt`, `Merged`, `Side`, `ChangeSet`, the exports, `gateOpen`, `importCS` (refusals in the design's order, with `sync/ingest-check` after `sync/forbidden-part`), `merge`, `resolve`, `conflicts`, `partition` and `contentReadable`, with the erasure log in `Side`.
+  - **Spec:** design "Lean model", D2, D3.
+  - **Proof:** n/a (definitions).
+  - **Verify:** `(cd lean && lake build Credenza)` → success.
+
+- [ ] 2.2 `#guard` tests for each scenario that is neither `Machine-checked` nor `Differential`, and the 15 requirements' entries in `lean/policy/theorem-index.toml` under their exact names.
+  - **Spec:** [[openspec:proof-policy#Theorem index for proven requirements]].
+  - **Proof:** n/a (index).
+  - **Verify:** `(cd lean && lake build CredenzaTests && lake exe policy-check --change m3-sync)` → `0 violation(s)`, with the 30 theorems pending.
+
+## 3. Proofs (`CredenzaProofs.Sync`)
+
+- [ ] 3.1 Partition safety: `export_excludes_owner_custody`, `relay_import_rejects_owner_custody`, `relay_never_holds_owner_custody`; and exports: `export_exact`, `relay_export_parts`, `owner_rejects_node_system`.
+  - **Spec:** [[openspec:owner-sync#Owner-custody content never reaches the relay]]; [[openspec:owner-sync#Owner export to the relay is exact]]; [[openspec:owner-sync#Relay exports only node records and receipts]]
+  - **Proof:** the theorems named.
+  - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
+
+- [ ] 3.2 Peer and key: `import_requires_peer`, `import_requires_peer_key`, `import_requires_valid_sig`.
+  - **Spec:** [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP]]; [[openspec:owner-sync#Import trusts exactly the peer's key]]
+  - **Proof:** the theorems named.
+  - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
+
+- [ ] 3.3 Cursors and idempotence: `cursor_monotone`, `refused_import_unchanged`, `cursor_gap_refused`, `merge_idempotent`, `import_idempotent`.
+  - **Spec:** [[openspec:owner-sync#Sync cursors advance only on committed merge]]; [[openspec:owner-sync#Sync replays are idempotent]]
+  - **Proof:** the theorems named.
+  - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
+
+- [ ] 3.4 Conflicts and convergence: `conflict_only_node_records`, `system_never_conflicts`, `conflict_owner_wins`, `conflicts_have_evidence`, `converge`, `resolve_order_independent`.
+  - **Spec:** [[openspec:owner-sync#Conflicts arise only on node-custody records]]; [[openspec:owner-sync#Owner origin takes precedence in conflicts]]; [[openspec:owner-sync#Owner and relay converge]]
+  - **Proof:** the theorems named.
+  - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
+
+- [ ] 3.5 Erasure and delegation: `shred_propagates`, `shred_survives_replay`, `revoked_delegation_refuses`, `sync_before_revocation_stable`.
+  - **Spec:** [[openspec:owner-sync#Erasure propagates through sync]]; [[openspec:owner-sync#Revoked node delegation stops sync]]
+  - **Proof:** the theorems named.
+  - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
+
+- [ ] 3.6 Merge: `merge_preserves_valid`, `merge_records_origin`, `merge_rechecked`, `recheck_refusal_unchanged`; erasure log: `erasure_log_exported`, `restore_replays_erasures`.
+  - **Spec:** [[openspec:owner-sync#Merge preserves valid time and origin]]; [[openspec:owner-sync#Merged statements pass the ingest checks]]; [[openspec:owner-sync#The erasure log reaches the relay]]
+  - **Proof:** the theorems named.
+  - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
+
+## 4. Oracle
+
+- [ ] 4.1 Register `sync-export`, `sync-import` and `sync-trace` in `lean/oracle/kinds.toml` with their buckets, add the JSON codecs and the case runner in `lean/tools/Oracle`, and write the 40 hand-written traces as a fixed corpus under `lean/oracle/cases/sync/`.
+  - **Spec:** design "Oracle".
+  - **Proof:** n/a (oracle).
+  - **Verify:** `(cd lean && lake exe cz-oracle --self-test)` → every scenario of the 15 requirements has a case. Rust is red until 5.6, so commit with the Rust side.
+
+## 5. Rust (`cz-sync`)
+
+- [ ] 5.1 Crate `cz-sync` with `partition` (`Part`, `part_of`) and the model types in `cz-model`, equal to the Lean ones.
+  - **Spec:** design "Rust shape".
+  - **Proof:** n/a (ordinary).
+  - **Verify:** `cargo test -p cz-sync partition`; `scripts/api-manifest` clean.
+
+- [ ] 5.2 `export`: `export_for_relay` and `export_for_owner` on the filtered export of `m0-tiramemsu-contract`, closures spanning the boundary excluded and reported, and the erasure log included.
+  - **Spec:** [[openspec:owner-sync#Owner export to the relay is exact]]; D3.
+  - **Proof:** refines tasks 3.1 and 3.6.
+  - **Verify:** `cargo test -p cz-sync export`.
+
+- [ ] 5.3 `import`: refusals in the Lean order, the ingest re-check of every statement (D2), and the merge with the cursor in one tiramemsu transaction.
+  - **Spec:** [[openspec:owner-sync#Sync cursors advance only on committed merge]]; D2.
+  - **Proof:** refines tasks 3.2, 3.3 and 3.6.
+  - **Verify:** `cargo test -p cz-sync import`, including the crash-mid-merge scenario.
+
+- [ ] 5.4 `conflicts`: `View::conflicts` evidence, and `tm:mergedFrom` provenance on every merged statement.
+  - **Spec:** [[openspec:owner-sync#Owner origin takes precedence in conflicts]].
+  - **Proof:** refines task 3.4.
+  - **Verify:** `cargo test -p cz-sync conflicts`.
+
+- [ ] 5.5 The delegation gate and the TSP payloads `credenza/sync/changeset/v1` and `credenza/sync/pull/v1`, wired through the relay host and the owner core; no other transport carries change sets.
+  - **Spec:** design D1; [[openspec:owner-sync#Revoked node delegation stops sync]].
+  - **Proof:** refines task 3.5.
+  - **Verify:** `cargo test -p cz-relay sync` and `cargo test -p cz-core sync`.
+
+- [ ] 5.6 Differential run: the three kinds through the oracle, traces with drop, duplicate and reorder, ending in a full exchange; add the lean-oracle test to the `ci.sh` oracle step.
+  - **Spec:** the `Differential` scenarios of the 15 requirements.
+  - **Proof:** refinement: Rust and the Lean model agree on every generated and recorded case.
+  - **Verify:** `cargo test -p cz-sync --locked lean_oracle` → 0 disagreements.
+
+## 6. Docs
+
+- [ ] 6.1 `tg.md/decisions-sync.md` for D1–D7 with typed edges, glossary entries (`Change set`, `Relay partition` if missing) and a pointer from `tg.md/architecture.md`.
+  - **Spec:** proposal "Impact".
+  - **Proof:** n/a (ordinary).
+  - **Verify:** `tg check` and `tg ontology check` → clean.
+
+## 7. Gates
+
+- [ ] 7.1 `openspec validate m3-sync --strict`, `scripts/carve-check m3-sync` and `scripts/spec-lean-consistency m3-sync` pass.
+  - **Spec:** `product-spec` task 3.7.
+  - **Proof:** n/a (ordinary).
+  - **Verify:** each exits 0 with `0 problem(s)` / `missing=0`.
+
+- [ ] 7.2 `lake exe policy-check --change m3-sync --strict` passes, and `tg trace owner-sync --gaps` shows no gap for the 15 requirements.
+  - **Spec:** proof policy.
+  - **Proof:** all 30 theorems.
+  - **Verify:** exit 0 with no pending entry of this change.
+
+- [ ] 7.3 `scripts/ci.sh` is green and the GitHub `ci` run on the final commit succeeds.
+  - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
+  - **Proof:** n/a (ordinary).
+  - **Verify:** `gh run list` shows `success` for `ci` and `bindings`.

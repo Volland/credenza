@@ -191,3 +191,35 @@ Merging a change set SHALL record each statement at the receiver's own transacti
 #### Scenario: Differential provenance
 - **WHEN** the oracle runs kind `sync-import` cases with statements carrying valid-time intervals
 - **THEN** Rust and the Lean model agree on each merged statement's valid interval and origin
+
+### Requirement: Merged statements pass the ingest checks
+
+Every statement of an imported change set SHALL pass the receiving side's compiled protocol rules, shapes, predicates, grant and policy checks (adr:0024) before the merge commits; one failing statement SHALL refuse the whole change set with `sync/ingest-check`, merging nothing and leaving the cursor unchanged. Milestone: M3.
+
+#### Scenario: Machine-checked merge re-check
+- **WHEN** the proofs library builds
+- **THEN** theorems `merge_rechecked` and `recheck_refusal_unchanged` hold with axioms satisfying the proof policy: every merged statement satisfies `ingestOk`, and a refusal leaves state and cursor as they were
+
+#### Scenario: Differential merge re-check
+- **WHEN** the oracle runs kind `sync-import` cases holding one statement that violates a shape, a type rule or a grant among valid statements
+- **THEN** Rust and the Lean model agree on the refusal and on the unchanged state
+
+#### Scenario: Relay writes a record that breaks its shape
+- **WHEN** a relay change set carries a node-custody record whose graph fails the protocol's SHACL shape
+- **THEN** the owner refuses the whole change set with `sync/ingest-check` and writes a refusal receipt
+
+### Requirement: The erasure log reaches the relay
+
+The owner's export to the relay SHALL carry every signed erasure request of the owner's erasure log beyond the cursor, as system statements, and the relay SHALL return them over TSP on request, so a restore on a new device replays erasures made after its backup; the log holds signed requests only, never content. Milestone: M3.
+
+#### Scenario: Machine-checked erasure log
+- **WHEN** the proofs library builds
+- **THEN** theorems `erasure_log_exported` and `restore_replays_erasures` hold with axioms satisfying the proof policy: every request in the owner's log is in the relay's copy after a full exchange, and replaying the relay's copy leaves no readable content for a shredded record
+
+#### Scenario: Differential erasure log
+- **WHEN** the oracle runs kind `sync-trace` cases with erasures before and after a backup point, then a restore from the relay's copy
+- **THEN** Rust and the Lean model agree on `contentReadable` for every record after the restore
+
+#### Scenario: Restore on a new device
+- **WHEN** the owner erased a record after the last backup and restores on a new device from that backup and the relay's erasure log
+- **THEN** the record is unreadable on the new device before the store opens for use

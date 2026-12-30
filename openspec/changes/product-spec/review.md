@@ -30,7 +30,7 @@ Requirement counts per capability (`grep -c '^### Requirement:'`) are all at lea
 | `pull` has no filter | 0012 | Settled 2026-12-27: protocol and sender filter after `mayPull` (mailbox "Pull returns visible entries after the cursor") |
 | Leases released on grant revocation | (agent-access vs mailbox) | Settled 2026-12-27: mailbox "Leases end when their grant is revoked" |
 | In-process binding calls carry no owner authority | 0020 | Carried: record-queries "Owner queries see every present record" (owner keystore), record-ingest "Ingest is the only write path", tsp-messaging "A local app is an agent VID" scenario |
-| `openspec:tiramemsu-contract#…` links resolve only after m0-tiramemsu-contract archives | 0010 | Ordering: m0-tiramemsu-contract archives before m3-sync carves owner-sync |
+| `openspec:tiramemsu-contract#…` links resolve only after m0-tiramemsu-contract archives | 0010 | Ordering: m0-tiramemsu-contract archives before m3-sync carves owner-sync (carved on 2026-12-30 ahead of it at the owner's request: m3-sync task 1.2 blocks on the archive) |
 
 The tables below are the reviewers' rule maps as checked; the "Findings" line under each is what the reviewer reported, resolved as above.
 

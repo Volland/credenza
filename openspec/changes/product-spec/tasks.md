@@ -72,10 +72,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3.
   - **Verify:** as 3.3. As built (2026-12-27): the owner settled the eight questions first. Pull takes a protocol and sender filter after `mayPull`; leases end when their grant is revoked (new requirement, which agent-access needed); subscriptions use `read`; timeouts stay in the owner's mailbox, in the transaction that writes `urn:cz:p:timedOut`; the first permitted ack counts; the relay expires unfetched owner-custody payloads after `unfetchedTtl`, default 30 days, with no envelope hint (new requirement). 16 requirements carved; 30 remain. The model's filter type is `PullFilter`, since `Authz.Filter` is the grant filter.
-- [ ] 3.7 Carve `m3-sync` (`owner-sync`). Critical path.
+- [x] 3.7 Carve `m3-sync` (`owner-sync`). Critical path.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3; imports P14.
-  - **Verify:** as 3.3.
+  - **Verify:** as 3.3. As built (2026-12-30): the seven questions were settled with the recommended defaults. Receipts, stage-1 refusals included, sync to the owner. Cursors are per peer, so a new node VID starts from 0. Erasure does not touch receipts. P14 must model statement ids as content hashes. Two requirements were added, "Merged statements pass the ingest checks" and "The erasure log reaches the relay". 15 requirements carved (13 moved unchanged, 2 new); 13 remain. The design carries the Lean model with 30 theorem signatures and the kinds `sync-export`, `sync-import` and `sync-trace`. Both prerequisites are still open: P14 and `m0-tiramemsu-contract`, whose archive `review.md` required before this carve. The tasks put them first.
 - [x] 3.8 Carve `m3-named-queries` (`record-queries` tier 2, named-query declarations in `protocol-definitions`). Critical path.
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3.
