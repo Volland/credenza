@@ -177,8 +177,10 @@ In M2, `cz-identity` enforces per-role DID methods (`check_role`), requires hybr
 - cites:: [[decisions-protocols#Ingest is the single enforcement path (adr:0024)]] {intent: usesMethodIn}
 - cites:: [[decisions-protocols#Install is an owner-signed record]] {intent: usesMethodIn}
 - cites:: [[decisions-protocols#Custody downgrade needs an owner override]] {intent: usesMethodIn}
+- cites:: [[decisions-named-queries#Install checks a protocol's named queries]] {intent: usesMethodIn}
+- cites:: [[decisions-named-queries#Approval is an owner-only record of credenza:protocols]] {intent: usesMethodIn}
 
-Install is an ordinary ingest of a `credenza:protocols` record. Shapes are a closed SHACL subset evaluated with a step budget and checked against the vendored W3C cases; named predicates are typed, non-recursive and bounded. System protocols are compiled into the release with fixed hashes. Generated protocol documents compile to `decide` cases on which Rust and the Lean oracle agree.
+Install is an ordinary ingest of a `credenza:protocols` record. Shapes are a closed SHACL subset evaluated with a step budget and checked against the vendored W3C cases; named predicates are typed, non-recursive and bounded. System protocols are compiled into the release with fixed hashes; `credenza:protocols` also holds the owner's `queryApproval` records. A document may declare named `queries`, which install checks. Generated protocol documents compile to `decide` cases on which Rust and the Lean oracle agree.
 
 ## Grant lifecycle
 
@@ -219,7 +221,7 @@ The policy in force is the version current at the message's node time; with no p
 - cites:: [[decisions-queries#The Lean model, verified module Credenza.Query]] {intent: usesMethodIn}
 - cites:: [[decisions-queries#Watchdog outside the model in M1 too]] {intent: usesMethodIn}
 
-Visibility is the M0 `visible` function over the grants and revocations of the owner store. Reads of missing, invisible, retracted and out-of-window records give one byte-identical `NotFound`. Pages are ordered by `(addedAt, id)` with key cursors that stay stable as records are added, and budgets count rows, steps and bindings so that `BudgetExceeded` depends only on the view. Subscriptions deliver each visible admission once and end with `grant-revoked` at the first revocation of a chain link. The Lean model `Credenza.Query` proves these properties, and the oracle kinds `query-view`, `query-noninterference` and `query-subscribe` check the Rust side against it.
+Visibility is the M0 `visible` function over the grants and revocations of the owner store. Reads of missing, invisible, retracted and out-of-window records give one byte-identical `NotFound`. Pages are ordered by `(addedAt, id)` with key cursors that stay stable as records are added, and budgets count rows, steps and bindings so that `BudgetExceeded` depends only on the view. Subscriptions deliver each visible admission once and end with `grant-revoked` at the first revocation of a chain link. The Lean model `Credenza.Query` proves these properties, and the oracle kinds `query-view`, `query-noninterference`, `query-named` and `query-subscribe` check the Rust side against it.
 
 ## TSP messaging
 

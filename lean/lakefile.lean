@@ -45,7 +45,7 @@ lean_lib PolicyFixtures where
 verified definitions of `Credenza`. -/
 lean_lib Oracle where
   srcDir := "tools"
-  globs := #[.one `Oracle.Case, .one `Oracle.Scenarios, .one `Oracle.QueryScenarios,
+  globs := #[.one `Oracle.Case, .one `Oracle.Scenarios, .one `Oracle.QueryScenarios, .one `Oracle.NamedScenarios,
     .one `Oracle.RelationshipScenarios, .one `Oracle.MailboxScenarios, .one `Oracle.Json]
 
 /-- The Lean side of the differential oracle. -/

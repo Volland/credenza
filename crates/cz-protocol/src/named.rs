@@ -19,6 +19,7 @@ use cz_model::query::{Budget, NamedQuery, Term};
 
 use crate::doc::{ProtocolDoc, QueryDecl};
 use crate::error::{ProtocolError, child, invalid};
+use crate::identity::{canonical_bytes, multihash_z};
 use crate::shapes::{Constraints, Target};
 
 /// Why a template does not parse.
@@ -317,6 +318,49 @@ pub const MAX_ROWS_CEILING: u64 = 10_000;
 pub const MAX_STEPS_CEILING: u64 = 1_000_000;
 /// The most intermediate bindings a named query may budget (design D4).
 pub const MAX_BINDINGS_CEILING: u64 = 100_000;
+
+/// A query a protocol declares: its id and the model's [`NamedQuery`], hashed by [`query_hash`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeclaredQuery {
+    pub id: String,
+    pub query: NamedQuery,
+}
+
+/// The hash the owner approves (design D2): `z…` over the JCS of the protocol's URI, the query id,
+/// its parameters, its template and its budget. The URI, not the protocol hash, so that an
+/// unchanged query keeps its approval across a protocol update and two protocols never share a
+/// hash.
+pub fn query_hash(uri: &str, q: &QueryDecl, params: &[String], budget: Budget) -> Option<String> {
+    let v = serde_json::json!({
+        "protocol": uri,
+        "id": q.id,
+        "params": params,
+        "template": q.template,
+        "budget": {"rows": budget.rows, "steps": budget.steps, "bindings": budget.bindings},
+    });
+    canonical_bytes(&v).map(|b| multihash_z(&b))
+}
+
+/// The named queries of a validated document, as the model sees them under protocol `protocol`.
+/// A declaration that does not parse or has no budget is left out (install refuses it first).
+pub fn declared_queries(doc: &ProtocolDoc, protocol: &Hash) -> Vec<DeclaredQuery> {
+    doc.queries
+        .iter()
+        .filter_map(|q| {
+            let budget = Budget {
+                rows: q.max_rows?,
+                steps: q.max_steps?,
+                bindings: q.max_bindings?,
+            };
+            let parsed = parse_named_query(&String::new(), protocol, budget, &q.template).ok()?;
+            let hash = query_hash(&doc.uri, q, &parsed.params, budget)?;
+            Some(DeclaredQuery {
+                id: q.id.clone(),
+                query: NamedQuery { hash, ..parsed },
+            })
+        })
+        .collect()
+}
 
 const RDF_TYPE: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 

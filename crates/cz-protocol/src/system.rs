@@ -17,7 +17,7 @@ pub const RELATIONSHIPS_URI: &str = "credenza:relationships";
 pub const DID_URI: &str = "credenza:did";
 
 /// Release-fixed hashes of the built-in documents (checked by the `system` tests).
-pub const PROTOCOLS_HASH: &str = "zQmZdMUrUui6MQW8o86sKJHuqRtBGPG7LqR3P1gGWDSXpiV";
+pub const PROTOCOLS_HASH: &str = "zQmRAPLUUBHYDGUBqndoRLB86984aNVXiTcBfHUnQ9kbJFE";
 pub const GRANTS_HASH: &str = "zQmeNXgSfpqY2KKEhgGz8XuKkaCQz55dzbW4aoSoSRK1Shc";
 pub const POLICY_HASH: &str = "zQmenjw2bjzsjxFB69S4aepHZcMvmEuDjtHqyusai1vsA5v";
 pub const RELATIONSHIPS_HASH: &str = "zQmWXorADQrcoYGUhakRcDqymRA5FVcHrCvBAxMFJPUWtaC";
@@ -25,6 +25,8 @@ pub const DID_HASH: &str = "zQmQ8F1X9PE8Lvb9stCeG9S3Kb9CotYgJ5DbDAqkFiascsT";
 
 /// The path of protocol install records under `credenza:protocols`.
 pub const PROTOCOL_PATH: &str = "protocol";
+/// The path of named-query approval records under `credenza:protocols` (m3-named-queries D2).
+pub const QUERY_APPROVAL_PATH: &str = "queryApproval";
 /// The media type of protocol documents.
 pub const PROTOCOL_MEDIA_TYPE: &str = "application/ld+json";
 

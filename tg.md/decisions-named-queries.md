@@ -126,3 +126,20 @@ It sees only the grantee view's dataset, never the owner file, and reads no cloc
 
 - motivated_by:: [[decisions-named-queries#Where limits are checked in the Lean model]]
 - motivated_by:: [[decisions-named-queries#The cost model is part of the Lean model]]
+
+## Approval is an owner-only record of credenza:protocols
+
+Built for task 5.4: the owner approves a named query with a `queryApproval` record, created only for a query that a current installed protocol declares, and withdraws it by deleting that record.
+
+A policy record was rejected because policy is deny-only and compiled by `cz-policy`, and an approval is an allow. The query hash is taken over the protocol's URI, not its hash, so an unchanged query keeps its approval across a protocol update; this changed the release hash of `credenza:protocols`.
+
+- motivated_by:: [[decisions-named-queries#Approval binds to the hash of the query alone]] {weight: primary}
+- motivated_by:: [[decisions-protocols#M1 protocol, grant and policy decisions#Install is an owner-signed record]]
+
+## The Rust side runs query-named through the oracle
+
+Built for task 5.5: `CaseBody::QueryNamed` carries one state, or two with equal datasets, and `cz-oracle` answers it through the real `respond_under`, so the gate, evaluator and budgets are the code under test.
+
+`cz-query`'s `named_budgets_agree_lean_oracle` sets the steps and rows budgets of every recorded case to cost − 1, cost and cost + 1, and Rust and Lean agree on all of them. The buckets are computed from the case; the bindings budget is only checked by the recorded cases, not varied.
+
+- motivated_by:: [[decisions-named-queries#The Rust evaluator counts at the model's points]]

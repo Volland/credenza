@@ -191,3 +191,143 @@ fn named_is_deterministic() {
         run_named(&visible(), &nq, &[])
     );
 }
+
+// --- the gate (Lean `gateNamed`) -------------------------------------------------------------
+
+use cz_model::query::{Err, Principal, Req};
+use cz_model::{Action, Cond, Filter, Grant, GrantKind, Scope, Window};
+use cz_query::request::gate_named;
+
+const PROTO: &str = "p";
+
+fn grantee(protocol: &str, actions: &[Action]) -> Principal {
+    Principal::Grantee {
+        g: Grant {
+            id: "g".into(),
+            kind: GrantKind::Delegation,
+            issuer: "alice".into(),
+            grantee: "bob".into(),
+            scope: Scope {
+                protocol: protocol.into(),
+                path: vec!["contacts".into()],
+                actions: actions.to_vec(),
+                window: Window {
+                    start: 0,
+                    stop: None,
+                },
+                depth: 1,
+                history: true,
+                condition: Cond::Always,
+                filter: Filter::Any,
+            },
+            parent: None,
+            proof_ok: true,
+        },
+    }
+}
+
+fn declared(text: &str, hash: &str) -> Vec<(String, NamedQuery)> {
+    let mut nq = big(text);
+    nq.hash = hash.into();
+    vec![(PROTO.into(), nq)]
+}
+
+fn call(qid: &str, args: &[(&str, &str)]) -> Req {
+    Req::Named {
+        proto: PROTO.into(),
+        qid: qid.into(),
+        args: row(args),
+    }
+}
+
+// @tg: verifies:: [[openspec:record-queries#Named queries require approval and the query action#Differential named-query gate]]
+#[test]
+fn gate_needs_declaration_approval_and_the_query_action() {
+    let ds = declared("SELECT ?s WHERE { ?s <city> $c }", "q1");
+    let approved = vec!["q1".to_owned()];
+    let bob = grantee(PROTO, &[Action::Read, Action::Query]);
+    let ok = |p: &Principal, a: &[String], r: &Req| gate_named(a, &ds, p, r);
+    // Approved, declared, authorized.
+    let got = ok(&bob, &approved, &call("q1", &[("c", "Paris")]))
+        .unwrap()
+        .unwrap();
+    assert_eq!(got.0.hash, "q1");
+    // The owner passes the same declared-and-approved check.
+    assert!(
+        ok(&Principal::Owner, &approved, &call("q1", &[("c", "x")]))
+            .unwrap()
+            .is_some()
+    );
+    // Not approved, not declared, or approved under another hash.
+    assert_eq!(
+        ok(&bob, &[], &call("q1", &[("c", "x")])),
+        Err(Err::UnknownQuery)
+    );
+    assert_eq!(
+        ok(&bob, &approved, &call("q2", &[("c", "x")])),
+        Err(Err::UnknownQuery)
+    );
+    assert_eq!(
+        ok(
+            &Principal::Owner,
+            &["q2".to_owned()],
+            &call("q1", &[("c", "x")])
+        ),
+        Err(Err::UnknownQuery)
+    );
+    // Declared under another protocol.
+    let other = Req::Named {
+        proto: "elsewhere".into(),
+        qid: "q1".into(),
+        args: row(&[("c", "x")]),
+    };
+    assert_eq!(ok(&bob, &approved, &other), Err(Err::UnknownQuery));
+    // A grantee without the query action, or for another protocol, has no authority.
+    let read_only = grantee(PROTO, &[Action::Read]);
+    assert_eq!(
+        ok(&read_only, &approved, &call("q1", &[("c", "x")])),
+        Err(Err::NoAuthority)
+    );
+    let elsewhere = grantee("elsewhere", &[Action::Query]);
+    assert_eq!(
+        ok(&elsewhere, &approved, &call("q1", &[("c", "x")])),
+        Err(Err::NoAuthority)
+    );
+    // Unknown comes before authority: an unapproved query is not revealed to a read-only grantee.
+    assert_eq!(
+        ok(&read_only, &[], &call("q1", &[("c", "x")])),
+        Err(Err::UnknownQuery)
+    );
+    // Arguments name exactly the declared parameters.
+    let bad = Err::InvalidQuery {
+        field: "args".into(),
+    };
+    assert_eq!(ok(&bob, &approved, &call("q1", &[])), Err(bad.clone()));
+    assert_eq!(
+        ok(&bob, &approved, &call("q1", &[("c", "x"), ("d", "y")])),
+        Err(bad.clone())
+    );
+    assert_eq!(ok(&bob, &approved, &call("q1", &[("d", "y")])), Err(bad));
+}
+
+// @tg: verifies:: [[openspec:record-queries#Named queries require approval and the query action#Protocol update changes the query]]
+#[test]
+fn gate_a_changed_query_is_unknown_until_approved() {
+    // The hash is part of the request: the old approval does not cover a changed body.
+    let ds = declared("SELECT ?s WHERE { ?s <city> $c }", "q1-v2");
+    let bob = grantee(PROTO, &[Action::Query]);
+    assert_eq!(
+        gate_named(&["q1".to_owned()], &ds, &bob, &call("q1-v2", &[("c", "x")])),
+        Err(Err::UnknownQuery)
+    );
+    assert_eq!(
+        gate_named(&["q1".to_owned()], &ds, &bob, &call("q1", &[("c", "x")])),
+        Err(Err::UnknownQuery)
+    );
+}
+
+#[test]
+fn gate_passes_other_requests_through() {
+    let r = Req::Read { id: "r".into() };
+    assert_eq!(gate_named(&[], &[], &Principal::Owner, &r), Ok(None));
+}

@@ -786,6 +786,9 @@ def caseFields : Case → List (String × Json)
       ("request", toJson w), ("at", toJson t)]
   | .queryNoninterference a b p w t => [("kind", "query-noninterference"), ("stateA", toJson a),
       ("stateB", toJson b), ("principal", toJson p), ("request", toJson w), ("at", toJson t)]
+  | .queryNamed a b p proto qid args t => [("kind", "query-named"), ("state", toJson a),
+      ("stateB", toJson b), ("principal", toJson p), ("protocol", toJson proto),
+      ("queryId", toJson qid), ("args", toJson args), ("at", toJson t)]
   | .querySubscribe s g t0 f evs => [("kind", "query-subscribe"), ("state", toJson s),
       ("grant", toJson g), ("t0", toJson t0), ("filter", toJson f), ("events", toJson evs)]
   | .relStep b h t e => [("kind", "relationship-step"), ("book", toJson b), ("host", toJson h),
@@ -813,6 +816,9 @@ def Case.fromJson? (j : Json) : Except String Case := do
   | "query-noninterference" =>
     return .queryNoninterference (← field j "stateA") (← field j "stateB") (← field j "principal")
       (← field j "request") (← field j "at")
+  | "query-named" =>
+    return .queryNamed (← field j "state") (← field j "stateB") (← field j "principal")
+      (← field j "protocol") (← field j "queryId") (← field j "args") (← field j "at")
   | "query-subscribe" =>
     return .querySubscribe (← field j "state") (← field j "grant") (← field j "t0") (← field j "filter")
       (← field j "events")

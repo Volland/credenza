@@ -47,6 +47,7 @@ fn run(id: &str) -> CaseResult {
         CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }

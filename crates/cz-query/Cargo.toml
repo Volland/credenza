@@ -22,6 +22,8 @@ cz-core.workspace = true
 # The owner store and the records ingest writes (design D10).
 cz-store.workspace = true
 cz-ingest.workspace = true
+# Declared named queries and the owner's approvals of them (m3-named-queries 5.4).
+cz-protocol.workspace = true
 # RFC 3339 valid-time bounds of record content.
 cz-identity.workspace = true
 serde = { workspace = true, features = ["std"] }
@@ -31,7 +33,6 @@ base64ct.workspace = true
 thiserror = { workspace = true, features = ["std"] }
 
 [dev-dependencies]
-cz-protocol.workspace = true
 # The query suite (tests/suite) signs its messages with deterministic composite keys, and issues
 # and revokes grants through ingest (task 5.4a).
 cz-crypto.workspace = true

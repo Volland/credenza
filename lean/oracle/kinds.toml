@@ -152,6 +152,32 @@ buckets = [
   "next:key",
 ]
 
+# m3-named-queries: one named-query request, answered over one state, or over two states whose
+# datasets are equal (`stateB`). Bucket names: `<dimension>:<value>`. A case fills a bucket when:
+# - gate:unknown|no-authority|ok|invalid-args  the response is `UnknownQuery`, `NoAuthority`, a
+#                          parameter mismatch, or the request passed the gate;
+# - limit:rows|steps|bindings|none  the response is `BudgetExceeded` on that limit, or is not;
+# - dataset:shared-iri|disjoint  an invisible entry's graph reuses an IRI of a visible graph, or not;
+# - budget:below|at|above  the case's steps, bindings or rows budget is one under, equal to, or one
+#                          over the cost of the query (the other cases carry a comfortable budget).
+[kinds.query-named]
+spec = "record-queries"
+buckets = [
+  "gate:unknown",
+  "gate:no-authority",
+  "gate:invalid-args",
+  "gate:ok",
+  "limit:rows",
+  "limit:steps",
+  "limit:bindings",
+  "limit:none",
+  "dataset:shared-iri",
+  "dataset:disjoint",
+  "budget:below",
+  "budget:at",
+  "budget:above",
+]
+
 # A subscription over a trace: admit:<why> classifies each admission (delivered; at or before t0;
 # not visible; filtered out; id already delivered), revoke:chain|other each revocation, and
 # out:ended|open whether the output ends with `ended`.

@@ -379,6 +379,19 @@ pub enum CaseBody {
         request: query::Wire,
         at: Time,
     },
+    /// Kind `query-named` (record-queries, m3-named-queries): one named-query request over a state,
+    /// or over two states whose datasets are equal (`stateB` present).
+    #[serde(rename = "query-named", rename_all = "camelCase")]
+    QueryNamed {
+        state: query::QState,
+        #[serde(rename = "stateB", default)]
+        state_b: Option<query::QState>,
+        principal: query::Principal,
+        protocol: Hash,
+        query_id: Hash,
+        args: Vec<(String, String)>,
+        at: Time,
+    },
     /// Kind `query-subscribe`: a subscription over a trace of admissions and revocations.
     #[serde(rename = "query-subscribe")]
     QuerySubscribe {

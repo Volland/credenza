@@ -65,6 +65,7 @@ fn kinds_registry_has_buckets() {
             "accept",
             "decide",
             "mailbox-trace",
+            "query-named",
             "query-noninterference",
             "query-subscribe",
             "query-view",
@@ -79,7 +80,12 @@ fn kinds_registry_has_buckets() {
     for authz in ["decide", "route", "visible"] {
         assert_eq!(k.kinds[authz].spec, "authorization-model");
     }
-    for query in ["query-view", "query-noninterference", "query-subscribe"] {
+    for query in [
+        "query-view",
+        "query-noninterference",
+        "query-named",
+        "query-subscribe",
+    ] {
         assert_eq!(k.kinds[query].spec, "record-queries");
     }
     let accept = &k.kinds["accept"];

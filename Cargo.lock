@@ -1123,6 +1123,7 @@ dependencies = [
  "cz-ingest",
  "cz-jsonld",
  "cz-model",
+ "cz-query",
  "cz-store",
  "cz-store-native",
  "ed25519-dalek 3.0.0",

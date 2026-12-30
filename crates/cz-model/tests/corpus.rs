@@ -45,7 +45,12 @@ fn json_roundtrip_accept() {
 #[test]
 fn json_roundtrip_query() {
     let mut n = 0;
-    for kind in ["query-view", "query-noninterference", "query-subscribe"] {
+    for kind in [
+        "query-view",
+        "query-noninterference",
+        "named-smoke",
+        "query-subscribe",
+    ] {
         n += round_trip(&format!("query/{kind}.jsonl"));
         let path = format!(
             "{}/../../lean/oracle/cases/query/{kind}.jsonl",

@@ -130,7 +130,7 @@ pub fn respond_under(
     if let Err(e) = request::validate(r, t) {
         return Ok(Response::Error { e });
     }
-    let named = match request::gate_named(r) {
+    let named = match request::gate_named(&file.approved, &file.named_queries, p, r) {
         Err(e) => return Ok(Response::Error { e }),
         Ok(n) => n,
     };

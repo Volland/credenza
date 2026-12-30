@@ -18,7 +18,7 @@ use crate::custody::relay_view;
 use crate::rules;
 use crate::shapes::{ShapeError, Shapes};
 use crate::store::{Installed, predicate_facts, record_view};
-use crate::system::{PROTOCOL_MEDIA_TYPE, PROTOCOL_PATH, PROTOCOLS_HASH};
+use crate::system::{PROTOCOL_MEDIA_TYPE, PROTOCOL_PATH, PROTOCOLS_HASH, QUERY_APPROVAL_PATH};
 use crate::vocab;
 
 fn refusal(rule: &str, error: Option<String>) -> Refusal {
@@ -133,6 +133,55 @@ impl<'a> ProtocolInputs<'a> {
     /// The installed protocols these inputs were built from.
     pub fn installed(&self) -> &Installed {
         self.installed
+    }
+
+    /// A named-query approval: the owner creates one for a query that an installed protocol
+    /// declares, with exactly that protocol, id and hash, and deletes it to withdraw the approval.
+    // @tg: implements:: [[openspec:record-queries#Named queries require approval and the query action]] {note: "stored approval"}
+    fn approval_layers(&self, w: &DecidedWrite<'_>) -> Result<Vec<Layer>, Refusal> {
+        let m = &w.decoded.message;
+        if m.op == Action::Delete {
+            return Ok(Vec::new());
+        }
+        let bad = |why: &str| {
+            refusal(
+                rules::INVALID_PROTOCOL,
+                Some(format!("query approval: {why}")),
+            )
+        };
+        if m.op != Action::Create {
+            return Err(bad("approvals are created or deleted"));
+        }
+        let data = w.decoded.data.as_deref().ok_or_else(|| bad("no data"))?;
+        let v: serde_json::Value =
+            serde_json::from_slice(data).map_err(|_| bad("the data is not JSON"))?;
+        let field = |k: &str| {
+            v.get(k)
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+        };
+        let (Some(protocol), Some(id), Some(hash)) =
+            (field("protocol"), field("id"), field("hash"))
+        else {
+            return Err(bad("protocol, id and hash are required"));
+        };
+        if v.as_object().is_none_or(|o| o.len() != 3) {
+            return Err(bad("only protocol, id and hash are allowed"));
+        }
+        let declared = self
+            .installed
+            .get(&protocol)
+            .filter(|_| !self.installed.is_retired(&protocol))
+            .is_some_and(|c| c.queries.iter().any(|q| q.id == id && q.query.hash == hash));
+        if !declared {
+            return Err(bad(
+                "no installed protocol declares that query with that hash",
+            ));
+        }
+        Ok(vec![Layer {
+            predicate: vocab::APPROVED_QUERY.into(),
+            value: serde_json::json!([protocol, id, hash]).to_string(),
+        }])
     }
 
     fn install_layers(&self, w: &DecidedWrite<'_>) -> Result<Vec<Layer>, Refusal> {
@@ -261,6 +310,9 @@ impl ProtocolInputs<'_> {
         }
         if !matches!(w.decision, Decision::Admit { .. }) {
             return Ok(Vec::new());
+        }
+        if install && w.message.path == [QUERY_APPROVAL_PATH] {
+            return self.approval_layers(w);
         }
         if install {
             return self.install_layers(w);

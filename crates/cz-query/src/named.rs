@@ -13,6 +13,7 @@ use cz_model::query::{Limit, NamedQuery, Term};
 use crate::view::GranteeView;
 
 /// `datasetOf`: the named graphs of the view, concatenated.
+// @tg: implements:: [[openspec:record-queries#Named queries see only the grantee view]] {note: "the dataset is built from the grantee view alone"}
 pub fn dataset_of(view: &GranteeView) -> Vec<(String, String, String)> {
     view.entries()
         .iter()
@@ -82,6 +83,7 @@ fn order_key(ord: &[String], row: &Binding) -> Vec<String> {
 
 /// `run`: the steps charged and the result. Filters, projection and ordering cost no steps; the
 /// `LIMIT` applies, then the result is checked against the rows budget.
+// @tg: implements:: [[openspec:record-queries#Query budgets are deterministic]] {note: "D5 counters"}
 pub fn run_named(
     dataset: &[Triple],
     q: &NamedQuery,

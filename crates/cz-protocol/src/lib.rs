@@ -31,18 +31,15 @@ pub mod validate;
 pub mod versions;
 pub mod vocab;
 
-#[cfg(not(target_arch = "wasm32"))]
 mod inputs;
-#[cfg(not(target_arch = "wasm32"))]
 mod install;
-#[cfg(not(target_arch = "wasm32"))]
 mod store;
 
 pub use compile::{Compiled, Response, Retention, TypeSpec, check, compile, compile_full};
 pub use doc::{ProtocolDoc, parse_protocol_doc};
 pub use error::{InvalidProtocol, ProtocolError, UnsupportedShape};
 pub use identity::{ProtocolId, protocol_hash};
-pub use named::{NamedParseError, parse_named_query};
+pub use named::{DeclaredQuery, NamedParseError, declared_queries, parse_named_query, query_hash};
 pub use predicates::{PredicateError, Predicates};
 pub use shapes::{ShapeError, Shapes};
 pub use system::{
@@ -52,11 +49,9 @@ pub use system::{
 pub use validate::{validate, validate_with};
 pub use versions::check_install;
 
-#[cfg(not(target_arch = "wasm32"))]
 pub use inputs::{ProtocolInputs, type_rules};
-#[cfg(not(target_arch = "wasm32"))]
 pub use install::{InstallError, InstallOutcome, create_store, install};
-#[cfg(not(target_arch = "wasm32"))]
 pub use store::{
-    Installed, InstalledProtocol, predicate_facts, record_timeouts, timeouts_due, verified_quads,
+    Installed, InstalledProtocol, approved_queries, predicate_facts, record_timeouts, timeouts_due,
+    verified_quads,
 };

@@ -461,3 +461,30 @@ pub fn record_timeouts(
     let due = timeouts_due(store, installed, now)?;
     cz_ingest::record_timeouts(store, &due)
 }
+
+/// The owner's current named-query approvals in `store`: `(protocol hash, query id, query hash)`
+/// of every approval record not deleted since (m3-named-queries D2), in storage order.
+///
+/// # Errors
+///
+/// A store failure.
+// @tg: implements:: [[openspec:record-queries#Named queries require approval and the query action]] {note: "stored approval"}
+pub fn approved_queries(store: &OwnerStore) -> Result<Vec<(String, String, String)>, IngestError> {
+    let view = store.db().now();
+    let mut out = Vec::new();
+    for s in subjects_of(&view, vocab::APPROVED_QUERY)? {
+        let Some(rec) = iri_of(&view, s)? else {
+            continue;
+        };
+        if replaced(&view, &rec)? {
+            continue;
+        }
+        let Some(v) = string(&view, s, vocab::APPROVED_QUERY)? else {
+            continue;
+        };
+        if let Ok([p, i, h]) = serde_json::from_str::<[String; 3]>(&v) {
+            out.push((p, i, h));
+        }
+    }
+    Ok(out)
+}

@@ -15,6 +15,7 @@ use crate::doc::{ActionDecl, ProtocolDoc, RetentionDecl, TypeDecl, WhoDecl, pars
 use crate::duration::parse_duration_ms;
 use crate::error::{ProtocolError, invalid};
 use crate::identity::{canonical_bytes, multihash_z};
+use crate::named::{DeclaredQuery, declared_queries};
 use crate::predicates::Predicates;
 use crate::shapes::Shapes;
 use crate::validate::{DEFAULT_MAX_SIZE, validate_with};
@@ -62,6 +63,8 @@ pub struct Compiled {
     pub supersedes: Option<String>,
     pub allow_custody_change: Vec<Vec<String>>,
     pub predicates: Predicates,
+    /// The named queries it declares (m3-named-queries), hashed for approval.
+    pub queries: Vec<DeclaredQuery>,
     /// `JCS(document − proof)`.
     pub canonical: Vec<u8>,
 }
@@ -163,9 +166,11 @@ pub fn compile(doc: &ProtocolDoc) -> Protocol {
 pub fn compile_full(doc: &ProtocolDoc) -> Result<Compiled, ProtocolError> {
     let canonical =
         canonical_bytes(&doc.value).ok_or_else(|| invalid("", "document has no canonical form"))?;
+    let hash = multihash_z(&canonical);
     Ok(Compiled {
         uri: doc.uri.clone(),
-        hash: multihash_z(&canonical),
+        queries: declared_queries(doc, &hash),
+        hash,
         protocol: compile(doc),
         types: doc
             .types

@@ -15,6 +15,7 @@ pub fn state_of(b: &CaseBody) -> Option<&State> {
         CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
@@ -31,6 +32,7 @@ pub fn state_mut(b: &mut CaseBody) -> Option<&mut State> {
         CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
@@ -46,6 +48,7 @@ pub fn message_of(b: &CaseBody) -> Option<&Message> {
         | CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
@@ -61,6 +64,7 @@ pub fn message_mut(b: &mut CaseBody) -> Option<&mut Message> {
         | CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
@@ -76,6 +80,7 @@ pub fn policy_mut(b: &mut CaseBody) -> Option<&mut Policy> {
         | CaseBody::Accept(_)
         | CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }

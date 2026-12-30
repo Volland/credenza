@@ -28,9 +28,8 @@ bs58.workspace = true
 oxrdf.workspace = true
 thiserror = { workspace = true, features = ["std"] }
 
-# The store glue (install through ingest, installed protocols, compiled inputs, timeouts) needs
-# the owner store, whose SQLite is built for wasm32 only by the OPFS host (m1-storage-ingest N8).
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The store glue (install through ingest, installed protocols, compiled inputs, timeouts, query
+# approvals) reads the owner store. cz-query reads it on wasm32 too (m3-named-queries 5.4).
 cz-store.workspace = true
 cz-ingest.workspace = true
 
@@ -40,6 +39,8 @@ wasm-bindgen-test.workspace = true
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 cz-store-native.workspace = true
 cz-identity.workspace = true
+# The named-query gate reads what install and approval stored (tests/approval.rs).
+cz-query.workspace = true
 tempfile.workspace = true
 chacha20.workspace = true
 rand_core.workspace = true

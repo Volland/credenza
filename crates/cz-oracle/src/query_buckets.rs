@@ -334,3 +334,94 @@ pub fn subscribe(
     out.dedup();
     out
 }
+
+/// Buckets of a `query-named` case (`kinds.toml`): the gate's verdict, the limit reached, whether
+/// an invisible entry reuses an IRI of the view, and where the case's budget sits against the cost.
+pub fn named(
+    a: &QState,
+    b: Option<&QState>,
+    p: &Principal,
+    call: (&str, &str, &[(String, String)]),
+    at: Time,
+    r: &Response,
+) -> Vec<String> {
+    use cz_model::query::Limit;
+    let (proto, qid, args) = call;
+    let mut out = vec![principal(p)];
+    out.push(
+        match r {
+            Response::Error {
+                e: Err::UnknownQuery,
+            } => "gate:unknown",
+            Response::Error {
+                e: Err::NoAuthority,
+            } => "gate:no-authority",
+            Response::Error {
+                e: Err::InvalidQuery { field },
+            } if field == "args" => "gate:invalid-args",
+            _ => "gate:ok",
+        }
+        .into(),
+    );
+    out.push(
+        match r {
+            Response::Error {
+                e: Err::BudgetExceeded { l: Limit::Rows },
+            } => "limit:rows",
+            Response::Error {
+                e: Err::BudgetExceeded { l: Limit::Steps },
+            } => "limit:steps",
+            Response::Error {
+                e: Err::BudgetExceeded { l: Limit::Bindings },
+            } => "limit:bindings",
+            _ => "limit:none",
+        }
+        .into(),
+    );
+    let view: Vec<Entry> = crate::runner::view_entries(a, p, at, at);
+    let view_iris: BTreeSet<&str> = view.iter().flat_map(iris).collect();
+    let view_ids: BTreeSet<&str> = view.iter().map(|e| e.record.id.as_str()).collect();
+    let shared = a
+        .entries
+        .iter()
+        .chain(b.iter().flat_map(|s| s.entries.iter()))
+        .filter(|e| !view_ids.contains(e.record.id.as_str()))
+        .any(|e| iris(e).iter().any(|i| view_iris.contains(i)));
+    out.push(
+        if shared {
+            "dataset:shared-iri"
+        } else {
+            "dataset:disjoint"
+        }
+        .into(),
+    );
+    if let Some((_, q)) = a
+        .named_queries
+        .iter()
+        .find(|(h, q)| h == proto && q.hash == qid)
+    {
+        let dataset: Vec<(String, String, String)> =
+            view.iter().flat_map(|e| e.graph.iter().cloned()).collect();
+        let mut open = q.clone();
+        open.budget = cz_model::query::Budget {
+            rows: u64::MAX,
+            steps: u64::MAX,
+            bindings: u64::MAX,
+        };
+        let (cost, rows) = cz_query::named::run_named(&dataset, &open, args);
+        let rows = rows.map_or(0, |r| r.len() as u64);
+        for (budget, cost) in [(q.budget.steps, cost), (q.budget.rows, rows)] {
+            if cost == 0 || budget == u64::MAX {
+                continue;
+            }
+            if budget + 1 == cost {
+                out.push("budget:below".into());
+            } else if budget == cost {
+                out.push("budget:at".into());
+            } else if budget == cost + 1 {
+                out.push("budget:above".into());
+            }
+        }
+    }
+    out
+}

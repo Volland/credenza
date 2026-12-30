@@ -164,4 +164,4 @@ Additive. Before this change no protocol could declare a named query and `gateNa
 
 ## Open Questions
 
-- **→ this change, task 5.4.** How the owner expresses approval of a query: a record in `credenza:policy` or a dedicated statement type. Both key on `(protocol, id, hash)`. The model's `s.approved` fits either.
+- **Settled in task 5.4 (2026-12-29).** The owner approves a query with a `queryApproval` record of `credenza:protocols` (owner-only), keyed by `(protocol, id, hash)`; a policy record was rejected because policy is deny-only.

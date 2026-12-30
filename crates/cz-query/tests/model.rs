@@ -16,6 +16,8 @@ use cz_query::GRANT_REVOKED;
 const VIEW: &str = include_str!("../../../lean/oracle/cases/query/query-view.jsonl");
 const NONINTERFERENCE: &str =
     include_str!("../../../lean/oracle/cases/query/query-noninterference.jsonl");
+#[cfg(not(target_family = "wasm"))]
+const NAMED: &str = include_str!("../../../lean/oracle/cases/query/named-smoke.jsonl");
 const SUBSCRIBE: &str = include_str!("../../../lean/oracle/cases/query/query-subscribe.jsonl");
 
 fn cases(text: &str) -> Vec<(Case, CaseResult)> {
@@ -135,4 +137,106 @@ fn subscribe_matches_recorded_corpus() {
         assert_eq!(&CaseResult::Outs { outs }, want, "{}", c.id);
     }
     assert!(ended >= 1);
+}
+
+/// Every recorded `query-named` case: the gate, the budgets and the restricted dataset give the
+/// Lean model's result, alone or over two states with equal datasets.
+// @tg: verifies:: [[openspec:record-queries#Named queries see only the grantee view]]
+// @tg: verifies:: [[openspec:record-queries#Named queries see only the grantee view#Differential restricted dataset]]
+#[cfg(not(target_family = "wasm"))] // cz-oracle is native-only
+#[test]
+fn named_matches_recorded_corpus() {
+    let all = cases(NAMED);
+    assert!(all.len() >= 30, "{} cases", all.len());
+    for (c, want) in &all {
+        assert_eq!(&cz_oracle::runner::rust_result(c), want, "{}", c.id);
+    }
+}
+
+/// Budgets at cost − 1, cost and cost + 1 on steps and rows, over every recorded named case and
+/// its paired state: Rust and the Lean model agree on each.
+// @tg: verifies:: [[openspec:record-queries#Query budgets are deterministic]]
+// @tg: verifies:: [[openspec:record-queries#Query budgets are deterministic#Differential budgets]]
+#[cfg(not(target_family = "wasm"))] // cz-oracle is native-only
+#[test]
+fn named_budgets_agree_lean_oracle() {
+    use cz_model::query::Budget;
+    let mut lines = Vec::new();
+    let mut bodies = Vec::new();
+    for (c, _) in cases(NAMED) {
+        let CaseBody::QueryNamed {
+            state,
+            state_b,
+            principal,
+            protocol,
+            query_id,
+            args,
+            at,
+        } = &c.body
+        else {
+            panic!("{}", c.id)
+        };
+        let Some((_, q)) = state
+            .named_queries
+            .iter()
+            .find(|(h, q)| h == protocol && &q.hash == query_id)
+        else {
+            continue;
+        };
+        let dataset: Vec<(String, String, String)> =
+            cz_oracle::runner::view_entries(state, principal, *at, *at)
+                .iter()
+                .flat_map(|e| e.graph.iter().cloned())
+                .collect();
+        let mut open = q.clone();
+        open.budget = Budget {
+            rows: u64::MAX,
+            steps: u64::MAX,
+            bindings: u64::MAX,
+        };
+        let (steps, rows) = cz_query::named::run_named(&dataset, &open, args);
+        let rows = rows.map_or(0, |r| r.len() as u64);
+        for (on_steps, cost) in [(true, steps), (false, rows)] {
+            for cost in [cost.saturating_sub(1), cost, cost + 1] {
+                let set = |s: &cz_model::query::QState| {
+                    let mut s = s.clone();
+                    for (_, nq) in &mut s.named_queries {
+                        if nq.hash == *query_id {
+                            if on_steps {
+                                nq.budget.steps = cost;
+                            } else {
+                                nq.budget.rows = cost;
+                            }
+                        }
+                    }
+                    s
+                };
+                bodies.push(CaseBody::QueryNamed {
+                    state: set(state),
+                    state_b: state_b.as_ref().map(set),
+                    principal: principal.clone(),
+                    protocol: protocol.clone(),
+                    query_id: query_id.clone(),
+                    args: args.clone(),
+                    at: *at,
+                });
+            }
+        }
+    }
+    assert!(bodies.len() >= 100, "{} variants", bodies.len());
+    for (i, b) in bodies.iter().enumerate() {
+        lines.push(cz_oracle::runner::case_line(&format!("cz-query/named/{i}"), b).unwrap());
+    }
+    let lean = cz_oracle::lean::LeanRunner::locate().expect("set CZ_ORACLE_LEAN");
+    let out = lean.run(&lines).unwrap();
+    assert_eq!(out.len(), lines.len());
+    for (i, (l, b)) in out.iter().zip(&bodies).enumerate() {
+        let c = Case {
+            id: format!("cz-query/named/{i}"),
+            expect: None,
+            body: b.clone(),
+        };
+        let rust = serde_json::to_value(cz_oracle::runner::rust_result(&c)).unwrap();
+        assert_eq!(l["result"], rust, "variant {i}");
+    }
 }

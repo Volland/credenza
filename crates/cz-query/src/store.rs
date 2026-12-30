@@ -302,12 +302,45 @@ fn fill(store: &OwnerStore, entries: &mut [Entry]) -> Result<(), QueryError> {
 pub fn load_file(store: &OwnerStore, authz: &State) -> Result<OwnerFile, QueryError> {
     let mut entries = headers(store)?;
     fill(store, &mut entries)?;
+    let (approved, named_queries) = named_inputs(store)?;
     Ok(OwnerFile {
         authz: authz.clone(),
         entries,
-        approved: authz.protocols.iter().map(|p| p.hash.clone()).collect(),
-        named_queries: Vec::new(),
+        approved,
+        named_queries,
     })
+}
+
+/// The approved query hashes and the declared queries by protocol hash.
+pub type NamedInputs = (
+    Vec<cz_model::Hash>,
+    Vec<(cz_model::Hash, crate::NamedQuery)>,
+);
+
+/// What the named-query gate reads from `store`: the hashes the owner approved and the queries
+/// the current installed protocols declare, by protocol hash (m3-named-queries D2).
+///
+/// # Errors
+///
+/// A store failure.
+pub fn named_inputs(store: &OwnerStore) -> Result<NamedInputs, QueryError> {
+    let installed = cz_protocol::Installed::load(store)?;
+    let declared = installed
+        .protocols
+        .iter()
+        .filter(|p| p.record.is_some() && !installed.is_retired(&p.compiled.hash))
+        .flat_map(|p| {
+            p.compiled
+                .queries
+                .iter()
+                .map(|q| (p.compiled.hash.clone(), q.query.clone()))
+        })
+        .collect();
+    let approved = cz_protocol::approved_queries(store)?
+        .into_iter()
+        .map(|(_, _, hash)| hash)
+        .collect();
+    Ok((approved, declared))
 }
 
 /// The store-backed `viewSet store p t as_at`: headers of every record, then content and graphs
@@ -373,7 +406,11 @@ pub fn respond_under(
     if let Err(e) = request::validate(r, t) {
         return Ok(Response::Error { e });
     }
-    let named = match request::gate_named(r) {
+    let (approved, declared) = match r {
+        Req::Named { .. } => named_inputs(store)?,
+        _ => (Vec::new(), Vec::new()),
+    };
+    let named = match request::gate_named(&approved, &declared, p, r) {
         Err(e) => return Ok(Response::Error { e }),
         Ok(n) => n,
     };

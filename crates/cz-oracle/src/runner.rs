@@ -114,6 +114,35 @@ pub fn try_rust_result(
                 response_b: rb,
             }
         }
+        CaseBody::QueryNamed {
+            state,
+            state_b,
+            principal,
+            protocol,
+            query_id,
+            args,
+            at,
+        } => {
+            let w = cz_model::query::Wire::Named {
+                proto: protocol.clone(),
+                qid: query_id.clone(),
+                args: args.clone(),
+            };
+            let ra = respond_wire(state, principal, &w, *at, clock, sink)?;
+            match state_b {
+                None => CaseResult::Response { response: ra },
+                Some(b) => {
+                    let rb = respond_wire(b, principal, &w, *at, clock, sink)?;
+                    CaseResult::Responses {
+                        equal: ra == rb,
+                        view_equal: view_entries(state, principal, *at, *at)
+                            == view_entries(b, principal, *at, *at),
+                        response_a: ra,
+                        response_b: rb,
+                    }
+                }
+            }
+        }
         CaseBody::QuerySubscribe {
             state,
             grant,
@@ -196,6 +225,7 @@ fn authz_result(c: &Case) -> CaseResult {
         },
         CaseBody::QueryView { .. }
         | CaseBody::QueryNoninterference { .. }
+        | CaseBody::QueryNamed { .. }
         | CaseBody::QuerySubscribe { .. }
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }

@@ -59,6 +59,10 @@ inductive Case
   /-- kind `query-noninterference`: one request over two states with equal views -/
   | queryNoninterference (a b : Credenza.Query.QState) (p : Credenza.Query.Principal) (w : Wire)
       (t : Time)
+  /-- kind `query-named`: one named-query request over a state, or over two states with equal
+  datasets (`b = some _`, m3-named-queries) -/
+  | queryNamed (a : Credenza.Query.QState) (b : Option Credenza.Query.QState)
+      (p : Credenza.Query.Principal) (proto qid : Hash) (args : List (String × String)) (t : Time)
   /-- kind `query-subscribe`: a subscription over a trace -/
   | querySubscribe (s : Credenza.Query.QState) (g : Grant) (t0 : Time) (f : Credenza.Query.QFilter)
       (evs : List Credenza.Query.Ev)
@@ -105,6 +109,7 @@ def Case.kind : Case → String
   | .acceptComposite .. | .acceptInbound .. => "accept"
   | .queryView .. => "query-view"
   | .queryNoninterference .. => "query-noninterference"
+  | .queryNamed .. => "query-named"
   | .querySubscribe .. => "query-subscribe"
   | .relStep .. => "relationship-step"
   | .relTrace .. => "relationship-trace"
@@ -125,6 +130,13 @@ def Case.run : Case → Result
     let at_ := asAtOfWire w t
     .responses ra rb (ra == rb)
       (Credenza.Query.viewSet a p t at_ == Credenza.Query.viewSet b p t at_)
+  | .queryNamed a none p proto qid args t =>
+    .response (respondWire a p (.req (.named proto qid args)) t)
+  | .queryNamed a (some b) p proto qid args t =>
+    let w := Wire.req (.named proto qid args)
+    let ra := respondWire a p w t
+    let rb := respondWire b p w t
+    .responses ra rb (ra == rb) (Credenza.Query.viewSet a p t t == Credenza.Query.viewSet b p t t)
   | .querySubscribe s g t0 f evs => .outs (Credenza.Query.subscribe s g t0 f evs)
   | .relStep b h t e =>
     let r := Credenza.Relationship.step b h t e

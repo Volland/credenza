@@ -74,6 +74,7 @@ fn to_model_round_trip_to_the_model_lean_oracle() {
             CaseBody::Accept(_)
             | CaseBody::QueryView { .. }
             | CaseBody::QueryNoninterference { .. }
+            | CaseBody::QueryNamed { .. }
             | CaseBody::QuerySubscribe { .. }
             | CaseBody::RelationshipStep { .. }
             | CaseBody::RelationshipTrace { .. }

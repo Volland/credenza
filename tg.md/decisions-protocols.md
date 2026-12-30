@@ -93,6 +93,8 @@ Accept any installed hash. A sender could keep writing under a version the owner
 
 `credenza:protocols`, `credenza:grants`, `credenza:policy`, `credenza:relationships` and `credenza:did`. They have release-fixed hashes, `custody: node` (the relay holds system protocols, per ADR 0010) and are owner-only.
 
+`credenza:protocols` also carries the `queryApproval` type (m3-named-queries), which is why its hash changed.
+
 - motivated_by:: [[decisions#Partial replication]]
 - motivated_by:: [[decisions#Grants as VCs]]
 - motivated_by:: [[decisions#Restrict-only policy]]

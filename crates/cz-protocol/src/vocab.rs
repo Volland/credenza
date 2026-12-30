@@ -10,3 +10,6 @@ pub const COMPILED_PROTOCOL: &str = "urn:cz:p:compiledProtocol";
 pub const PROTOCOL_DOCUMENT: &str = "urn:cz:p:protocolDocument";
 /// `(install record, supersedesProtocol, hash)`: the version this install retired.
 pub const SUPERSEDES_PROTOCOL: &str = "urn:cz:p:supersedesProtocol";
+/// `(approval record, approvedQuery, JSON ["<protocol hash>","<query id>","<query hash>"])`: the
+/// owner's approval of a declared named query (m3-named-queries D2).
+pub const APPROVED_QUERY: &str = "urn:cz:p:approvedQuery";

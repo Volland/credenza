@@ -19,6 +19,7 @@ Run both from `lean/`.
 import Oracle.Json
 import Oracle.Scenarios
 import Oracle.QueryScenarios
+import Oracle.NamedScenarios
 import Oracle.RelationshipScenarios
 import Oracle.MailboxScenarios
 
@@ -50,7 +51,7 @@ def kindsPath : System.FilePath := "oracle/kinds.toml"
 
 /-- The kinds the runner implements. -/
 def implementedKinds : List String :=
-  ["decide", "route", "visible", "accept", "query-view", "query-noninterference", "query-subscribe",
+  ["decide", "route", "visible", "accept", "query-view", "query-noninterference", "query-named", "query-subscribe",
    "relationship-step", "relationship-trace", "relationship-admission", "mailbox-trace"]
 
 /-- `[kinds.<name>]` tables of the registry with the number of their buckets (a line-level reading:
@@ -132,7 +133,8 @@ def selfTest : IO UInt32 := do
   for (k, _) in kinds do
     unless implementedKinds.contains k do
       problems := problems.push s!"kind '{k}' is registered but not implemented"
-  let expected := QueryScenarios.scenarios ++ RelationshipScenarios.scenarios ++
+  let expected := QueryScenarios.scenarios ++ NamedScenarios.scenarios ++
+    RelationshipScenarios.scenarios ++
     MailboxScenarios.scenarios
   let all := Scenarios.corpus ++ expected
   for sc in all do
@@ -144,6 +146,8 @@ def selfTest : IO UInt32 := do
   for k in ["query-view", "query-noninterference", "query-subscribe"] do
     unless QueryScenarios.scenarios.any (·.case.kind == k) do
       problems := problems.push s!"kind '{k}' has no record-queries scenario"
+  unless NamedScenarios.scenarios.any (·.case.kind == "query-named") do
+    problems := problems.push "kind 'query-named' has no named-query scenario"
   for k in ["relationship-step", "relationship-trace", "relationship-admission"] do
     unless RelationshipScenarios.scenarios.any (·.case.kind == k) do
       problems := problems.push s!"kind '{k}' has no relationships scenario"
@@ -169,6 +173,7 @@ def main (args : List String) : IO UInt32 := do
   let stdout ← IO.getStdout
   match args with
   | ["--emit-corpus", "record-queries"] => emitExpected stdout QueryScenarios.scenarios
+  | ["--emit-corpus", "named-queries"] => emitExpected stdout NamedScenarios.scenarios
   | ["--emit-corpus", "relationships"] => emitExpected stdout RelationshipScenarios.scenarios
   | ["--emit-corpus", "mailbox"] => emitExpected stdout MailboxScenarios.scenarios
   | "--emit-corpus" :: cap =>

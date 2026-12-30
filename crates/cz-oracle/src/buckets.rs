@@ -44,6 +44,7 @@ pub fn kind_of(b: &CaseBody) -> &'static str {
         CaseBody::Accept(_) => "accept",
         CaseBody::QueryView { .. } => "query-view",
         CaseBody::QueryNoninterference { .. } => "query-noninterference",
+        CaseBody::QueryNamed { .. } => "query-named",
         CaseBody::QuerySubscribe { .. } => "query-subscribe",
         CaseBody::RelationshipStep { .. } => "relationship-step",
         CaseBody::RelationshipTrace { .. } => "relationship-trace",
@@ -183,6 +184,32 @@ pub fn buckets_of(b: &CaseBody, r: &CaseResult) -> Vec<String> {
         ) => crate::query_buckets::noninterference(
             state_a, state_b, principal, request, *at, response_a,
         ),
+        (
+            CaseBody::QueryNamed {
+                state,
+                state_b,
+                principal,
+                protocol,
+                query_id,
+                args,
+                at,
+            },
+            result,
+        ) => {
+            let response = match result {
+                CaseResult::Response { response } => response,
+                CaseResult::Responses { response_a, .. } => response_a,
+                _ => return Vec::new(),
+            };
+            crate::query_buckets::named(
+                state,
+                state_b.as_ref(),
+                principal,
+                (protocol, query_id, args),
+                *at,
+                response,
+            )
+        }
         (
             CaseBody::QuerySubscribe {
                 state,

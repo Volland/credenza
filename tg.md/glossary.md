@@ -232,3 +232,17 @@ The single `NotFound` answer, byte-identical, that a read gives for a record tha
 
 - defines:: [[openspec:record-queries#Read hides existence]]
 - cites:: [[decisions-queries#Uniform not-found]] {intent: citesAsSourceDocument}
+
+## Named query
+
+A parameterised `SELECT` template that a protocol declares under `queries`, written in a small SPARQL text subset. A grantee runs it by id and arguments, only after the owner approves its hash, and it sees only the grantee view.
+
+- defines:: [[decisions-named-queries#Named queries use a SPARQL text subset]]
+- cites:: [[decisions-named-queries#Approval binds to the hash of the query alone]] {intent: citesAsSourceDocument}
+
+## Query budget
+
+The three limits a named query declares and install checks: `maxRows`, `maxSteps` and `maxBindings`, at most 10,000, 1,000,000 and 100,000. Counting is deterministic, so every host fails at the same point.
+
+- defines:: [[decisions-named-queries#Budget ceilings are fixed by the protocol rules]]
+- cites:: [[decisions-named-queries#The cost model is part of the Lean model]] {intent: citesAsSourceDocument}

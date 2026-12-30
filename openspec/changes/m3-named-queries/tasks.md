@@ -76,31 +76,33 @@
   - **Verify:** `cargo test -p cz-query named` → the budget and shared-IRI scenarios pass.
   - **As built (2026-12-29):** `cz_query::named::run_named` (steps charged, result) and `eval_named` mirror `Credenza.Query.run`: patterns joined left to right from the empty binding, `bindings × |dataset|` steps charged before each join, the binding set checked after it, then filters, projection, a stable `ORDER BY`, `LIMIT`, and the rows check at the end. `respond` already routes `Req::Named` through `eval_named(dataset_of(view), …)`; the gate stays the placeholder until 5.4. The evaluator takes the view's dataset, not the owner file, so the `disallowed_types` rule still holds. `tests/named.rs` (8 tests, `cz-protocol` as a dev-dependency to parse the templates) uses the Lean scenarios' contact graph: the join costs 40 steps and fails at 39 with 40 charged, the pairs query peaks at 9 bindings, the names query returns 3 rows, and the first limit reached wins. Clippy clean; the crate's other tests pass.
 
-- [ ] 5.4 The owner's approval of a query, keyed by `(protocol, id, hash)`, and the gate over it. Settle the open question of the design (record in `credenza:policy` or a dedicated statement) before writing code, and record the decision in `tg.md`.
+- [x] 5.4 The owner's approval of a query, keyed by `(protocol, id, hash)`, and the gate over it. Settle the open question of the design (record in `credenza:policy` or a dedicated statement) before writing code, and record the decision in `tg.md`.
   - **Spec:** design D2, Open Questions.
   - **Proof:** refines task 2.2.
   - **Verify:** `cargo test -p cz-query gate` → an unapproved hash, a changed body and a grant without `query` each get the response the scenario names.
+  - **As built (2026-12-29):** settled with the user: a dedicated record type. `credenza:protocols` gains an owner-only `queryApproval` type (JSON data `{protocol, id, hash}`, custody node); its release hash is now `zQmRAPLUUBHYDGUBqndoRLB86984aNVXiTcBfHUnQ9kbJFE`, so a store created before this change must be re-created (pre-release). Creating one is refused (`invalid-protocol`) unless a current installed protocol declares that id with that hash; the ingest layer `urn:cz:p:approvedQuery` makes it a statement; deleting the record withdraws it (`cz_protocol::approved_queries`). The query hash is `z…` over the JCS of `{protocol: <URI>, id, params, template, budget}` (`named::query_hash`): the URI, not the protocol hash, so an unchanged query keeps its approval across a protocol update and two protocols never share a hash. `Compiled.queries` carries each protocol's declared queries. `cz_query::request::gate_named(approved, declared, principal, req)` mirrors `Credenza.Query.gateNamed` (unknown before authority before argument check); `store::named_inputs` reads both lists from the store for `load_file` and the store-backed `respond`. Tests: `cz-protocol/tests/approval.rs` (5, including the gate reading what the store holds) and the gate cases in `cz-query/tests/named.rs` (11 in all). Clippy clean on the workspace. With the uncommitted oracle corpus in the tree, `cz-core`, `cz-ingest` and `cz-oracle` corpus tests fail on `unknown variant query-named` until 5.5 adds the kind (the committed tree passes).
 
-- [ ] 5.5 Differential run: `query-named` through the oracle, with budgets at cost − 1, cost and cost + 1 and paired states sharing IRIs; add the lean-oracle test to the `ci.sh` oracle step.
+- [x] 5.5 Differential run: `query-named` through the oracle, with budgets at cost − 1, cost and cost + 1 and paired states sharing IRIs; add the lean-oracle test to the `ci.sh` oracle step.
   - **Spec:** the `Differential` scenarios of the three `record-queries` requirements.
   - **Proof:** refinement: Rust and the Lean model agree on every generated and recorded case.
   - **Verify:** `cargo test -p cz-query --locked lean_oracle` → 0 disagreements.
+  - **As built (2026-12-29):** `CaseBody::QueryNamed` (`state`, optional `stateB`, `principal`, `protocol`, `queryId`, `args`, `at`) in `cz-model`; `cz-oracle` runs it through `respond_under` (one state gives a `Response`, two give `Responses`) with `query_buckets::named` for the registry's buckets. `cz-query/tests/model.rs`: `named_matches_recorded_corpus` (the 30 recorded cases) and `named_budgets_agree_lean_oracle` (steps and rows budgets at cost − 1, cost, cost + 1 over each case and its paired state, Rust against `lake exe cz-oracle`). `ci.sh` already runs `lean_oracle` tests of `cz-query` in the oracle step, so no new step was needed. The bindings budget is not varied by the generated run; the recorded cases cover 8, 9 and 10 against a peak of 9. Clippy clean.
 
 ## 6. Docs
 
-- [ ] 6.1 `tg.md/decisions-named-queries.md` for D1–D6 with typed edges, `tg.md/glossary.md` (`Named query`, `Query budget`) and the `tg.md/decisions-queries.md` note that the language is now built here.
+- [x] 6.1 `tg.md/decisions-named-queries.md` for D1–D6 with typed edges, `tg.md/glossary.md` (`Named query`, `Query budget`) and the `tg.md/decisions-queries.md` note that the language is now built here.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg check` and `tg ontology check` → clean.
 
 ## 7. Gates
 
-- [ ] 7.1 `openspec validate m3-named-queries --strict`, `scripts/carve-check m3-named-queries` and `scripts/spec-lean-consistency m3-named-queries` pass.
+- [x] 7.1 `openspec validate m3-named-queries --strict`, `scripts/carve-check m3-named-queries` and `scripts/spec-lean-consistency m3-named-queries` pass.
   - **Spec:** product-spec task 3.8.
   - **Proof:** n/a (ordinary).
   - **Verify:** each exits 0 with `0 problem(s)` / `missing=0`.
 
-- [ ] 7.2 `lake exe policy-check --change m3-named-queries --strict` passes, and `tg trace record-queries --gaps` shows no gap for the three requirements.
+- [x] 7.2 `lake exe policy-check --change m3-named-queries --strict` passes, and `tg trace record-queries --gaps` shows no gap for the three requirements.
   - **Spec:** design D6.
   - **Proof:** all six theorems.
   - **Verify:** exit 0 with no pending entry of this change.
