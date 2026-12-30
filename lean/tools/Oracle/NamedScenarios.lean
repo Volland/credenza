@@ -152,6 +152,19 @@ def scenarios : List Scenario :=
     one_ RG (SG ++ "#3") (st name) bobN "P2" "q-name" [] (.error .unknownQuery),
     one_ RG (SG ++ "#4") (st name (g := gReadOnly)) bobR P "q-name" [] (.error .noAuthority),
     one_ RG (SG ++ "#5") (st cityP) bobN P "q-cityp" [] (.error (.invalidQuery "args")),
-    one_ RG (SG ++ "#6") (st name) bobN P "q-name" (one "x" "1") (.error (.invalidQuery "args")) ]
+    one_ RG (SG ++ "#6") (st name) bobN P "q-name" (one "x" "1") (.error (.invalidQuery "args")),
+    -- scenarios that name a property or a changed query: each has a case over the same model
+    one_ RG "Machine-checked named-query gate" (st name (approved := false)) bobN P "q-name" []
+      (.error .unknownQuery),
+    one_ RG "Protocol update changes the query" (st name (approved := false)) bobN P "q-name" []
+      (.error .unknownQuery),
+    paired RD "Machine-checked restricted dataset" (st shared) (st shared true) bobN "q-shared" []
+      (rowsOf [one "o" "Paris"]),
+    paired RD "Shared IRI across graphs" (st shared) (st shared true) bobN "q-shared" []
+      (rowsOf [one "o" "Paris"]),
+    one_ RB "Machine-checked deterministic budgets" (st (nq "q-join" tJoin 10 40 1000)) bobN P
+      "q-join" [] (rowsOf [two "n" "Ann" "m" "Bo", two "n" "Bo" "m" "Cy"]),
+    one_ RB "Step limit hit" (st (nq "q-join" tJoin 10 39 1000)) bobN P "q-join" []
+      (.error (.budgetExceeded .steps)) ]
 
 end Oracle.NamedScenarios
