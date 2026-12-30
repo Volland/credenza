@@ -25,7 +25,7 @@ Agents get only delegated identities and no admin surface at all. Owners then ne
 
 <option id="delegated-plus-confirmed-admin" outcome="chosen">
 
-Each agent has its own VID (`did:peer` or a `did:webvh` sub-identity) and a grant VC, and its writes are admitted like any remote party's. Owner keys sit in a separate keystore (OS keychain, or non-extractable WebCrypto in wasm). Admin tools (install protocol, issue or revoke grant, change policy) exist only with `credenza-mcp --allow-admin`, and each call needs human confirmation (MCP elicitation or out-of-band).
+Each agent has its own VID (`did:peer:2`, as adr:0011 fixes) and a grant VC, and its writes are admitted like any remote party's. Owner keys sit in a separate keystore (OS keychain, or non-extractable WebCrypto in wasm). Admin tools (install protocol, issue or revoke grant, change policy) exist only with `credenza-mcp --allow-admin`, and each call needs human confirmation (MCP elicitation or out-of-band).
 
 </option>
 

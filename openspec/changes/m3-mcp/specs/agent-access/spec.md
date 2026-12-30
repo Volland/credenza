@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The MCP server is an agent VID
-`credenza-mcp` SHALL act under its own agent VID (`did:peer:2` or a `did:webvh` sub-identity) with its own composite signing and X-Wing keys held in the OS keystore, and SHALL hold no owner private key. Every store operation it performs SHALL be authorized by a grant whose grantee is that agent VID, exactly as for any remote party. Milestone: M3.
+`credenza-mcp` SHALL act under its own agent VID (`did:peer:2`) with its own composite signing and X-Wing keys held in the OS keystore, and SHALL hold no owner private key. Every store operation it performs SHALL be authorized by a grant whose grantee is that agent VID, exactly as for any remote party. Milestone: M3.
 
 #### Scenario: First run creates an agent identity
 - **WHEN** `credenza-mcp` starts with no configured identity

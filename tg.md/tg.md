@@ -18,6 +18,7 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[decisions-mailbox]] — Decisions of `m2-mailbox`: sequence = transaction number, receipts as entries, process for ack and claim, grant-named leases, timeouts as entries, `unfetchedTtl`, and the store and relay bindings.
 - [[decisions-named-queries]] — Decisions of `m3-named-queries`: a SPARQL text subset, approval by query hash, rows over budget are an error with `LIMIT` checked at install, fixed budget ceilings and the cost model.
 - [[decisions-sync]] — Decisions of `m3-sync`: merged statements are re-checked, the erasure log reaches the relay, cursors are per peer, receipts sync to the owner and statement ids are content hashes.
+- [[decisions-mcp]] — Decisions of `m3-mcp`: a CLI keystore signer, a fixed ten-tool list and `did:peer:2` only for agent VIDs.
 - [[decisions-protocols]] — Decisions of `m1-protocols-grants-policy`: protocol documents, grant credentials, policy records and how they compile to the M0 model.
 - [[decisions-queries]] — Decisions of `m1-records-api`: grantee views, uniform not-found, key cursors, deterministic budgets, subscriptions and the Lean query model.
 - [[decisions-tsp]] — Decisions of `m2-tsp-identity`: per-role DID methods, HTTPS resolution, two verification clocks, the Credenza payload, sealing by custody, chunks, replay and carriers.

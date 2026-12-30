@@ -2567,9 +2567,9 @@ A time-boxed admin session. A prompt-injected agent could do anything during the
 
 #### Open questions
 
-- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)? It also needs its own local TSP relationship bootstrap.
-- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Whether `named_query` should be listed only when the agent's grant covers at least one named query.
-- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). **Agent VID method.** adr:0014 allows "`did:peer` or a `did:webvh` sub-identity" for agents; adr:0011 and "DID methods follow the role" allow agents only `did:peer:2`, and "The MCP server is an agent VID" follows adr:0014. Pick one and amend the other ADR.
+- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). A CLI helper, `credenza-signer`, built on the bindings, with its own local TSP relationship bootstrap; a menu-bar app can follow later (m3-mcp D2).
+- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). No: the ten-tool list stays fixed, and `named_query` answers `UnknownQuery` or `NoAuthority` itself (m3-mcp D3).
+- **→ m3-mcp** (owner: Volodymyr Pavlyshyn). **Agent VID method.** Settled 2026-12-30 with the recommended defaults (the owner may amend them in the carving change). `did:peer:2` only: adr:0011 stands, and adr:0014 and "The MCP server is an agent VID" were amended (m3-mcp D4).
 
 ## Carving map
 
@@ -2801,7 +2801,5 @@ Each open question lives in its capability's `#### Open questions` list, tagged 
 **m3-named-queries** (0)
 - protocol-definitions: settled 2026-12-28, a SPARQL text subset (m3-named-queries D1).
 
-**m3-mcp** (3)
-- agent-access: Which component is the owner keystore signer on desktop (a menu-bar app built on the bindings, or a CLI helper)?
-- agent-access: Whether `named_query` should be listed only when the agent's grant covers at least one named query.
-- agent-access: **Agent VID method.** adr:0014 allows "`did:peer` or a `did:webvh` sub-identity" for agents; adr:0011 and "DID methods follow the role" allow agents only `did:peer:2`, and "The MCP server is an agent VID" follows adr:0014. Pick one and amend the other ADR.
+**m3-mcp** (0)
+- agent-access: settled 2026-12-30 with the recommended defaults (m3-mcp D2–D4).

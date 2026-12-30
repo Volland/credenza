@@ -80,10 +80,10 @@ Each carving task creates the milestone change, moves its requirements there unc
   - **Spec:** design "Carving map".
   - **Proof:** as 3.3.
   - **Verify:** as 3.3. As built (2026-12-28): the owner settled the four questions first. The template is a SPARQL text subset. Approval binds to the hash of the query alone. A result over `maxRows` is `BudgetExceeded`, and `LIMIT` must not exceed `maxRows`. The ceilings are fixed at 10,000 rows, 1,000,000 steps and 100,000 bindings. 4 requirements carved (3 record-queries, 1 protocol-definitions); 26 remain. The `record-queries` and `protocol-definitions` deltas left this change whole. The design declares the six theorem signatures and the `query-named` kind; its 17 tasks put the language, the proofs and the oracle kind before any Rust. One question moved into the change (task 5.4): where the owner's approval is stored.
-- [ ] 3.9 Carve `m3-mcp` (`agent-access`).
+- [x] 3.9 Carve `m3-mcp` (`agent-access`).
   - **Spec:** design "Carving map".
   - **Proof:** n/a.
-  - **Verify:** as 3.1.
+  - **Verify:** as 3.1. As built (2026-12-30): the three questions were settled with the recommended defaults. The keystore signer is a CLI helper, `credenza-signer`. The ten-tool list is fixed. Agent VIDs are `did:peer:2` only: adr:0014 and the requirement text were amended. 13 requirements carved (one wording change, scenarios unchanged); 0 remain for M3 capabilities. P13 (task 2.4) is still open and blocks the Rust tasks.
 - [x] 3.10 Write `scripts/carve-check`: for a carving change, every requirement in its carving-map rows appears in exactly one of (the carving change, `product-spec`, `openspec/specs/`), with identical scenarios.
   - **Spec:** this section's rule "names must not change".
   - **Proof:** n/a. Evidence: seeded fixtures — a renamed requirement and a duplicated requirement both fail.
