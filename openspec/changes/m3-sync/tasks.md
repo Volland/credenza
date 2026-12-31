@@ -31,7 +31,7 @@
 
 ## 3. Proofs (`CredenzaProofs.Sync`)
 
-- [ ] 3.1 Partition safety: `export_excludes_owner_custody`, `relay_import_rejects_owner_custody`, `relay_never_holds_owner_custody`; and exports: `export_exact`, `relay_export_parts`, `owner_rejects_node_system`.
+- [x] 3.1 Partition safety: `export_excludes_owner_custody`, `relay_import_rejects_owner_custody`, `relay_never_holds_owner_custody`; and exports: `export_exact`, `relay_export_parts`, `owner_rejects_node_system`.
   - **Spec:** [[openspec:owner-sync#Owner-custody content never reaches the relay]]; [[openspec:owner-sync#Owner export to the relay is exact]]; [[openspec:owner-sync#Relay exports only node records and receipts]]
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.

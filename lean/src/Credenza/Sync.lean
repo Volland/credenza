@@ -140,9 +140,9 @@ def Side.revokeDelegation (sd : Side) (tr : Time) : Side :=
 
 /-! ## Exports -/
 
-private def inRange (c last : Time) (m : Merged) : Bool := decide (c < m.localTx) && decide (m.localTx ≤ last)
+def inRange (c last : Time) (m : Merged) : Bool := decide (c < m.localTx) && decide (m.localTx ≤ last)
 
-private def mkCS (sd : Side) (c : Time) (ms : List Merged) (es : List ErasureReq) : ChangeSet :=
+def mkCS (sd : Side) (c : Time) (ms : List Merged) (es : List ErasureReq) : ChangeSet :=
   { sender := sd.me, signer := sd.me, sigOk := true, keyAt := sd.myKey, since := c,
     upto := max c sd.last, bundle := s!"bundle:{sd.me}:{c}:{sd.last}", stmts := ms.map (·.stmt),
     erasures := es }
@@ -201,24 +201,24 @@ def importCSState (sd : Side) (cs : ChangeSet) (t : Time) : Side :=
 
 /-! ## Resolution and conflicts -/
 
-private def newer (a b : Merged) : Bool :=
+def newer (a b : Merged) : Bool :=
   decide (b.stmt.originTx < a.stmt.originTx) ||
     (a.stmt.originTx == b.stmt.originTx && decide (b.stmt.sid < a.stmt.sid))
 
-private def newest : List Merged → Option Merged
+def newest : List Merged → Option Merged
   | [] => none
   | m :: ms => some (ms.foldl (fun acc x => if newer x acc then x else acc) m)
 
 def shreddedIn (ms : List Merged) (g : Hash) : Bool :=
   ms.any fun m => m.stmt.graph == g && m.stmt.op == .shred
 
-private def writesOf (ms : List Merged) (g : Hash) (k : String) : List Merged :=
+def writesOf (ms : List Merged) (g : Hash) (k : String) : List Merged :=
   ms.filter fun m => m.stmt.graph == g && m.stmt.op.key == some k
 
-private def keysOf (ms : List Merged) : List (Hash × String) :=
+def keysOf (ms : List Merged) : List (Hash × String) :=
   (ms.filterMap fun m => m.stmt.op.key.map (m.stmt.graph, ·)).eraseDups
 
-private def keyLe (a b : Hash × String) : Bool :=
+def keyLe (a b : Hash × String) : Bool :=
   decide (a.1 < b.1) || (a.1 == b.1 && !decide (b.2 < a.2))
 
 /-- Per `(graph, key)` of a readable graph: the newest owner-origin write wins, else the newest

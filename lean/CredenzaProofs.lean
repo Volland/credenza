@@ -25,3 +25,5 @@ import CredenzaProofs.Mailbox.Pull
 import CredenzaProofs.Mailbox.Ack
 import CredenzaProofs.Mailbox.Wf
 import CredenzaProofs.Mailbox.Tick
+import CredenzaProofs.Sync.Basic
+import CredenzaProofs.Sync.Partition
