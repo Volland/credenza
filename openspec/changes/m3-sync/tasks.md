@@ -41,7 +41,7 @@
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
 
-- [ ] 3.3 Cursors and idempotence: `cursor_monotone`, `refused_import_unchanged`, `cursor_gap_refused`, `merge_idempotent`, `import_idempotent`.
+- [x] 3.3 Cursors and idempotence: `cursor_monotone`, `refused_import_unchanged`, `cursor_gap_refused`, `merge_idempotent`, `import_idempotent`.
   - **Spec:** [[openspec:owner-sync#Sync cursors advance only on committed merge]]; [[openspec:owner-sync#Sync replays are idempotent]]
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.

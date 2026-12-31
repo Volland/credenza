@@ -28,3 +28,4 @@ import CredenzaProofs.Mailbox.Tick
 import CredenzaProofs.Sync.Basic
 import CredenzaProofs.Sync.Partition
 import CredenzaProofs.Sync.Peer
+import CredenzaProofs.Sync.Cursor
