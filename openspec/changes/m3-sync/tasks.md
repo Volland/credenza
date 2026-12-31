@@ -51,7 +51,7 @@
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
 
-- [ ] 3.5 Erasure and delegation: `shred_propagates`, `shred_survives_replay`, `revoked_delegation_refuses`, `sync_before_revocation_stable`.
+- [x] 3.5 Erasure and delegation: `shred_propagates`, `shred_survives_replay`, `revoked_delegation_refuses`, `sync_before_revocation_stable`.
   - **Spec:** [[openspec:owner-sync#Erasure propagates through sync]]; [[openspec:owner-sync#Revoked node delegation stops sync]]
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
