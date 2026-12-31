@@ -14,6 +14,7 @@ extern crate alloc;
 pub mod mailbox;
 pub mod query;
 pub mod relationship;
+pub mod sync;
 pub mod wire;
 
 use alloc::boxed::Box;

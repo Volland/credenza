@@ -1274,6 +1274,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cz-sync"
+version = "0.1.0"
+dependencies = [
+ "cz-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cz-tsp"
 version = "0.1.0"
 dependencies = [

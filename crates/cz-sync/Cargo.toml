@@ -1,0 +1,19 @@
+[package]
+name = "cz-sync"
+description = "Owner-relay sync (refining Credenza.Sync): the partition by part, change-set export and import, conflicts and the delegation gate."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+cz-model.workspace = true
+
+[dev-dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["std"] }

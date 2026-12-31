@@ -22,6 +22,7 @@ members = [
     "crates/cz-query",
     "crates/cz-relationship",
     "crates/cz-mailbox",
+    "crates/cz-sync",
     "crates/credenza-relay",
     "crates/cz-resolve",
     "crates/cz-tsp",
@@ -91,6 +92,7 @@ cz-query = { path = "crates/cz-query" }
 # Relationships (m2-relay-relationships task 5.1): the machine, TSP control messages, the book.
 cz-relationship = { path = "crates/cz-relationship" }
 cz-mailbox = { path = "crates/cz-mailbox" }
+cz-sync = { path = "crates/cz-sync" }
 # TSP messaging (m2-tsp-identity group 3): the pinned TSP SDK (prerequisite P10, design "Pins"),
 # without its default `async` feature: that feature pulls aries-askar's SQLite (libsqlite3-sys 0.30),
 # which cannot link beside tiramemsu's rusqlite 0.40, and tokio's `net`, which does not build for

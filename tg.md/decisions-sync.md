@@ -141,3 +141,12 @@ D6: a shred of owner-custody content changes nothing in the relay's receipts, be
 D7: `Stmt.sid` is the hash of (graph, op, origin, originTx), which lean-tiramemsu (P14) must model; `merge_idempotent` cannot be proven without it.
 
 - motivated_by:: [[constraints#Peer sync is file-wide]] {weight: primary}
+
+## The Rust partition mirrors the Lean one
+
+Built for task 5.1: `cz-model::sync` holds the serde mirrors of the Lean sync types, and `crates/cz-sync` module `partition` ports the Lean partition functions name for name.
+
+- motivated_by:: [[decisions-authz#Rust refinement of the model]] {weight: primary}
+- cites:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {intent: usesMethodIn}
+
+The module adds `part_of` over a `GraphKind`. The crate is pure, builds for wasm32 and is in the `ci.sh` wasm32 step. Its test reads and writes every case of the recorded `lean/oracle/cases/sync/sync.jsonl` (sides, change sets, steps, observations and results) and compares the JSON unchanged, so the types equal the Lean ones before the oracle runs them in task 5.6.

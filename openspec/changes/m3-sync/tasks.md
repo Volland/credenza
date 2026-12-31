@@ -70,7 +70,7 @@
 
 ## 5. Rust (`cz-sync`)
 
-- [ ] 5.1 Crate `cz-sync` with `partition` (`Part`, `part_of`) and the model types in `cz-model`, equal to the Lean ones.
+- [x] 5.1 Crate `cz-sync` with `partition` (`Part`, `part_of`) and the model types in `cz-model`, equal to the Lean ones.
   - **Spec:** design "Rust shape".
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-sync partition`; `scripts/api-manifest` clean.
