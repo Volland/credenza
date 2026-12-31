@@ -1277,6 +1277,7 @@ dependencies = [
 name = "cz-sync"
 version = "0.1.0"
 dependencies = [
+ "cz-authz",
  "cz-model",
  "serde",
  "serde_json",

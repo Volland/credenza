@@ -150,3 +150,12 @@ Built for task 5.1: `cz-model::sync` holds the serde mirrors of the Lean sync ty
 - cites:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {intent: usesMethodIn}
 
 The module adds `part_of` over a `GraphKind`. The crate is pure, builds for wasm32 and is in the `ci.sh` wasm32 step. Its test reads and writes every case of the recorded `lean/oracle/cases/sync/sync.jsonl` (sides, change sets, steps, observations and results) and compares the JSON unchanged, so the types equal the Lean ones before the oracle runs them in task 5.6.
+
+## The Rust import is a pure port of importCS
+
+Built for task 5.3: `crates/cz-sync` module `import` ports `gateOpen`, `importCS` and `merge` name for name over the model types, and `SyncRefusal::rule` gives the Lean rule ids.
+
+- motivated_by:: [[decisions-authz#Rust refinement of the model]] {weight: primary}
+- cites:: [[decisions-sync#Merged statements are re-checked by the receiver]] {intent: usesMethodIn}
+
+The gate calls `cz_authz::chain::{resolve, links_ok}`. A refusal returns before anything changes, and the merge is one step over statements, cursor and erasure log. The binding to a tiramemsu transaction, with the crash-mid-merge scenario, waits for `m0-tiramemsu-contract`. The recorded `sync-import` corpus agrees on refusal, added statements, cursor and last time.
