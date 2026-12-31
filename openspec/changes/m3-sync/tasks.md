@@ -63,7 +63,7 @@
 
 ## 4. Oracle
 
-- [ ] 4.1 Register `sync-export`, `sync-import` and `sync-trace` in `lean/oracle/kinds.toml` with their buckets, add the JSON codecs and the case runner in `lean/tools/Oracle`, and write the 40 hand-written traces as a fixed corpus under `lean/oracle/cases/sync/`.
+- [x] 4.1 Register `sync-export`, `sync-import` and `sync-trace` in `lean/oracle/kinds.toml` with their buckets, add the JSON codecs and the case runner in `lean/tools/Oracle`, and write the 40 hand-written traces as a fixed corpus under `lean/oracle/cases/sync/`.
   - **Spec:** design "Oracle".
   - **Proof:** n/a (oracle).
   - **Verify:** `(cd lean && lake exe cz-oracle --self-test)` → every scenario of the 15 requirements has a case. Rust is red until 5.6, so commit with the Rust side.

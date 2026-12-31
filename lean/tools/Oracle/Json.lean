@@ -771,6 +771,144 @@ instance : FromJson Reply := ⟨fun j => do
 
 end
 
+/-! ## Sync (m3-sync)
+
+`Origin` and `Part` are strings; `Op`, `Step`, `StepOut` and `ImportOut` carry their constructor in
+`t` and their arguments under their Lean names, except a step's node time, which is `time`; the
+structures use their Lean field names. A resolved entry is `{graph, key, value}`, a readable flag
+`{graph, readable}`, and a conflict's evidence is `ownerBundle`, `ownerTx`, `nodeBundle`, `nodeTx`. -/
+
+section
+open Credenza.Sync (Origin Part Op Stmt Merged ErasureReq Side ChangeSet Conflict Step StepOut Obs SideObs
+  ExportOut ImportOut)
+
+instance : ToJson Origin := ⟨fun | .owner => "owner" | .node => "node"⟩
+instance : FromJson Origin := ⟨fun j => do
+  match ← j.getStr? with
+  | "owner" => pure .owner | "node" => pure .node
+  | s => throw s!"unknown origin '{s}'"⟩
+
+instance : ToJson Part := ⟨fun
+  | .system => "system" | .nodeRecord => "nodeRecord" | .receipt => "receipt"
+  | .ownerRecord => "ownerRecord"⟩
+instance : FromJson Part := ⟨fun j => do
+  match ← j.getStr? with
+  | "system" => pure .system | "nodeRecord" => pure .nodeRecord | "receipt" => pure .receipt
+  | "ownerRecord" => pure .ownerRecord
+  | s => throw s!"unknown part '{s}'"⟩
+
+instance : ToJson Op := ⟨fun
+  | .assert k v => obj "assert" [("key", toJson k), ("val", toJson v)]
+  | .retract k => obj "retract" [("key", toJson k)]
+  | .shred => obj "shred" []⟩
+instance : FromJson Op := ⟨fun j => do
+  match ← tag j with
+  | "assert" => return .assert (← field j "key") (← field j "val")
+  | "retract" => .retract <$> field j "key"
+  | "shred" => pure .shred
+  | t => throw s!"unknown op '{t}'"⟩
+
+instance : ToJson Stmt := ⟨fun st => Json.mkObj
+  [("sid", toJson st.sid), ("graph", toJson st.graph), ("part", toJson st.part), ("op", toJson st.op),
+   ("origin", toJson st.origin), ("originTx", toJson st.originTx), ("valid", toJson st.valid)]⟩
+instance : FromJson Stmt := ⟨fun j => do
+  return { sid := ← field j "sid", graph := ← field j "graph", part := ← field j "part",
+           op := ← field j "op", origin := ← field j "origin", originTx := ← field j "originTx",
+           valid := ← field j "valid" }⟩
+
+instance : ToJson Merged := ⟨fun m => Json.mkObj
+  [("stmt", toJson m.stmt), ("localTx", toJson m.localTx), ("bundle", toJson m.bundle)]⟩
+instance : FromJson Merged := ⟨fun j => do
+  return { stmt := ← field j "stmt", localTx := ← field j "localTx", bundle := ← field j "bundle" }⟩
+
+instance : ToJson ErasureReq := ⟨fun e => Json.mkObj
+  [("graph", toJson e.graph), ("tx", toJson e.tx), ("sig", toJson e.sig)]⟩
+instance : FromJson ErasureReq := ⟨fun j => do
+  return { graph := ← field j "graph", tx := ← field j "tx", sig := ← field j "sig" }⟩
+
+instance : ToJson Side := ⟨fun sd => Json.mkObj
+  [("role", toJson sd.role), ("me", toJson sd.me), ("myKey", toJson sd.myKey), ("peer", toJson sd.peer),
+   ("peerKey", toJson sd.peerKey), ("authz", toJson sd.authz), ("delegation", toJson sd.delegation),
+   ("stmts", toJson sd.stmts), ("last", toJson sd.last), ("cursorIn", toJson sd.cursorIn),
+   ("erasureLog", toJson sd.erasureLog), ("badGraphs", toJson sd.badGraphs)]⟩
+instance : FromJson Side := ⟨fun j => do
+  return { role := ← field j "role", me := ← field j "me", myKey := ← field j "myKey",
+           peer := ← field j "peer", peerKey := ← field j "peerKey", authz := ← field j "authz",
+           delegation := ← field j "delegation", stmts := ← field j "stmts", last := ← field j "last",
+           cursorIn := ← field j "cursorIn", erasureLog := ← field j "erasureLog",
+           badGraphs := ← field j "badGraphs" }⟩
+
+instance : ToJson ChangeSet := ⟨fun cs => Json.mkObj
+  [("sender", toJson cs.sender), ("signer", toJson cs.signer), ("sigOk", toJson cs.sigOk),
+   ("keyAt", toJson cs.keyAt), ("since", toJson cs.since), ("upto", toJson cs.upto),
+   ("bundle", toJson cs.bundle), ("stmts", toJson cs.stmts), ("erasures", toJson cs.erasures)]⟩
+instance : FromJson ChangeSet := ⟨fun j => do
+  return { sender := ← field j "sender", signer := ← field j "signer", sigOk := ← field j "sigOk",
+           keyAt := ← field j "keyAt", since := ← field j "since", upto := ← field j "upto",
+           bundle := ← field j "bundle", stmts := ← field j "stmts", erasures := ← field j "erasures" }⟩
+
+instance : ToJson Conflict := ⟨fun c => Json.mkObj
+  [("graph", toJson c.graph), ("key", toJson c.key), ("part", toJson c.part),
+   ("ownerValue", toJson c.ownerValue), ("nodeValue", toJson c.nodeValue),
+   ("ownerBundle", toJson c.evidence.1), ("ownerTx", toJson c.evidence.2.1),
+   ("nodeBundle", toJson c.evidence.2.2.1), ("nodeTx", toJson c.evidence.2.2.2)]⟩
+
+def resolvedJson (rs : List (Hash × String × Option String)) : Json :=
+  toJson (rs.map fun e => Json.mkObj [("graph", toJson e.1), ("key", toJson e.2.1), ("value", toJson e.2.2)])
+
+def readableJson (rs : List (Hash × Bool)) : Json :=
+  toJson (rs.map fun e => Json.mkObj [("graph", toJson e.1), ("readable", toJson e.2)])
+
+instance : ToJson Step := ⟨fun
+  | .write side st time => obj "write" [("side", toJson side), ("stmt", toJson st), ("time", toJson time)]
+  | .erase side g p time => obj "erase" [("side", toJson side), ("graph", toJson g), ("part", toJson p),
+      ("time", toJson time)]
+  | .publish side since time => obj "publish" [("side", toJson side), ("since", toJson since),
+      ("time", toJson time)]
+  | .deliver i time => obj "deliver" [("wire", toJson i), ("time", toJson time)]
+  | .inject to cs time => obj "inject" [("to", toJson to), ("changeSet", toJson cs), ("time", toJson time)]
+  | .revoke side time => obj "revoke" [("side", toJson side), ("time", toJson time)]
+  | .snapshot side => obj "snapshot" [("side", toJson side)]
+  | .restore i source => obj "restore" [("snapshot", toJson i), ("source", toJson source)]
+  | .exchange time => obj "exchange" [("time", toJson time)]⟩
+instance : FromJson Step := ⟨fun j => do
+  match ← tag j with
+  | "write" => return .write (← field j "side") (← field j "stmt") (← field j "time")
+  | "erase" => return .erase (← field j "side") (← field j "graph") (← field j "part") (← field j "time")
+  | "publish" => return .publish (← field j "side") (← field j "since") (← field j "time")
+  | "deliver" => return .deliver (← field j "wire") (← field j "time")
+  | "inject" => return .inject (← field j "to") (← field j "changeSet") (← field j "time")
+  | "revoke" => return .revoke (← field j "side") (← field j "time")
+  | "snapshot" => .snapshot <$> field j "side"
+  | "restore" => return .restore (← field j "snapshot") (← field j "source")
+  | "exchange" => .exchange <$> field j "time"
+  | t => throw s!"unknown sync step '{t}'"⟩
+
+instance : ToJson StepOut := ⟨fun
+  | .silent => obj "silent" []
+  | .exported ids => obj "exported" [("ids", toJson ids)]
+  | .imported => obj "imported" []
+  | .refused r => obj "refused" [("rule", toJson r)]⟩
+
+instance : ToJson SideObs := ⟨fun o => Json.mkObj
+  [("cursorIn", toJson o.cursorIn), ("last", toJson o.last), ("resolved", resolvedJson o.resolved),
+   ("conflicts", toJson o.conflicts), ("readable", readableJson o.readable)]⟩
+
+instance : ToJson Obs := ⟨fun o => Json.mkObj
+  [("out", toJson o.out), ("owner", toJson o.owner), ("relay", toJson o.relay),
+   ("restored", readableJson o.restored)]⟩
+
+instance : ToJson ExportOut := ⟨fun e => Json.mkObj
+  [("since", toJson e.since), ("upto", toJson e.upto), ("ids", toJson e.ids),
+   ("erasures", toJson e.erasures)]⟩
+
+instance : ToJson ImportOut := ⟨fun
+  | .ok added cursorIn last cs rs => obj "ok" [("added", toJson added), ("cursorIn", toJson cursorIn),
+      ("last", toJson last), ("conflicts", toJson cs), ("resolved", resolvedJson rs)]
+  | .refused r c => obj "refused" [("rule", toJson r), ("cursorIn", toJson c)]⟩
+
+end
+
 /-! ## Cases and results -/
 
 /-- The case object without its `id`. -/
@@ -799,6 +937,11 @@ def caseFields : Case → List (String × Json)
       ("state", toJson s), ("policy", toJson p), ("message", toJson m)]
   | .mailboxTrace s b ops => [("kind", "mailbox-trace"), ("state", toJson s), ("box", toJson b),
       ("ops", toJson ops)]
+  | .syncExport sd since => [("kind", "sync-export"), ("side", toJson sd), ("since", toJson since)]
+  | .syncImport sd cs t => [("kind", "sync-import"), ("side", toJson sd), ("changeSet", toJson cs),
+      ("at", toJson t)]
+  | .syncTrace o r steps => [("kind", "sync-trace"), ("owner", toJson o), ("relay", toJson r),
+      ("steps", toJson steps)]
 
 def caseJson (id : String) (c : Case) : Json := Json.mkObj (("id", toJson id) :: caseFields c)
 
@@ -828,6 +971,9 @@ def Case.fromJson? (j : Json) : Except String Case := do
   | "relationship-admission" =>
     return .relAdmission (← field j "book") (← field j "state") (← field j "policy") (← field j "message")
   | "mailbox-trace" => return .mailboxTrace (← field j "state") (← field j "box") (← field j "ops")
+  | "sync-export" => return .syncExport (← field j "side") (← field j "since")
+  | "sync-import" => return .syncImport (← field j "side") (← field j "changeSet") (← field j "at")
+  | "sync-trace" => return .syncTrace (← field j "owner") (← field j "relay") (← field j "steps")
   | k => throw s!"unknown kind '{k}'"
 
 def resultJson : Result → Json
@@ -844,5 +990,8 @@ def resultJson : Result → Json
   | .relTrace b rs acc => Json.mkObj [("book", toJson b), ("receipts", toJson rs), ("accepted", toJson acc)]
   | .relDecision d => Json.mkObj [("decision", toJson d)]
   | .mailboxTrace rs b => Json.mkObj [("replies", toJson rs), ("box", toJson b)]
+  | .syncExport e => toJson e
+  | .syncImport r => Json.mkObj [("import", toJson r)]
+  | .syncTrace obs => Json.mkObj [("observations", toJson obs)]
 
 end Oracle
