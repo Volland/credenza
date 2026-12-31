@@ -37,3 +37,4 @@ import CredenzaProofs.Sync.MergeSet
 import CredenzaProofs.Sync.Converge
 import CredenzaProofs.Sync.Delegation
 import CredenzaProofs.Sync.Erasure
+import CredenzaProofs.Sync.MergeSpec

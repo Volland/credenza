@@ -81,6 +81,7 @@ structure WfPair (o r : Side) (t : Time) : Prop where
   r_owner_in_o : ∀ m ∈ r.stmts, m.stmt.origin = .owner → inRelayPartition m.stmt = true →
     StmtIn o.stmts m.stmt
   r_node_in_o : ∀ m ∈ r.stmts, m.stmt.origin = .node → m.localTx ≤ o.cursorIn → StmtIn o.stmts m.stmt
+  log_in_r : ∀ e ∈ o.erasureLog, e.tx ≤ r.cursorIn → e ∈ r.erasureLog
   node_parts : ∀ m ∈ r.stmts, m.stmt.origin = .node → allowedFrom .node m.stmt.part = true
   sids : ∀ a ∈ o.stmts ++ r.stmts, ∀ b ∈ o.stmts ++ r.stmts, a.stmt.sid = b.stmt.sid → a.stmt = b.stmt
 

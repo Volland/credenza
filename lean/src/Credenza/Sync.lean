@@ -170,7 +170,7 @@ def freshStmts (known : List Hash) : List Stmt → List Stmt
     else st :: freshStmts (st.sid :: known) rest
 
 def mergeLog (log : List ErasureReq) (es : List ErasureReq) : List ErasureReq :=
-  log ++ es.filter fun e => !(log.any (·.sig == e.sig))
+  log ++ es.filter fun e => !(log.contains e)
 
 /-- Add the statements whose sid is new at the receiver's node time `t`, keep their valid time,
 link them to the bundle, and advance the cursor, all in one step. -/

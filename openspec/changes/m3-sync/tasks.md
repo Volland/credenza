@@ -56,7 +56,7 @@
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
 
-- [ ] 3.6 Merge: `merge_preserves_valid`, `merge_records_origin`, `merge_rechecked`, `recheck_refusal_unchanged`; erasure log: `erasure_log_exported`, `restore_replays_erasures`.
+- [x] 3.6 Merge: `merge_preserves_valid`, `merge_records_origin`, `merge_rechecked`, `recheck_refusal_unchanged`; erasure log: `erasure_log_exported`, `restore_replays_erasures`.
   - **Spec:** [[openspec:owner-sync#Merge preserves valid time and origin]]; [[openspec:owner-sync#Merged statements pass the ingest checks]]; [[openspec:owner-sync#The erasure log reaches the relay]]
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.

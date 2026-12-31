@@ -21,11 +21,9 @@ theorem shred_survives_replay {sd sd' : Side} {cs : ChangeSet} {t : Time} {g : H
     simp only [merge, mergeLog, List.any_append] at hs ⊢
     simp [hs]
 
-/-- After a full exchange of a well-formed pair, every relay-partition statement of the owner is
-held by the relay. -/
-theorem owner_partition_reaches_relay {o r o' r' : Side} {t : Time} (hw : WfPair o r t)
-    (hx : FullExchange o r o' r' t) {m : Merged} (hm : m ∈ o.stmts)
-    (hrel : inRelayPartition m.stmt = true) : StmtIn r'.stmts m.stmt := by
+/-- The relay after a full exchange is the relay with the owner's export merged. -/
+theorem exchange_relay_eq {o r o' r' : Side} {t : Time} (hw : WfPair o r t)
+    (hx : FullExchange o r o' r' t) : r' = merge r (exportOwner o r.cursorIn) t := by
   obtain ⟨cs1, hcs1⟩ : ∃ cs, cs = exportOwner o r.cursorIn := ⟨_, rfl⟩
   have hr1 : importCS r cs1 t = .ok (merge r cs1 t) := by
     refine importCS_ok_of hw.gate_r (by rw [hcs1]; exact hw.peer_r.symm) (by rw [hcs1]; exact hw.peer_r.symm)
@@ -36,12 +34,20 @@ theorem owner_partition_reaches_relay {o r o' r' : Side} {t : Time} (hw : WfPair
       simp [peerOrigin, hw.role_r, allowedFrom, this]
     · intro st _
       simp [ingestOk, hw.ok_r]
-  have hr' : r' = merge r cs1 t := by
-    have := congrArg Prod.snd hx
-    simp only [FullExchange, fullExchange] at this
-    rw [← hcs1] at this
-    simp only [importCSState, hr1] at this
-    exact this
+  have := congrArg Prod.snd hx
+  simp only [fullExchange] at this
+  rw [← hcs1] at this
+  simp only [importCSState, hr1] at this
+  rw [hcs1] at this
+  exact this
+
+/-- After a full exchange of a well-formed pair, every relay-partition statement of the owner is
+held by the relay. -/
+theorem owner_partition_reaches_relay {o r o' r' : Side} {t : Time} (hw : WfPair o r t)
+    (hx : FullExchange o r o' r' t) {m : Merged} (hm : m ∈ o.stmts)
+    (hrel : inRelayPartition m.stmt = true) : StmtIn r'.stmts m.stmt := by
+  obtain ⟨cs1, hcs1⟩ : ∃ cs, cs = exportOwner o r.cursorIn := ⟨_, rfl⟩
+  have hr' : r' = merge r cs1 t := by rw [hcs1]; exact exchange_relay_eq hw hx
   rw [hr']
   have uni : ∀ a b : Stmt, (∃ m ∈ o.stmts ++ r.stmts, m.stmt = a) → (∃ m ∈ o.stmts ++ r.stmts, m.stmt = b) →
       a.sid = b.sid → a = b := by
@@ -75,5 +81,31 @@ theorem shred_propagates {o r o' r' : Side} {t : Time} {g : Hash} (hw : WfPair o
     simp only [shreddedIn, List.any_eq_true, Bool.and_eq_true, beq_iff_eq]
     exact ⟨m', hm', by rw [he]; exact hg, by rw [he]; exact hop⟩
   simp [this]
+
+theorem erasure_log_exported {o : Side} {c : Time} {e : ErasureReq}
+    (hm : e ∈ o.erasureLog) (hc : c < e.tx) : e ∈ (exportOwner o c).erasures := by
+  simp only [exportOwner, mkCS, List.mem_filter, decide_eq_true_eq]
+  exact ⟨hm, hc⟩
+
+/-- A restore that replays the relay's returned log leaves no readable content for a record whose
+erasure the owner logged, however old the backup. -/
+theorem restore_replays_erasures {o rl o' rl' : Side} {t : Time} {e : ErasureReq} (b : Side)
+    (hw : WfPair o rl t) (hx : FullExchange o rl o' rl' t) (he : e ∈ o.erasureLog) :
+    contentReadable (restore b (returnErasures rl')) e.graph = false := by
+  have hr' := exchange_relay_eq hw hx
+  have hin : e ∈ rl'.erasureLog := by
+    rw [hr']
+    simp only [merge]
+    refine mem_mergeLog.mpr ?_
+    by_cases hc : e.tx ≤ rl.cursorIn
+    · exact Or.inl (hw.log_in_r e he hc)
+    · exact Or.inr (erasure_log_exported he (Nat.lt_of_not_le hc))
+  have : e ∈ (restore b (returnErasures rl')).erasureLog := by
+    simp only [restore, returnErasures]
+    exact mem_mergeLog.mpr (Or.inr hin)
+  unfold contentReadable
+  have h2 : ((restore b (returnErasures rl')).erasureLog.any (·.graph == e.graph)) = true :=
+    List.any_eq_true.mpr ⟨e, this, by simp⟩
+  simp [h2]
 
 end Credenza.Sync

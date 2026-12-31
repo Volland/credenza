@@ -60,18 +60,28 @@ theorem freshStmts_nil {known : List Hash} {l : List Stmt} (h : ∀ st ∈ l, st
     have hk : x.sid ∈ known := h x List.mem_cons_self
     simpa [hk] using ih fun st hst => h st (List.mem_cons_of_mem _ hst)
 
-theorem mergeLog_idem (log es : List ErasureReq) : mergeLog (mergeLog log es) es = mergeLog log es := by
+theorem mem_mergeLog {log es : List ErasureReq} {e : ErasureReq} :
+    e ∈ mergeLog log es ↔ e ∈ log ∨ e ∈ es := by
   unfold mergeLog
-  have : (es.filter fun e => !((log ++ es.filter fun e => !(log.any (·.sig == e.sig))).any
-      (·.sig == e.sig))) = [] := by
+  rw [List.mem_append, List.mem_filter]
+  constructor
+  · rintro (h | ⟨h, _⟩)
+    · exact Or.inl h
+    · exact Or.inr h
+  · rintro (h | h)
+    · exact Or.inl h
+    · by_cases hl : e ∈ log
+      · exact Or.inl hl
+      · exact Or.inr ⟨h, by simp [hl]⟩
+
+theorem mergeLog_idem (log es : List ErasureReq) : mergeLog (mergeLog log es) es = mergeLog log es := by
+  rw [show mergeLog (mergeLog log es) es =
+      mergeLog log es ++ es.filter (fun e => !((mergeLog log es).contains e)) from rfl]
+  have : (es.filter fun e => !((mergeLog log es).contains e)) = [] := by
     rw [List.filter_eq_nil_iff]
     intro e he
-    by_cases hl : log.any (·.sig == e.sig) = true
-    · simp [List.any_append, hl]
-    · have hm : e ∈ es.filter fun e => !(log.any (·.sig == e.sig)) := by simp [hl, he]
-      have ha : ((es.filter fun e => !(log.any (·.sig == e.sig))).any (·.sig == e.sig)) = true :=
-        List.any_eq_true.mpr ⟨e, hm, by simp⟩
-      simp [List.any_append, ha]
+    have : e ∈ mergeLog log es := mem_mergeLog.mpr (Or.inr he)
+    simp [this]
   rw [this, List.append_nil]
 
 theorem merge_of_fresh_nil {sd : Side} {cs : ChangeSet} {t : Time}
