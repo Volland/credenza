@@ -342,3 +342,80 @@ theorems = ["Credenza.Query.named_dataset_restricted", "Credenza.Query.named_non
 spec = "record-queries"
 name = "Query budgets are deterministic"
 theorems = ["Credenza.Query.budget_deterministic", "Credenza.Query.budget_respected"]
+
+# owner-sync (m3-sync): theorems in lean/CredenzaProofs/Sync/
+
+[[requirement]]
+spec = "owner-sync"
+name = "Owner-custody content never reaches the relay"
+theorems = ["Credenza.Sync.export_excludes_owner_custody", "Credenza.Sync.relay_import_rejects_owner_custody", "Credenza.Sync.relay_never_holds_owner_custody"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Owner export to the relay is exact"
+theorems = ["Credenza.Sync.export_exact"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Relay exports only node records and receipts"
+theorems = ["Credenza.Sync.relay_export_parts", "Credenza.Sync.owner_rejects_node_system"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Change sets travel only between owner and node VIDs over TSP"
+theorems = ["Credenza.Sync.import_requires_peer"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Import trusts exactly the peer's key"
+theorems = ["Credenza.Sync.import_requires_peer_key", "Credenza.Sync.import_requires_valid_sig"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Sync cursors advance only on committed merge"
+theorems = ["Credenza.Sync.cursor_monotone", "Credenza.Sync.refused_import_unchanged", "Credenza.Sync.cursor_gap_refused"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Sync replays are idempotent"
+theorems = ["Credenza.Sync.merge_idempotent", "Credenza.Sync.import_idempotent"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Conflicts arise only on node-custody records"
+theorems = ["Credenza.Sync.conflict_only_node_records", "Credenza.Sync.system_never_conflicts"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Owner origin takes precedence in conflicts"
+theorems = ["Credenza.Sync.conflict_owner_wins", "Credenza.Sync.conflicts_have_evidence"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Owner and relay converge"
+theorems = ["Credenza.Sync.converge", "Credenza.Sync.resolve_order_independent"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Erasure propagates through sync"
+theorems = ["Credenza.Sync.shred_propagates", "Credenza.Sync.shred_survives_replay"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Revoked node delegation stops sync"
+theorems = ["Credenza.Sync.revoked_delegation_refuses", "Credenza.Sync.sync_before_revocation_stable"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Merge preserves valid time and origin"
+theorems = ["Credenza.Sync.merge_preserves_valid", "Credenza.Sync.merge_records_origin"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "Merged statements pass the ingest checks"
+theorems = ["Credenza.Sync.merge_rechecked", "Credenza.Sync.recheck_refusal_unchanged"]
+
+[[requirement]]
+spec = "owner-sync"
+name = "The erasure log reaches the relay"
+theorems = ["Credenza.Sync.erasure_log_exported", "Credenza.Sync.restore_replays_erasures"]

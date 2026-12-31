@@ -5,3 +5,4 @@ import Credenza.Crypto
 import Credenza.Query
 import Credenza.Relationship
 import Credenza.Mailbox
+import Credenza.Sync

@@ -19,12 +19,12 @@
 
 ## 2. Lean model (`Credenza.Sync`)
 
-- [ ] 2.1 `lean/src/Credenza/Sync.lean`: `Origin`, `Part`, `Op`, `Stmt`, `Merged`, `Side`, `ChangeSet`, the exports, `gateOpen`, `importCS` (refusals in the design's order, with `sync/ingest-check` after `sync/forbidden-part`), `merge`, `resolve`, `conflicts`, `partition` and `contentReadable`, with the erasure log in `Side`.
+- [x] 2.1 `lean/src/Credenza/Sync.lean`: `Origin`, `Part`, `Op`, `Stmt`, `Merged`, `Side`, `ChangeSet`, the exports, `gateOpen`, `importCS` (refusals in the design's order, with `sync/ingest-check` after `sync/forbidden-part`), `merge`, `resolve`, `conflicts`, `partition` and `contentReadable`, with the erasure log in `Side`.
   - **Spec:** design "Lean model", D2, D3.
   - **Proof:** n/a (definitions).
   - **Verify:** `(cd lean && lake build Credenza)` → success.
 
-- [ ] 2.2 `#guard` tests for each scenario that is neither `Machine-checked` nor `Differential`, and the 15 requirements' entries in `lean/policy/theorem-index.toml` under their exact names.
+- [x] 2.2 `#guard` tests for each scenario that is neither `Machine-checked` nor `Differential`, and the 15 requirements' entries in `lean/policy/theorem-index.toml` under their exact names.
   - **Spec:** [[openspec:proof-policy#Theorem index for proven requirements]].
   - **Proof:** n/a (index).
   - **Verify:** `(cd lean && lake build CredenzaTests && lake exe policy-check --change m3-sync)` → `0 violation(s)`, with the 30 theorems pending.
