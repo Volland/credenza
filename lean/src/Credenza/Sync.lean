@@ -182,6 +182,11 @@ def merge (sd : Side) (cs : ChangeSet) (t : Time) : Side :=
     cursorIn := max sd.cursorIn cs.upto
     erasureLog := mergeLog sd.erasureLog cs.erasures }
 
+/-- Merge a sequence of change sets, in order, at node time `t`. -/
+def mergeAll (sd : Side) (t : Time) : List ChangeSet → Side
+  | [] => sd
+  | c :: cs => mergeAll (merge sd c t) t cs
+
 /-- Refusals in the design's order; the merge runs only when every check passes. -/
 def importCS (sd : Side) (cs : ChangeSet) (t : Time) : ImportResult :=
   if !gateOpen sd t then .refused "sync/delegation-revoked"
@@ -205,6 +210,7 @@ def newer (a b : Merged) : Bool :=
   decide (b.stmt.originTx < a.stmt.originTx) ||
     (a.stmt.originTx == b.stmt.originTx && decide (b.stmt.sid < a.stmt.sid))
 
+/-- The newest of the writes by `(originTx, sid)`, the first on a tie. -/
 def newest : List Merged → Option Merged
   | [] => none
   | m :: ms => some (ms.foldl (fun acc x => if newer x acc then x else acc) m)
@@ -215,35 +221,49 @@ def shreddedIn (ms : List Merged) (g : Hash) : Bool :=
 def writesOf (ms : List Merged) (g : Hash) (k : String) : List Merged :=
   ms.filter fun m => m.stmt.graph == g && m.stmt.op.key == some k
 
+/-- Each element once, the first occurrence kept. -/
+def dedupKeys : List (Hash × String) → List (Hash × String)
+  | [] => []
+  | k :: ks => if (dedupKeys ks).contains k then dedupKeys ks else k :: dedupKeys ks
+
 def keysOf (ms : List Merged) : List (Hash × String) :=
-  (ms.filterMap fun m => m.stmt.op.key.map (m.stmt.graph, ·)).eraseDups
+  dedupKeys (ms.filterMap fun m => m.stmt.op.key.map (m.stmt.graph, ·))
 
 def keyLe (a b : Hash × String) : Bool :=
   decide (a.1 < b.1) || (a.1 == b.1 && !decide (b.2 < a.2))
 
-/-- Per `(graph, key)` of a readable graph: the newest owner-origin write wins, else the newest
-node-origin write. Sorted, so equal sets of statements give equal lists. -/
-def resolve (ms : List Merged) : List (Hash × String × Option String) :=
-  let rs := (keysOf ms).filterMap fun gk =>
-    if shreddedIn ms gk.1 then none
-    else
-      let ws := writesOf ms gk.1 gk.2
-      match newest (ws.filter (·.stmt.origin == .owner)) with
-      | some m => some (gk.1, gk.2, m.stmt.op.value)
-      | none => (newest ws).map fun m => (gk.1, gk.2, m.stmt.op.value)
-  rs.mergeSort fun a b => keyLe (a.1, a.2.1) (b.1, b.2.1)
+def sortedKeys (ms : List Merged) : List (Hash × String) := (keysOf ms).mergeSort keyLe
 
-/-- Node-custody keys written by both origins with different values. -/
-def conflicts (ms : List Merged) : List Conflict :=
-  (keysOf ms).filterMap fun gk =>
-    let ws := (writesOf ms gk.1 gk.2).filter (·.stmt.part == .nodeRecord)
+/-- The resolved entry of a key of a readable graph: the newest owner-origin write wins, else the
+newest node-origin write. -/
+def entryOf (ms : List Merged) (gk : Hash × String) : Option (Hash × String × Option String) :=
+  if shreddedIn ms gk.1 then none
+  else
+    let ws := writesOf ms gk.1 gk.2
+    match newest (ws.filter (·.stmt.origin == .owner)) with
+    | some m => some (gk.1, gk.2, m.stmt.op.value)
+    | none => (newest ws).map fun m => (gk.1, gk.2, m.stmt.op.value)
+
+/-- The resolved partition, sorted by key, so equal sets of statements give equal lists. -/
+def resolve (ms : List Merged) : List (Hash × String × Option String) :=
+  (sortedKeys ms).filterMap (entryOf ms)
+
+/-- A node-custody key of a readable graph whose newest owner-origin and newest node-origin writes
+differ. -/
+def conflictOf (ms : List Merged) (gk : Hash × String) : Option Conflict :=
+  if shreddedIn ms gk.1 then none
+  else
+    let ws := writesOf ms gk.1 gk.2
     match newest (ws.filter (·.stmt.origin == .owner)), newest (ws.filter (·.stmt.origin == .node)) with
     | some a, some b =>
-      if a.stmt.op.value == b.stmt.op.value then none
-      else some { graph := gk.1, key := gk.2, part := .nodeRecord, ownerValue := a.stmt.op.value,
-                  nodeValue := b.stmt.op.value,
-                  evidence := (a.bundle, a.stmt.originTx, b.bundle, b.stmt.originTx) }
+      if a.stmt.part == .nodeRecord && b.stmt.part == .nodeRecord && a.stmt.op.value != b.stmt.op.value then
+        some { graph := gk.1, key := gk.2, part := .nodeRecord, ownerValue := a.stmt.op.value,
+               nodeValue := b.stmt.op.value,
+               evidence := (a.bundle, a.stmt.originTx, b.bundle, b.stmt.originTx) }
+      else none
     | _, _ => none
+
+def conflicts (ms : List Merged) : List Conflict := (keysOf ms).filterMap (conflictOf ms)
 
 /-- No readable content for `g`: a shred statement or a signed erasure request covers it. -/
 def contentReadable (sd : Side) (g : Hash) : Bool :=

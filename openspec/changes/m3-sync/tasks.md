@@ -46,7 +46,7 @@
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
 
-- [ ] 3.4 Conflicts and convergence: `conflict_only_node_records`, `system_never_conflicts`, `conflict_owner_wins`, `conflicts_have_evidence`, `converge`, `resolve_order_independent`.
+- [x] 3.4 Conflicts and convergence: `conflict_only_node_records`, `system_never_conflicts`, `conflict_owner_wins`, `conflicts_have_evidence`, `converge`, `resolve_order_independent`.
   - **Spec:** [[openspec:owner-sync#Conflicts arise only on node-custody records]]; [[openspec:owner-sync#Owner origin takes precedence in conflicts]]; [[openspec:owner-sync#Owner and relay converge]]
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
