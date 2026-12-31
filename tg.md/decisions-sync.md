@@ -8,6 +8,85 @@ openspec: [owner-sync]
 
 Decisions of the `m3-sync` change, settled on 2026-12-30 with the recommended defaults before the thirteen `owner-sync` requirements moved from `product-spec`, and open to amendment while the change is open.
 
+## Statements are partitioned by part and checked on both ends
+
+D1: every statement belongs to one of `system`, `nodeRecord`, `receipt` or `ownerRecord`; the relay partition is all but `ownerRecord`, the exporter filters by part, and the importer refuses the whole change set if one statement violates it.
+
+- motivated_by:: [[decisions#Partial replication]] {weight: primary}
+- motivated_by:: [[decisions#Node VID and custody]]
+- motivated_by:: [[constraints#Peer sync is file-wide]]
+
+<option id="filter-both-ends" outcome="chosen">
+
+Filter on export and check again on import (`relay_import_rejects_owner_custody`), so one bug or stolen key cannot move owner-custody content to the relay.
+
+</option>
+
+<option id="filter-export-only" outcome="rejected">
+
+Trust the exporter: one exporter bug would leak owner content to the relay.
+
+</option>
+
+## Conflicts resolve by origin, not last writer
+
+D1: a conflict resolves to the owner's value, and `View::conflicts` lists every conflict as evidence instead of dropping it (ADR 0010).
+
+- motivated_by:: [[decisions#Partial replication]]
+- motivated_by:: [[constraints#Tiramemsu never forgets]]
+
+<option id="owner-precedence" outcome="chosen">
+
+Owner over node, by origin: deterministic, with no clock comparison between machines.
+
+</option>
+
+<option id="lww" outcome="rejected">
+
+Last-writer-wins by timestamp: a relay with a skewed clock would win.
+
+</option>
+
+<option id="crdt" outcome="rejected">
+
+Per-field CRDTs: too much machinery for one owner and one relay, and statements are not CRDT values.
+
+</option>
+
+## Cursors are gap-free
+
+D1: each side keeps one inbound cursor per peer, and a change set must start at or before it (`since ≤ cursor`), so overlap is accepted because merge is idempotent and a gap is refused with `sync/cursor-gap`.
+
+- motivated_by:: [[decisions#Partial replication]]
+- motivated_by:: [[constraints#Tiramemsu single writer]]
+
+<option id="gapless" outcome="chosen">
+
+Refuse gaps and accept overlap; lost change sets are re-requested from the cursor.
+
+</option>
+
+<option id="vector-clock" outcome="rejected">
+
+Version vectors: one peer per owner makes them unnecessary in v1.
+
+</option>
+
+## The node delegation is the sync gate
+
+D1: sync runs only while the owner's node delegation is valid at the side's own node time under the M0 chain rules, and each side applies a revocation from the node time at which it recorded it.
+
+- motivated_by:: [[decisions#Node VID and custody]]
+- motivated_by:: [[decisions#Grants as VCs]]
+- cites:: [[decisions-authz#Node time and timestamped revocation]] {intent: usesMethodIn}
+
+## Change sets travel only over TSP
+
+D1: a change set is the payload `credenza/sync/changeset/v1` in a direct TSP message between owner and node VID, wrapped in the composite-signed `tiramemsu-signed-bundle/2`, and a re-send request is `credenza/sync/pull/v1 {since}`.
+
+- motivated_by:: [[decisions#TSP only]]
+- motivated_by:: [[decisions#Hybrid post-quantum crypto]]
+
 ## Merged statements are re-checked by the receiver
 
 D2: every statement of an imported change set passes the receiver's protocol, shape, predicate, grant and policy checks before the merge commits, and one failure refuses the whole change set with `sync/ingest-check`.

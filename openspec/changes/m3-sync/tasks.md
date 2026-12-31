@@ -102,7 +102,7 @@
 
 ## 6. Docs
 
-- [ ] 6.1 `tg.md/decisions-sync.md` for D1–D7 with typed edges, glossary entries (`Change set`, `Relay partition` if missing) and a pointer from `tg.md/architecture.md`.
+- [x] 6.1 `tg.md/decisions-sync.md` for D1–D7 with typed edges, glossary entries (`Change set`, `Relay partition` if missing) and a pointer from `tg.md/architecture.md`.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a (ordinary).
   - **Verify:** `tg check` and `tg ontology check` → clean.

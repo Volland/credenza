@@ -294,6 +294,8 @@ Module `store` (default feature `store`) binds the model to an owner file. `Mail
 Without the `store` feature the crate is the pure model and builds for bare wasm32. Late and unmatched replies are refused by `cz-protocol`'s reply check. On the relay, `credenza-relay` module `mailbox` runs the same code with `Settings::relay`, so owner-custody entries are opaque. `unfetchedTtl` is a relay setting in the system file: 30 days by default, refused outside 1 to 365 days. `Relay::tick_open` ticks the open files, and a file is also ticked when it opens, so a file that stayed closed gets the same result at its next open. A subscription holds its `Tenant::subscribe` lease while the stream lives and releases it when the stream ends with `grant-revoked`. The `credenza` facade exposes `Store.mailbox_pull`, `mailbox_ack`, `mailbox_claim`, `mailbox_release` and `mailbox_subscribe` on the owner's store, for the owner or the grantee of a grant, with JSON arguments and results in the mailbox encoding. They reach every binding through `credenza-ffi` and `credenza-node`. Over TSP, an operation is a `credenza/mailbox/v1` payload from the authenticated sender. `Store.receive` answers it with outcome `mailbox` and a reply sealed back to that sender, and `Relay::mailbox_payload` answers it on the relay. An operation is never stored.
 
 - cites:: [[decisions-mailbox#Mailbox operations travel as typed TSP payloads]] {intent: usesMethodIn}
+- cites:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {intent: usesMethodIn}
+- cites:: [[decisions-sync#Merged statements are re-checked by the receiver]] {intent: usesMethodIn}
 
 ## Relay host
 
