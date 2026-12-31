@@ -36,7 +36,7 @@
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
 
-- [ ] 3.2 Peer and key: `import_requires_peer`, `import_requires_peer_key`, `import_requires_valid_sig`.
+- [x] 3.2 Peer and key: `import_requires_peer`, `import_requires_peer_key`, `import_requires_valid_sig`.
   - **Spec:** [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP]]; [[openspec:owner-sync#Import trusts exactly the peer's key]]
   - **Proof:** the theorems named.
   - **Verify:** `(cd lean && lake build CredenzaProofs)` → success; `lake exe policy-check --change m3-sync` no longer lists them as pending.
