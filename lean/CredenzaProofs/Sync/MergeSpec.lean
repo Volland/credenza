@@ -16,6 +16,7 @@ theorem merge_new_stmt {sd : Side} {cs : ChangeSet} {t : Time} {m : Merged}
   · exact absurd hm hn
   · exact ⟨mem_freshStmts hst, rfl, rfl⟩
 
+-- @tg: verifies:: [[openspec:owner-sync#Merge preserves valid time and origin#Machine-checked provenance]]
 theorem merge_preserves_valid {sd : Side} {cs : ChangeSet} {t : Time} {m : Merged}
     (hm : m ∈ (merge sd cs t).stmts) (hn : m ∉ sd.stmts) :
     ∃ st ∈ cs.stmts, st.sid = m.stmt.sid ∧ st.valid = m.stmt.valid :=
@@ -38,6 +39,7 @@ theorem import_ok_ingest {sd sd' : Side} {cs : ChangeSet} {t : Time}
     apply hing
     exact List.any_eq_true.mpr ⟨st, hst, by cases h : ingestOk sd st <;> simp_all⟩
 
+-- @tg: verifies:: [[openspec:owner-sync#Merged statements pass the ingest checks#Machine-checked merge re-check]]
 theorem merge_rechecked {sd sd' : Side} {cs : ChangeSet} {t : Time} {m : Merged}
     (h : importCS sd cs t = .ok sd') (hm : m ∈ sd'.stmts) (hn : m ∉ sd.stmts) :
     ingestOk sd m.stmt = true := by

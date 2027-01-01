@@ -15,6 +15,7 @@ theorem importCS_ok_eq {sd sd' : Side} {cs : ChangeSet} {t : Time}
   injection h with h
   exact h.symm
 
+-- @tg: verifies:: [[openspec:owner-sync#Sync cursors advance only on committed merge#Machine-checked cursor discipline]]
 theorem cursor_monotone {sd sd' : Side} {cs : ChangeSet} {t : Time}
     (h : importCS sd cs t = .ok sd') :
     sd.cursorIn ≤ sd'.cursorIn ∧ sd'.cursorIn = max sd.cursorIn cs.upto := by
@@ -90,6 +91,7 @@ theorem merge_of_fresh_nil {sd : Side} {cs : ChangeSet} {t : Time}
                               erasureLog := mergeLog sd.erasureLog cs.erasures } := by
   simp [merge, hf]
 
+-- @tg: verifies:: [[openspec:owner-sync#Sync replays are idempotent#Machine-checked idempotence]]
 theorem merge_idempotent {sd : Side} {cs : ChangeSet} {t t' : Time} :
     merge (merge sd cs t) cs t' = merge sd cs t := by
   have hf : freshStmts ((merge sd cs t).stmts.map (·.stmt.sid)) cs.stmts = [] := by

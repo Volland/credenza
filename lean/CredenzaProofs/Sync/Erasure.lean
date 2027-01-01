@@ -70,6 +70,7 @@ theorem owner_partition_reaches_relay {o r o' r' : Side} {t : Time} (hw : WfPair
   · exact Or.inl (hw.owner_in_r m hm hrel hc)
   · exact Or.inr (hcs1 ▸ export_exact.mpr ⟨m, hm, rfl, Nat.lt_of_not_le hc, hw.last_o m hm, hrel⟩)
 
+-- @tg: verifies:: [[openspec:owner-sync#Erasure propagates through sync#Machine-checked erasure propagation]]
 theorem shred_propagates {o r o' r' : Side} {t : Time} {g : Hash} (hw : WfPair o r t)
     (hx : FullExchange o r o' r' t)
     (h : ∃ m ∈ o.stmts, m.stmt.graph = g ∧ m.stmt.op = .shred ∧ inRelayPartition m.stmt = true) :
@@ -82,6 +83,7 @@ theorem shred_propagates {o r o' r' : Side} {t : Time} {g : Hash} (hw : WfPair o
     exact ⟨m', hm', by rw [he]; exact hg, by rw [he]; exact hop⟩
   simp [this]
 
+-- @tg: verifies:: [[openspec:owner-sync#The erasure log reaches the relay#Machine-checked erasure log]]
 theorem erasure_log_exported {o : Side} {c : Time} {e : ErasureReq}
     (hm : e ∈ o.erasureLog) (hc : c < e.tx) : e ∈ (exportOwner o c).erasures := by
   simp only [exportOwner, mkCS, List.mem_filter, decide_eq_true_eq]

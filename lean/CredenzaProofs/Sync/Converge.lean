@@ -88,6 +88,7 @@ structure WfPair (o r : Side) (t : Time) : Prop where
 /-- `o'` and `r'` result from one full exchange of `o` and `r`. -/
 def FullExchange (o r o' r' : Side) (t : Time) : Prop := (o', r') = fullExchange o r t
 
+-- @tg: verifies:: [[openspec:owner-sync#Owner and relay converge#Machine-checked convergence]]
 theorem converge {o r o' r' : Side} {t : Time} (hw : WfPair o r t) (hx : FullExchange o r o' r' t) :
     resolve (partition o') = resolve (partition r') := by
   obtain ⟨cs1, hcs1⟩ : ∃ cs, cs = exportOwner o r.cursorIn := ⟨_, rfl⟩

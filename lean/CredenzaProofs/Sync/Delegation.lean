@@ -40,6 +40,7 @@ theorem gateOpen_revoked {sd : Side} {t : Time}
     have : Credenza.Authz.revokedB sd.authz g.id t = true := by rw [hid]; exact h
     simp [this]
 
+-- @tg: verifies:: [[openspec:owner-sync#Revoked node delegation stops sync#Machine-checked revocation gate]]
 theorem revoked_delegation_refuses {sd : Side} {cs : ChangeSet} {t : Time}
     (h : Credenza.Authz.revokedBy sd.authz sd.delegation t) :
     importCS sd cs t = .refused "sync/delegation-revoked" ∧ exportGate sd t = false := by

@@ -17,6 +17,16 @@ fn read<T: serde::de::DeserializeOwned>(v: &Value) -> T {
     serde_json::from_value(v.clone()).unwrap()
 }
 
+// @tg: verifies:: [[openspec:owner-sync#Owner-custody content never reaches the relay#Forged change set with owner content]]
+// @tg: verifies:: [[openspec:owner-sync#Owner export to the relay is exact#Empty range]]
+// @tg: verifies:: [[openspec:owner-sync#Relay exports only node records and receipts#Relay tries to change policy]]
+// @tg: verifies:: [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP#Second relay]]
+// @tg: verifies:: [[openspec:owner-sync#Import trusts exactly the peer's key#Downgraded bundle]]
+// @tg: verifies:: [[openspec:owner-sync#Owner origin takes precedence in conflicts#Concurrent edit of a public profile]]
+// @tg: verifies:: [[openspec:owner-sync#Erasure propagates through sync#Owner erases a public post]]
+// @tg: verifies:: [[openspec:owner-sync#Revoked node delegation stops sync#Relay pushes after revocation]]
+// @tg: verifies:: [[openspec:owner-sync#Merged statements pass the ingest checks#Relay writes a record that breaks its shape]]
+// @tg: verifies:: [[openspec:owner-sync#The erasure log reaches the relay#Restore on a new device]]
 #[test]
 fn run_agrees_with_every_recorded_lean_case() {
     let path = concat!(

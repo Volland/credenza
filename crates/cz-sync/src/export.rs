@@ -102,6 +102,7 @@ pub fn write(sd: &Side, st: &Stmt, t: Time) -> Side {
     out
 }
 
+// @tg: implements:: [[openspec:owner-sync#Erasure propagates through sync]]
 /// `erase`: a signed erasure of graph `g` (of part `p`) at node time `t`: a shred statement and a
 /// log entry.
 #[must_use]
@@ -127,6 +128,7 @@ pub fn erase(sd: &Side, g: &Hash, p: Part, t: Time) -> Side {
     out
 }
 
+// @tg: implements:: [[openspec:owner-sync#The erasure log reaches the relay]]
 /// `restore`: replay a returned erasure log on a restored side.
 #[must_use]
 pub fn restore(sd: &Side, log: &[ErasureReq]) -> Side {

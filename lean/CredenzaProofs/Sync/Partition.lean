@@ -8,6 +8,7 @@ import CredenzaProofs.Sync.Basic
 namespace Credenza.Sync
 open Credenza.Authz (Vid Hash Time State)
 
+-- @tg: verifies:: [[openspec:owner-sync#Owner-custody content never reaches the relay#Machine-checked partition safety]]
 theorem export_excludes_owner_custody {o : Side} {c : Time} {st : Stmt}
     (h : st ∈ (exportOwner o c).stmts) : st.part ≠ .ownerRecord := by
   simp only [exportOwner, mkCS, List.mem_map, List.mem_filter, Bool.and_eq_true,
@@ -15,6 +16,7 @@ theorem export_excludes_owner_custody {o : Side} {c : Time} {st : Stmt}
   obtain ⟨m, ⟨_, hp⟩, rfl⟩ := h
   exact hp.2
 
+-- @tg: verifies:: [[openspec:owner-sync#Owner export to the relay is exact#Machine-checked exact export]]
 theorem export_exact {o : Side} {c : Time} {st : Stmt} :
     st ∈ (exportOwner o c).stmts ↔
       ∃ m ∈ o.stmts, m.stmt = st ∧ c < m.localTx ∧ m.localTx ≤ o.last ∧
@@ -27,6 +29,7 @@ theorem export_exact {o : Side} {c : Time} {st : Stmt} :
   · rintro ⟨m, hm, rfl, h1, h2, h3⟩
     exact ⟨m, ⟨hm, ⟨h1, h2⟩, h3⟩, rfl⟩
 
+-- @tg: verifies:: [[openspec:owner-sync#Relay exports only node records and receipts#Machine-checked relay export parts]]
 theorem relay_export_parts {r : Side} {c : Time} {st : Stmt}
     (h : st ∈ (exportRelay r c).stmts) :
     st.origin = .node ∧ (st.part = .nodeRecord ∨ st.part = .receipt) := by

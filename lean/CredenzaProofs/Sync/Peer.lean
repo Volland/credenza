@@ -7,11 +7,13 @@ import CredenzaProofs.Sync.Basic
 namespace Credenza.Sync
 open Credenza.Authz (Vid Hash Time State)
 
+-- @tg: verifies:: [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP#Machine-checked peer binding]]
 theorem import_requires_peer {sd : Side} {cs : ChangeSet} {t : Time}
     (hg : gateOpen sd t = true) (hs : cs.sender ≠ sd.peer) :
     importCS sd cs t = .refused "sync/unknown-peer" := by
   simp [importCS, hg, hs]
 
+-- @tg: verifies:: [[openspec:owner-sync#Import trusts exactly the peer's key#Machine-checked trust policy]]
 theorem import_requires_peer_key {sd : Side} {cs : ChangeSet} {t : Time}
     (hg : gateOpen sd t = true) (hs : cs.sender = sd.peer)
     (hk : cs.signer ≠ sd.peer ∨ cs.keyAt ≠ sd.peerKey) :

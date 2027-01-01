@@ -53,6 +53,7 @@ theorem conflictOf_spec {ms : List Merged} {gk : Hash × String} {c : Conflict}
       · simp at h
     · simp at h
 
+-- @tg: verifies:: [[openspec:owner-sync#Conflicts arise only on node-custody records#Machine-checked conflict scope]]
 theorem conflict_only_node_records {ms : List Merged} {c : Conflict}
     (h : c ∈ conflicts ms) : c.part = .nodeRecord := by
   obtain ⟨gk, _, hc⟩ := List.mem_filterMap.mp h
@@ -72,6 +73,7 @@ theorem conflicts_have_evidence {ms : List Merged} {c : Conflict} (h : c ∈ con
   simp only [List.mem_filter, writesOf, beq_iff_eq] at ha1 hb1
   exact ⟨a, ha1.1.1, b, hb1.1.1, ha1.2, hb1.2, he⟩
 
+-- @tg: verifies:: [[openspec:owner-sync#Owner origin takes precedence in conflicts#Machine-checked owner precedence]]
 /-- On a conflicting key `resolve` holds exactly the owner's value. -/
 theorem conflict_owner_wins {ms : List Merged} {c : Conflict} (h : c ∈ conflicts ms) :
     (c.graph, c.key, c.ownerValue) ∈ resolve ms ∧

@@ -82,6 +82,8 @@ pub fn merge_log(log: &[ErasureReq], es: &[ErasureReq]) -> Vec<ErasureReq> {
     out
 }
 
+// @tg: implements:: [[openspec:owner-sync#Merge preserves valid time and origin]]
+// @tg: implements:: [[openspec:owner-sync#Sync replays are idempotent]]
 /// `merge`: add the statements whose sid is new at the receiver's node time `t`, keep their valid
 /// time, link them to the bundle, and advance the cursor, all in one step.
 #[must_use]
@@ -108,6 +110,8 @@ pub fn merge_all(sd: &Side, t: Time, css: &[ChangeSet]) -> Side {
     css.iter().fold(sd.clone(), |acc, c| merge(&acc, c, t))
 }
 
+// @tg: implements:: [[openspec:owner-sync#Import trusts exactly the peer's key]]
+// @tg: implements:: [[openspec:owner-sync#Merged statements pass the ingest checks]]
 /// `importCS`: the refusals in the design's order; the merge runs only when every check passes.
 ///
 /// # Errors

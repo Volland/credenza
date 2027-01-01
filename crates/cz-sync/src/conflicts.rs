@@ -108,6 +108,7 @@ pub fn resolve(ms: &[Merged]) -> Vec<Resolved> {
         .collect()
 }
 
+// @tg: implements:: [[openspec:owner-sync#Conflicts arise only on node-custody records]]
 /// `conflictOf`: a node-custody key of a readable graph whose newest owner-origin and newest
 /// node-origin writes differ.
 #[must_use]
