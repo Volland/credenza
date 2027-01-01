@@ -186,6 +186,23 @@ pub fn try_rust_result(
             let (mbox, replies) = cz_mailbox::run(state, mbox, ops);
             CaseResult::MailboxTrace { replies, mbox }
         }
+        CaseBody::SyncExport { side, since } => {
+            CaseResult::SyncExport(cz_sync::export_out(side, *since))
+        }
+        CaseBody::SyncImport {
+            side,
+            change_set,
+            at,
+        } => CaseResult::SyncImport {
+            out: cz_sync::import_out(side, change_set, *at),
+        },
+        CaseBody::SyncTrace {
+            owner,
+            relay,
+            steps,
+        } => CaseResult::SyncTrace {
+            observations: cz_sync::run(owner, relay, steps),
+        },
         _ => authz_result(c),
     })
 }
@@ -230,7 +247,10 @@ fn authz_result(c: &Case) -> CaseResult {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => rust_result(c),
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => rust_result(c),
     }
 }
 

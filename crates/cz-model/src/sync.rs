@@ -32,13 +32,8 @@ pub enum Part {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Op {
-    Assert {
-        key: String,
-        val: String,
-    },
-    Retract {
-        key: String,
-    },
+    Assert { key: String, val: String },
+    Retract { key: String },
     Shred,
 }
 

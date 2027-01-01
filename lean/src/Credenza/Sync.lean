@@ -221,7 +221,7 @@ def shreddedIn (ms : List Merged) (g : Hash) : Bool :=
 def writesOf (ms : List Merged) (g : Hash) (k : String) : List Merged :=
   ms.filter fun m => m.stmt.graph == g && m.stmt.op.key == some k
 
-/-- Each element once, the first occurrence kept. -/
+/-- Each element once, the last occurrence kept (an element that occurs again later is dropped). -/
 def dedupKeys : List (Hash × String) → List (Hash × String)
   | [] => []
   | k :: ks => if (dedupKeys ks).contains k then dedupKeys ks else k :: dedupKeys ks

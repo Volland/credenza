@@ -167,7 +167,7 @@ Built for task 5.4: `crates/cz-sync` module `conflicts` ports `resolve`, `confli
 - motivated_by:: [[decisions-authz#Rust refinement of the model]] {weight: primary}
 - cites:: [[decisions-sync#Conflicts resolve by origin, not last writer]] {intent: usesMethodIn}
 
-The owner's newest write wins and every disagreement is listed, in the order its key is first written. `View::conflicts` over a tiramemsu file and the `tm:mergedFrom` link written in the store wait for `m0-tiramemsu-contract`; until then the `bundle` of a merged statement is its provenance. The replay of the conflicting traces of the corpus waits for the step interpreter of task 5.6.
+The owner's newest write wins and every disagreement is listed, in the order its key is last written. `View::conflicts` over a tiramemsu file and the `tm:mergedFrom` link written in the store wait for `m0-tiramemsu-contract`; until then the `bundle` of a merged statement is its provenance. The conflicting traces of the corpus replay through the step interpreter of task 5.6.
 
 ## Sync payloads carry no actor and no signature flag
 
@@ -178,3 +178,12 @@ Built for task 5.5: `crates/cz-sync` module `wire` (feature `wire`) encodes and 
 - cites:: [[decisions-sync#Change sets travel only over TSP]] {intent: usesMethodIn}
 
 A change set payload holds its range and the signed bundle as text, never the model's `sigOk` flag, because the tiramemsu contract verifies the bundle. The actor is the TSP sender, so `check_sender` refuses any other VID, a second relay included, with `sync/unknown-peer`, and `handle_pull` checks the delegation gate first. Wiring through the relay host and the owner core waits for `m0-tiramemsu-contract`.
+
+## The sync kinds are checked against the Lean model
+
+Built for task 5.6: `cz-sync` module `run` ports the step interpreter, and `cz-oracle` runs `sync-export`, `sync-import` and `sync-trace` on generated cases, with the buckets of `kinds.toml`.
+
+- motivated_by:: [[decisions-authz#Rust refinement of the model]] {weight: primary}
+- cites:: [[decisions-mailbox#The mailbox is a verified operation log over receipts]] {intent: usesMethodIn}
+
+The generators draw statements over four graphs, four parts and two keys, so conflicts are frequent, and traces of up to 40 steps whose deliveries are dropped, duplicated and reordered by the wire indices they pick; most end in a full exchange. The differential found one disagreement at once: the Lean `dedupKeys` keeps the last occurrence of a key, so `conflicts` lists them by last write, and the Rust port now does the same. Every recorded case of `lean/oracle/cases/sync` (41, with a model case for "Crash during merge") also replays through the Rust model. A run of `cargo test -p cz-oracle --test sync` draws `ORACLE_SYNC_CASES` (default 3,000) cases per kind.

@@ -73,6 +73,9 @@ fn kinds_registry_has_buckets() {
             "relationship-step",
             "relationship-trace",
             "route",
+            "sync-export",
+            "sync-import",
+            "sync-trace",
             "visible"
         ]
     );

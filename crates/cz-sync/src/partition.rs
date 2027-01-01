@@ -3,8 +3,8 @@
 //! definition by definition.
 
 use alloc::vec::Vec;
-use cz_model::sync::{Merged, Origin, Part, Side, Stmt};
 use cz_model::Custody;
+use cz_model::sync::{Merged, Origin, Part, Side, Stmt};
 
 /// What a graph is, as the protocol type rule and the system protocol registry classify it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -57,5 +57,8 @@ pub const fn peer_origin(sd: &Side) -> Origin {
 /// `partition`: the statements a side holds that are in the relay partition.
 #[must_use]
 pub fn partition(sd: &Side) -> Vec<&Merged> {
-    sd.stmts.iter().filter(|m| in_relay_partition(&m.stmt)).collect()
+    sd.stmts
+        .iter()
+        .filter(|m| in_relay_partition(&m.stmt))
+        .collect()
 }

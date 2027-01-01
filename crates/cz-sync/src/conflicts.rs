@@ -5,8 +5,8 @@
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use cz_model::sync::{Conflict, Merged, Op, Origin, Part, Resolved, Side};
 use cz_model::Hash;
+use cz_model::sync::{Conflict, Merged, Op, Origin, Part, Resolved, Side};
 
 /// `newer`: by `(originTx, sid)`.
 #[must_use]
@@ -18,13 +18,17 @@ pub fn newer(a: &Merged, b: &Merged) -> bool {
 #[must_use]
 pub fn newest<'a>(ms: &[&'a Merged]) -> Option<&'a Merged> {
     let (first, rest) = ms.split_first()?;
-    Some(rest.iter().fold(*first, |acc, x| if newer(x, acc) { x } else { acc }))
+    Some(
+        rest.iter()
+            .fold(*first, |acc, x| if newer(x, acc) { x } else { acc }),
+    )
 }
 
 /// `shreddedIn`: a shred statement covers graph `g`.
 #[must_use]
 pub fn shredded_in(ms: &[Merged], g: &str) -> bool {
-    ms.iter().any(|m| m.stmt.graph == g && m.stmt.op == Op::Shred)
+    ms.iter()
+        .any(|m| m.stmt.graph == g && m.stmt.op == Op::Shred)
 }
 
 fn key_of(op: &Op) -> Option<&str> {
@@ -44,19 +48,23 @@ fn value_of(op: &Op) -> Option<&String> {
 /// `writesOf`: the writes to one key of one graph, in order.
 #[must_use]
 pub fn writes_of<'a>(ms: &'a [Merged], g: &str, k: &str) -> Vec<&'a Merged> {
-    ms.iter().filter(|m| m.stmt.graph == g && key_of(&m.stmt.op) == Some(k)).collect()
+    ms.iter()
+        .filter(|m| m.stmt.graph == g && key_of(&m.stmt.op) == Some(k))
+        .collect()
 }
 
-/// `keysOf`: every `(graph, key)` written, once each, in first-occurrence order.
+/// `keysOf`: every `(graph, key)` written, once each, each kept at its last occurrence (the Lean
+/// `dedupKeys` drops an element that occurs again later), so the order is by last write.
 #[must_use]
 pub fn keys_of(ms: &[Merged]) -> Vec<(Hash, String)> {
+    let all: Vec<(Hash, String)> = ms
+        .iter()
+        .filter_map(|m| key_of(&m.stmt.op).map(|k| (m.stmt.graph.clone(), String::from(k))))
+        .collect();
     let mut out: Vec<(Hash, String)> = Vec::new();
-    for m in ms {
-        if let Some(k) = key_of(&m.stmt.op) {
-            let gk = (m.stmt.graph.clone(), String::from(k));
-            if !out.contains(&gk) {
-                out.push(gk);
-            }
+    for (i, gk) in all.iter().enumerate() {
+        if !all.get(i + 1..).unwrap_or_default().contains(gk) {
+            out.push(gk.clone());
         }
     }
     out
@@ -83,14 +91,21 @@ pub fn entry_of(ms: &[Merged], graph: &str, key: &str) -> Option<Resolved> {
     }
     let ws = writes_of(ms, graph, key);
     let m = newest(&by_origin(&ws, Origin::Owner)).or_else(|| newest(&ws))?;
-    Some(Resolved { graph: graph.into(), key: key.into(), value: value_of(&m.stmt.op).cloned() })
+    Some(Resolved {
+        graph: graph.into(),
+        key: key.into(),
+        value: value_of(&m.stmt.op).cloned(),
+    })
 }
 
 /// `resolve`: the resolved partition, sorted by key, so equal sets of statements give equal lists.
 // @tg: implements:: [[openspec:owner-sync#Owner and relay converge]]
 #[must_use]
 pub fn resolve(ms: &[Merged]) -> Vec<Resolved> {
-    sorted_keys(ms).iter().filter_map(|(g, k)| entry_of(ms, g, k)).collect()
+    sorted_keys(ms)
+        .iter()
+        .filter_map(|(g, k)| entry_of(ms, g, k))
+        .collect()
 }
 
 /// `conflictOf`: a node-custody key of a readable graph whose newest owner-origin and newest
@@ -119,11 +134,14 @@ pub fn conflict_of(ms: &[Merged], graph: &str, key: &str) -> Option<Conflict> {
     })
 }
 
-/// `conflicts`: every conflict, in the order its key is first written (`View::conflicts` evidence).
+/// `conflicts`: every conflict, in the order its key is last written (`View::conflicts` evidence).
 // @tg: implements:: [[openspec:owner-sync#Owner origin takes precedence in conflicts]]
 #[must_use]
 pub fn conflicts(ms: &[Merged]) -> Vec<Conflict> {
-    keys_of(ms).iter().filter_map(|(g, k)| conflict_of(ms, g, k)).collect()
+    keys_of(ms)
+        .iter()
+        .filter_map(|(g, k)| conflict_of(ms, g, k))
+        .collect()
 }
 
 /// `contentReadable`: no shred statement and no signed erasure request covers `g`.

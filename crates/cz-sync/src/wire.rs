@@ -10,11 +10,11 @@
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use cz_model::sync::Side;
 use cz_model::Time;
+use cz_model::sync::Side;
 use serde::{Deserialize, Serialize};
 
-use crate::import::{gate_open, SyncRefusal};
+use crate::import::{SyncRefusal, gate_open};
 
 /// The payload type of a change set.
 pub const CHANGESET_TYPE: &str = "credenza/sync/changeset/v1";
@@ -75,7 +75,12 @@ pub fn kind_of(payload: &[u8]) -> Option<PayloadKind> {
 /// The change set payload for `bundle` covering `(since, upto]`.
 #[must_use]
 pub fn encode_change_set(since: Time, upto: Time, bundle: &str) -> Vec<u8> {
-    let w = WireChangeSet { bundle: bundle.to_string(), since, kind: CHANGESET_TYPE.to_string(), upto };
+    let w = WireChangeSet {
+        bundle: bundle.to_string(),
+        since,
+        kind: CHANGESET_TYPE.to_string(),
+        upto,
+    };
     jcs(&w).unwrap_or_default()
 }
 
@@ -89,7 +94,11 @@ pub fn decode_change_set(payload: &[u8]) -> Option<WireChangeSet> {
 /// The pull request payload.
 #[must_use]
 pub fn encode_pull(since: Time) -> Vec<u8> {
-    jcs(&WirePull { since, kind: PULL_TYPE.to_string() }).unwrap_or_default()
+    jcs(&WirePull {
+        since,
+        kind: PULL_TYPE.to_string(),
+    })
+    .unwrap_or_default()
 }
 
 /// The pull request in `payload`, or `None` when it is not exactly the canonical wire form.
@@ -125,7 +134,11 @@ impl WireRefusal {
 /// `sync/unknown-peer` for any other sender, the second relay included.
 // @tg: implements:: [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP]]
 pub fn check_sender(sd: &Side, sender: &str) -> Result<(), SyncRefusal> {
-    if sender == sd.peer { Ok(()) } else { Err(SyncRefusal::UnknownPeer) }
+    if sender == sd.peer {
+        Ok(())
+    } else {
+        Err(SyncRefusal::UnknownPeer)
+    }
 }
 
 /// A pull request from the TSP sender `sender` at node time `t`: the cursor to export from, or

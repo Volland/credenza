@@ -159,8 +159,8 @@ def selfTest : IO UInt32 := do
   for k in ["sync-export", "sync-import", "sync-trace"] do
     unless SyncScenarios.scenarios.any (·.case.kind == k) do
       problems := problems.push s!"kind '{k}' has no sync scenario"
-  unless SyncScenarios.scenarios.length == 40 do
-    problems := problems.push s!"sync corpus has {SyncScenarios.scenarios.length} cases, not 40"
+  unless SyncScenarios.scenarios.length == 41 do
+    problems := problems.push s!"sync corpus has {SyncScenarios.scenarios.length} cases, not 41"
   unless (SyncScenarios.scenarios.map (·.id)).eraseDups.length == SyncScenarios.scenarios.length do
     problems := problems.push "sync corpus has a duplicate case id"
   for (name, ok) in SyncScenarios.checks do

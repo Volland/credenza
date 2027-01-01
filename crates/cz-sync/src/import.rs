@@ -48,7 +48,8 @@ pub fn ingest_ok(sd: &Side, st: &Stmt) -> bool {
 // @tg: implements:: [[openspec:owner-sync#Revoked node delegation stops sync]]
 #[must_use]
 pub fn gate_open(sd: &Side, t: Time) -> bool {
-    cz_authz::chain::resolve(&sd.authz, &sd.delegation).is_some_and(|c| cz_authz::chain::links_ok(&sd.authz, t, &c))
+    cz_authz::chain::resolve(&sd.authz, &sd.delegation)
+        .is_some_and(|c| cz_authz::chain::links_ok(&sd.authz, t, &c))
 }
 
 /// `Side.revokeDelegation`: record the revocation of the delegation at node time `tr`.
@@ -91,7 +92,11 @@ pub fn merge(sd: &Side, cs: &ChangeSet, t: Time) -> Side {
     if !fresh.is_empty() {
         out.last = sd.last.max(t);
     }
-    out.stmts.extend(fresh.into_iter().map(|stmt| Merged { stmt, local_tx: t, bundle: cs.bundle.clone() }));
+    out.stmts.extend(fresh.into_iter().map(|stmt| Merged {
+        stmt,
+        local_tx: t,
+        bundle: cs.bundle.clone(),
+    }));
     out.cursor_in = sd.cursor_in.max(cs.upto);
     out.erasure_log = merge_log(&sd.erasure_log, &cs.erasures);
     out
@@ -127,7 +132,11 @@ pub fn import_cs(sd: &Side, cs: &ChangeSet, t: Time) -> Result<Side, SyncRefusal
     if sd.role == Origin::Node && cs.stmts.iter().any(|s| s.part == Part::OwnerRecord) {
         return Err(SyncRefusal::OwnerCustody);
     }
-    if cs.stmts.iter().any(|s| !allowed_from(peer_origin(sd), s.part)) {
+    if cs
+        .stmts
+        .iter()
+        .any(|s| !allowed_from(peer_origin(sd), s.part))
+    {
         return Err(SyncRefusal::ForbiddenPart);
     }
     if cs.stmts.iter().any(|s| !ingest_ok(sd, s)) {

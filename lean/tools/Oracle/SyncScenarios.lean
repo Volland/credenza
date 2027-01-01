@@ -1,8 +1,9 @@
 /-
 Hand-written oracle cases for sync (m3-sync task 4.1): one case per scenario of
-`specs/owner-sync/spec.md`, 40 in all. The 41st scenario, "Crash during merge", is a Rust test: it
-needs a tiramemsu transaction, which the model does not have. The case id is
-`owner-sync/<Requirement>/<Scenario>`.
+`specs/owner-sync/spec.md`, 41 in all. "Crash during merge" needs a tiramemsu transaction, which the
+model does not have, so its case shows the model's side of it: an import that does not commit leaves
+the side as it was, and the same change set then imports. The real crash is a Rust store test. The
+case id is `owner-sync/<Requirement>/<Scenario>`.
 
 The traces are written by hand; their expected results are what the model computes, and the
 properties each trace exists to show are asserted independently in `checks`, which `--self-test`
@@ -143,13 +144,17 @@ def scenarios : List Scenario := [
   sc s!"{P5}/Downgraded bundle"
     (.syncImport r0 (mkCs owner owner ownerKey 0 100 [sOf .owner 10 "a" "g" .nodeRecord (.assert "k" "v")]
       (sigOk := false)) 200),
-  -- 6 Sync cursors advance only on committed merge (the crash scenario is a Rust test)
+  -- 6 Sync cursors advance only on committed merge
   sc s!"{P6}/Machine-checked cursor discipline"
     (.syncImport r0 (fromOwner 0 100 [sOf .owner 10 "a" "g" .nodeRecord (.assert "k" "v")]) 200),
   sc s!"{P6}/Differential cursor discipline"
     (trace [write .owner (put "w1" "g1" .nodeRecord "k" "1") 10, publish .owner 0 20,
             write .owner (put "w2" "g2" .nodeRecord "k" "2") 30, publish .owner 10 40,
             deliver 1 50, deliver 0 60, deliver 1 70, deliver 0 80, deliver 1 90]),
+  sc s!"{P6}/Crash during merge"
+    (trace [write .owner (put "w1" "g1" .nodeRecord "k" "1") 10, publish .owner 0 20,
+            write .owner (put "w2" "g2" .nodeRecord "k" "2") 30, publish .owner 10 40,
+            deliver 1 50, deliver 0 60, deliver 1 70]),
   -- 7 Sync replays are idempotent
   sc s!"{P7}/Machine-checked idempotence"
     (trace [write .owner (put "w1" "g1" .nodeRecord "k" "1") 10, publish .owner 0 20, deliver 0 30, deliver 0 40]),
@@ -284,6 +289,13 @@ def checks : List (String × Bool) := [
   ("cursor discipline", outs s!"{P6}/Differential cursor discipline" ==
     [.silent, .exported ["w1"], .silent, .exported ["w2"], .refused "sync/cursor-gap", .imported, .imported,
      .imported, .imported]),
+  ("uncommitted import leaves the side, the retry succeeds", match resultOf s!"{P6}/Crash during merge" with
+    | some (.syncTrace os) => match os[3]?, os[4]?, os[6]? with
+      | some before, some refused, some after =>
+          refused.out == .refused "sync/cursor-gap" && refused.relay == before.relay &&
+          after.out == .imported && after.relay.cursorIn > before.relay.cursorIn
+      | _, _, _ => false
+    | _ => false),
   ("owner wins", match lastObs s!"{P9}/Concurrent edit of a public profile" with
     | some o => o.owner.resolved == [("profile1", "name", some "Ada")] &&
         o.relay.resolved == [("profile1", "name", some "Ada")] &&

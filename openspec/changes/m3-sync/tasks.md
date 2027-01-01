@@ -95,7 +95,7 @@
   - **Proof:** refines task 3.5.
   - **Verify:** `cargo test -p cz-relay sync` and `cargo test -p cz-core sync`.
 
-- [ ] 5.6 Differential run: the three kinds through the oracle, traces with drop, duplicate and reorder, ending in a full exchange; add the lean-oracle test to the `ci.sh` oracle step.
+- [x] 5.6 Differential run: the three kinds through the oracle, traces with drop, duplicate and reorder, ending in a full exchange; add the lean-oracle test to the `ci.sh` oracle step.
   - **Spec:** the `Differential` scenarios of the 15 requirements.
   - **Proof:** refinement: Rust and the Lean model agree on every generated and recorded case.
   - **Verify:** `cargo test -p cz-sync --locked lean_oracle` → 0 disagreements.

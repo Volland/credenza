@@ -11,6 +11,8 @@
 //!   (m1-records-api task 6.1).
 //! - [`rel_gen`] and [`rel_buckets`]: the relationship kinds' generators and coverage buckets
 //!   (m2-relay-relationships task 6.1).
+//! - [`sync_gen`] and [`sync_buckets`]: the owner-sync kinds' generators and coverage buckets
+//!   (m3-sync task 5.6).
 #![forbid(unsafe_code)]
 
 pub mod buckets;
@@ -26,6 +28,8 @@ pub mod query_gen;
 pub mod rel_buckets;
 pub mod rel_gen;
 pub mod runner;
+pub mod sync_buckets;
+pub mod sync_gen;
 
 use std::path::PathBuf;
 

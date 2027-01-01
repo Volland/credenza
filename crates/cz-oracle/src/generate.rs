@@ -1032,6 +1032,30 @@ impl Gen {
         }
     }
 
+    /// `sync-export` cases (m3-sync task 5.6).
+    pub fn sync_export(seed: u64) -> Self {
+        Self {
+            strategy: crate::sync_gen::export_body(),
+            seed,
+        }
+    }
+
+    /// `sync-import` cases.
+    pub fn sync_import(seed: u64) -> Self {
+        Self {
+            strategy: crate::sync_gen::import_body(),
+            seed,
+        }
+    }
+
+    /// `sync-trace` cases.
+    pub fn sync_trace(seed: u64) -> Self {
+        Self {
+            strategy: crate::sync_gen::trace_body(),
+            seed,
+        }
+    }
+
     pub fn env_seed() -> u64 {
         std::env::var("ORACLE_SEED")
             .ok()

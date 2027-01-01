@@ -434,6 +434,24 @@ pub enum CaseBody {
         mbox: mailbox::MailBox,
         ops: Vec<mailbox::Op>,
     },
+    /// Kind `sync-export` (owner-sync, m3-sync): the export of one side after cursor `since`.
+    #[serde(rename = "sync-export")]
+    SyncExport { side: sync::Side, since: Time },
+    /// Kind `sync-import`: one change set imported by one side at node time `at`.
+    #[serde(rename = "sync-import")]
+    SyncImport {
+        side: sync::Side,
+        #[serde(rename = "changeSet")]
+        change_set: sync::ChangeSet,
+        at: Time,
+    },
+    /// Kind `sync-trace`: steps on an owner side and a relay side, observed after each.
+    #[serde(rename = "sync-trace")]
+    SyncTrace {
+        owner: sync::Side,
+        relay: sync::Side,
+        steps: Vec<sync::Step>,
+    },
 }
 
 /// One oracle case line (differential-oracle "Shared case format").
@@ -507,6 +525,17 @@ pub enum CaseResult {
         #[serde(rename = "box")]
         mbox: mailbox::MailBox,
     },
+    /// `sync-import`: the outcome of the import.
+    SyncImport {
+        #[serde(rename = "import")]
+        out: sync::ImportOut,
+    },
+    /// `sync-trace`: both sides as observed after every step.
+    SyncTrace {
+        observations: Vec<sync::Obs>,
+    },
+    /// `sync-export`: the range, statement ids and erasure requests of the export.
+    SyncExport(sync::ExportOut),
 }
 
 /// Why a case line did not decode.

@@ -1087,6 +1087,7 @@ dependencies = [
  "cz-protocol",
  "cz-query",
  "cz-relationship",
+ "cz-sync",
  "cz-tsp",
  "proptest",
  "rand_core 0.10.1",
