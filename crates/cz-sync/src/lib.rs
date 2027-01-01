@@ -5,6 +5,9 @@
 //! - [`conflicts`]: `resolve`, `conflicts` and `content_readable`, with provenance on every merged
 //!   statement.
 //! - [`import`]: the delegation gate, `import_cs` with its refusals in the Lean order, and `merge`.
+//! - `wire` (feature `wire`, default): change sets and pull requests as TSP payloads
+//!   (`credenza/sync/changeset/v1`, `credenza/sync/pull/v1`), strict and canonical, with the gate and
+//!   the sender check.
 //!
 //! The model types are in `cz_model::sync`, with the JSON of the differential oracle.
 #![forbid(unsafe_code)]
@@ -15,6 +18,8 @@ extern crate alloc;
 pub mod conflicts;
 pub mod import;
 pub mod partition;
+#[cfg(feature = "wire")]
+pub mod wire;
 
 pub use cz_model::sync::{
     ChangeSet, Conflict, ErasureReq, Merged, Op, Origin, Part, Side, Stmt,

@@ -168,3 +168,13 @@ Built for task 5.4: `crates/cz-sync` module `conflicts` ports `resolve`, `confli
 - cites:: [[decisions-sync#Conflicts resolve by origin, not last writer]] {intent: usesMethodIn}
 
 The owner's newest write wins and every disagreement is listed, in the order its key is first written. `View::conflicts` over a tiramemsu file and the `tm:mergedFrom` link written in the store wait for `m0-tiramemsu-contract`; until then the `bundle` of a merged statement is its provenance. The replay of the conflicting traces of the corpus waits for the step interpreter of task 5.6.
+
+## Sync payloads carry no actor and no signature flag
+
+Built for task 5.5: `crates/cz-sync` module `wire` (feature `wire`) encodes and strictly decodes `credenza/sync/changeset/v1` and `credenza/sync/pull/v1` as canonical JSON.
+
+- motivated_by:: [[decisions#TSP only]] {weight: primary}
+- cites:: [[decisions-mailbox#Mailbox operations travel as typed TSP payloads]] {intent: usesMethodIn}
+- cites:: [[decisions-sync#Change sets travel only over TSP]] {intent: usesMethodIn}
+
+A change set payload holds its range and the signed bundle as text, never the model's `sigOk` flag, because the tiramemsu contract verifies the bundle. The actor is the TSP sender, so `check_sender` refuses any other VID, a second relay included, with `sync/unknown-peer`, and `handle_pull` checks the delegation gate first. Wiring through the relay host and the owner core waits for `m0-tiramemsu-contract`.

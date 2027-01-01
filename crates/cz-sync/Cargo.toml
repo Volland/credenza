@@ -11,9 +11,18 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# `wire`: the TSP payloads (module `wire`): JCS and strict serde. Without it the crate is the pure
+# model, which builds for bare wasm32.
+default = ["wire"]
+wire = ["dep:cz-crypto", "dep:serde", "dep:serde_json"]
+
 [dependencies]
 cz-model.workspace = true
 cz-authz.workspace = true
+cz-crypto = { workspace = true, optional = true }
+serde = { workspace = true, features = ["derive"], optional = true }
+serde_json = { workspace = true, features = ["std"], optional = true }
 
 [dev-dependencies]
 serde = { workspace = true, features = ["derive"] }
