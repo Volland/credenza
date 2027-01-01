@@ -159,3 +159,12 @@ Built for task 5.3: `crates/cz-sync` module `import` ports `gateOpen`, `importCS
 - cites:: [[decisions-sync#Merged statements are re-checked by the receiver]] {intent: usesMethodIn}
 
 The gate calls `cz_authz::chain::{resolve, links_ok}`. A refusal returns before anything changes, and the merge is one step over statements, cursor and erasure log. The binding to a tiramemsu transaction, with the crash-mid-merge scenario, waits for `m0-tiramemsu-contract`. The recorded `sync-import` corpus agrees on refusal, added statements, cursor and last time.
+
+## The Rust conflicts are a pure port of resolve
+
+Built for task 5.4: `crates/cz-sync` module `conflicts` ports `resolve`, `conflicts` and `contentReadable` name for name, with the evidence of each conflict taken from the `bundle` of the two newest writes.
+
+- motivated_by:: [[decisions-authz#Rust refinement of the model]] {weight: primary}
+- cites:: [[decisions-sync#Conflicts resolve by origin, not last writer]] {intent: usesMethodIn}
+
+The owner's newest write wins and every disagreement is listed, in the order its key is first written. `View::conflicts` over a tiramemsu file and the `tm:mergedFrom` link written in the store wait for `m0-tiramemsu-contract`; until then the `bundle` of a merged statement is its provenance. The replay of the conflicting traces of the corpus waits for the step interpreter of task 5.6.

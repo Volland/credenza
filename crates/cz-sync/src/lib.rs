@@ -2,6 +2,8 @@
 //!
 //! - [`partition`]: `Part`, `part_of` and the part rules (`inRelayPartition`, `allowedFrom`,
 //!   `peerOrigin`, `partition`), with the Lean names. Pure: no I/O, no clock.
+//! - [`conflicts`]: `resolve`, `conflicts` and `content_readable`, with provenance on every merged
+//!   statement.
 //! - [`import`]: the delegation gate, `import_cs` with its refusals in the Lean order, and `merge`.
 //!
 //! The model types are in `cz_model::sync`, with the JSON of the differential oracle.
@@ -10,11 +12,16 @@
 
 extern crate alloc;
 
+pub mod conflicts;
 pub mod import;
 pub mod partition;
 
 pub use cz_model::sync::{
     ChangeSet, Conflict, ErasureReq, Merged, Op, Origin, Part, Side, Stmt,
+};
+pub use conflicts::{
+    conflict_of, conflicts, content_readable, entry_of, keys_of, newer, newest, resolve, shredded_in,
+    sorted_keys, writes_of,
 };
 pub use import::{
     fresh_stmts, gate_open, import_cs, import_cs_state, ingest_ok, merge, merge_all, merge_log,
