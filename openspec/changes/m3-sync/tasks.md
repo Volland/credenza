@@ -109,7 +109,7 @@
 
 ## 7. Gates
 
-- [ ] 7.1 `openspec validate m3-sync --strict`, `scripts/carve-check m3-sync` and `scripts/spec-lean-consistency m3-sync` pass.
+- [x] 7.1 `openspec validate m3-sync --strict`, `scripts/carve-check m3-sync` and `scripts/spec-lean-consistency m3-sync` pass.
   - **Spec:** `product-spec` task 3.7.
   - **Proof:** n/a (ordinary).
   - **Verify:** each exits 0 with `0 problem(s)` / `missing=0`.
