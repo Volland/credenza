@@ -12,7 +12,7 @@
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m0-tiramemsu-contract` → one directory.
 
-- [ ] 1.3 Confirm `m2-relay-relationships`, `m2-mailbox` and `m2-tsp-identity` are archived: sync runs over TSP between the owner and node VIDs, and receipts come from the relay host.
+- [x] 1.3 Confirm `m2-relay-relationships`, `m2-mailbox` and `m2-tsp-identity` are archived: sync runs over TSP between the owner and node VIDs, and receipts come from the relay host.
   - **Spec:** proposal "M3 sequence".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m2-*` → three directories.
