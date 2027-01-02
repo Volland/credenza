@@ -139,3 +139,27 @@ fn relay_export_to_the_owner_holds_no_system_statement() {
     assert!(got.iter().any(|s| s.contains(&node)));
     assert!(!got.iter().any(|s| s.contains("urn:cz:grant:")));
 }
+
+// @tg: verifies:: [[openspec:owner-sync#The erasure log reaches the relay#Differential erasure log]] {level: integration}
+#[test]
+fn the_erasure_log_is_in_the_export() {
+    let (_d, st) = store();
+    let node = put(&st, 1, r#"["note"]"#);
+    let cid = Cid::of(&[1]);
+    st.erase(
+        &cz_store::ErasureRequest {
+            requester: OWNER,
+            record: cid,
+            signed: b"signed-erasure",
+        },
+        T0,
+    )
+    .unwrap();
+    let cs = export_for_relay(&st, 0, None, &classify).unwrap();
+    let got = subjects(&cs);
+    assert!(
+        got.iter().any(|s| s.contains("urn:cz:erasure:")),
+        "the signed request travels: {got:?}"
+    );
+    assert!(got.iter().any(|s| s.contains(&node)), "structure stays");
+}

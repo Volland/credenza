@@ -196,3 +196,5 @@ Built for `m3-part-graphs` task 1.1: `cz-store` `assert_in` and `create_in` add 
 - cites:: [[decisions-storage#Local entry in M1, same signed form as TSP]] {intent: usesMethodIn}
 
 Item metadata is not in the record's data graph, because an update or delete retracts that graph and structure is never deleted. A predicate filter could not replace the graphs, since `kind` and `receivedAt` are written for records and receipts alike. The relay's own system file is not an owner store and is not grouped. Layout 2 records the change; a layout 1 store is refused until the explicit `cz_store::migrate` groups its legacy statements.
+
+The erasure log is a hash-chained file beside the graph, so `OwnerStore::erase` also writes each signed request as `(urn:cz:erasure:<cid>, signedErasure, hex)` in `urn:cz:part:system`; that statement is how D3's log reaches the relay in a change set.

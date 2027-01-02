@@ -568,7 +568,10 @@ impl OwnerStore {
             &self.db,
             &*self.blobs,
             &[record],
-            &Shred::Erase { request },
+            &Shred::Erase {
+                request,
+                signed: req.signed.to_vec(),
+            },
             now,
             "erase:after-graph-commit",
         )?;
@@ -999,6 +1002,7 @@ fn apply_log(db: &Db, blobs: &dyn BlobStore, entries: &[LogEntry]) -> Result<u64
                 &[record],
                 &Shred::Erase {
                     request: Cid::of(&e.signed),
+                    signed: e.signed.clone(),
                 },
                 e.erased_at,
                 "erase:after-graph-commit",

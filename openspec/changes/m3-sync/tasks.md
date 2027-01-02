@@ -75,11 +75,11 @@
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-sync partition`; `scripts/api-manifest` clean.
 
-- [ ] 5.2 `export`: `export_for_relay` and `export_for_owner` on the filtered export of `m0-tiramemsu-contract`, closures spanning the boundary excluded and reported, and the erasure log included.
+- [x] 5.2 `export`: `export_for_relay` and `export_for_owner` on the filtered export of `m0-tiramemsu-contract`, closures spanning the boundary excluded and reported, and the erasure log included.
   - **Spec:** [[openspec:owner-sync#Owner export to the relay is exact]]; D3.
   - **Proof:** refines tasks 3.1 and 3.6.
   - **Verify:** `cargo test -p cz-sync export`.
-  - **Status:** the model-side export (`tests/export.rs`) and the store-backed export `cz_sync::store::{export_for_relay, export_for_owner}` (feature `store`, `tests/store_export.rs`) are done, on the part graphs of `m3-part-graphs`. Spanning closures are excluded and reported by tiramemsu's filtered export (`ChangeSet::excluded`). The store-backed test runs with `--features store`. Still open: the erasure log. It is a hash-chained file beside the graph, not statements, so D3 needs `OwnerStore::erase` to also write each signed request as a statement in `urn:cz:part:system`; until then the export carries `erasedAt` on node-custody records only.
+  - **Status:** the model-side export (`tests/export.rs`) and the store-backed export `cz_sync::store::{export_for_relay, export_for_owner}` (feature `store`, `tests/store_export.rs`) are done, on the part graphs of `m3-part-graphs`. Spanning closures are excluded and reported by tiramemsu's filtered export (`ChangeSet::excluded`). The store-backed test runs with `--features store`. The erasure log travels as `(urn:cz:erasure:<cid>, signedErasure, hex)` statements in `urn:cz:part:system`, written by `OwnerStore::erase` (and its replay), so the export carries it (D3; `the_erasure_log_is_in_the_export`).
 
 - [ ] 5.3 `import`: refusals in the Lean order, the ingest re-check of every statement (D2), and the merge with the cursor in one tiramemsu transaction.
   - **Spec:** [[openspec:owner-sync#Sync cursors advance only on committed merge]]; D2.

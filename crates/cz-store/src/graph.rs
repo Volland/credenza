@@ -196,11 +196,34 @@ pub(crate) fn item_info(view: &View<'_>, item_iri: &str) -> Result<Option<ItemIn
 /// How an item's content is shredded.
 pub(crate) enum Shred {
     /// Owner erasure: `erasedAt` and the request CID.
-    Erase { request: Cid },
+    Erase { request: Cid, signed: Vec<u8> },
     /// Retention expiry: `expiredAt`.
     Expire,
     /// Acknowledgement of an `until-ack` item: `ackedAt` and `expiredAt`.
     Ack,
+}
+
+/// The signed erasure request as a system statement, so the erasure log travels in a change set
+/// (`m3-sync` D3): `(urn:cz:erasure:<cid>, signedErasure, hex)`.
+fn erasure_statement(
+    tx: &mut tiramemsu::Tx<'_>,
+    request: &Cid,
+    signed: &[u8],
+) -> tiramemsu::Result<()> {
+    use crate::part::{AssertIn, PartGraph};
+    use core::fmt::Write as _;
+    let mut hex = String::with_capacity(signed.len() * 2);
+    for b in signed {
+        let _ = write!(hex, "{b:02x}");
+    }
+    tx.assert_in(
+        PartGraph::System,
+        iri(&format!("urn:cz:erasure:{request}")),
+        iri(vocab::SIGNED_ERASURE),
+        Value::str(hex),
+        Valid::ALWAYS,
+    )?;
+    Ok(())
 }
 
 /// Shreds the content of `items` in one transaction (destroys each item's data-subject key and
@@ -231,7 +254,8 @@ pub(crate) fn shred(
             let s = iri(i);
             tx.erase_subject(&s)?;
             match how {
-                Shred::Erase { request } => {
+                Shred::Erase { request, signed } => {
+                    erasure_statement(tx, request, signed)?;
                     tx.assert_in(
                         PartGraph::ItemOf(i),
                         &s,
