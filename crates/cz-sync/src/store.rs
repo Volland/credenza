@@ -17,6 +17,31 @@ use cz_model::Custody;
 use cz_store::tiramemsu::{ChangeSet, ExportFilter, ExportOptions};
 use cz_store::{Cid, OwnerStore, RECEIPT_GRAPH, SYSTEM_GRAPH, StoreError};
 
+/// The origin number of the owner's store, fixed by role (`m3-sync` origin decision).
+pub const OWNER_ORIGIN: u16 = 1;
+/// The origin number of a relay tenant store, fixed by role: one owner syncs with one relay store.
+pub const RELAY_ORIGIN: u16 = 2;
+
+/// Gives the store the origin number of its role if it has none; a store that already has it is
+/// left alone.
+///
+/// # Errors
+///
+/// `Tiramemsu` when the store holds another number (a store is never re-numbered).
+pub fn ensure_origin(
+    store: &OwnerStore,
+    role: cz_model::sync::Origin,
+) -> Result<(), SyncStoreError> {
+    let n = match role {
+        cz_model::sync::Origin::Owner => OWNER_ORIGIN,
+        cz_model::sync::Origin::Node => RELAY_ORIGIN,
+    };
+    store
+        .db()
+        .set_origin(n)
+        .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))
+}
+
 /// What the export knows of a record when it asks for its custody.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordFacts {
@@ -109,6 +134,7 @@ pub fn export_for_relay(
     peer: Option<&str>,
     classify: &dyn Fn(&RecordFacts) -> Custody,
 ) -> Result<ChangeSet, SyncStoreError> {
+    ensure_origin(store, cz_model::sync::Origin::Owner)?;
     let mut graphs = vec![SYSTEM_GRAPH.to_owned(), RECEIPT_GRAPH.to_owned()];
     graphs.extend(record_graphs(store, Custody::Node, classify)?);
     export(store, since, graphs, peer)
@@ -127,6 +153,7 @@ pub fn export_for_owner(
     peer: Option<&str>,
     classify: &dyn Fn(&RecordFacts) -> Custody,
 ) -> Result<ChangeSet, SyncStoreError> {
+    ensure_origin(store, cz_model::sync::Origin::Node)?;
     let mut graphs = vec![RECEIPT_GRAPH.to_owned()];
     graphs.extend(record_graphs(store, Custody::Node, classify)?);
     export(store, since, graphs, peer)
@@ -266,6 +293,7 @@ pub fn import_change_set(
     cs: &ChangeSet,
     ctx: &ImportCtx<'_>,
 ) -> Result<MergeReport, ImportError> {
+    ensure_origin(store, ctx.role).map_err(|e| ImportError::Failed(e.to_string()))?;
     let refuse = |r| Err(ImportError::Refused(r));
     if !ctx.gate_open {
         return refuse(SyncRefusal::DelegationRevoked);

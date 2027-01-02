@@ -206,3 +206,11 @@ Built for task 5.3 (partly): `cz_sync::store::import_change_set` checks in the L
 - motivated_by:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {weight: primary}
 
 The partition is read from the graph of each statement in the change set and the custody of its record, so a relay refuses an owner-custody graph even when the bundle is validly signed. The ingest re-check (D2) is a callback until the record checks over merged statements are written.
+
+## Origin numbers are fixed by role
+
+Decided with the owner for task 5.3: the owner's store takes tiramemsu origin 1 and a relay tenant store origin 2, set by `cz_sync::store::ensure_origin` on the first export or import.
+
+- motivated_by:: [[decisions-sync#The store-backed import merges in one transaction]]
+
+Sync is one owner to one relay store, so two numbers suffice and any store's state is reproducible. Several relays per owner would need a registry and is not part of M3.

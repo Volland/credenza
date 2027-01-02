@@ -68,8 +68,6 @@ fn store() -> (tempfile::TempDir, OwnerStore) {
     let dir = tempfile::tempdir().unwrap();
     let host: Arc<dyn StoreHost> = Arc::new(NativeHost::new(dir.path().join("stores")));
     let store = OwnerStore::open(host, OWNER, OpenMode::Create).unwrap();
-    // tiramemsu needs an origin number to export; the pair registry is task 5.3's.
-    store.db().set_origin(1).unwrap();
     (dir, store)
 }
 
@@ -171,11 +169,11 @@ use cz_store::tiramemsu::{ExportFilter, ExportOptions};
 use cz_sync::SyncRefusal;
 use cz_sync::store::{ImportCtx, ImportError, import_change_set};
 
-fn store_with(origin: u16, vid: &str) -> (tempfile::TempDir, OwnerStore) {
+fn store_with(_origin: u16, vid: &str) -> (tempfile::TempDir, OwnerStore) {
     let dir = tempfile::tempdir().unwrap();
     let host: Arc<dyn StoreHost> = Arc::new(NativeHost::new(dir.path().join("stores")));
     let store = OwnerStore::open(host, vid, OpenMode::Create).unwrap();
-    store.db().set_origin(origin).unwrap();
+    // origins are fixed by role and set by the first export or import
     (dir, store)
 }
 
@@ -244,6 +242,7 @@ fn the_relay_merges_the_relay_partition_and_replays_are_idempotent() {
 fn the_relay_refuses_a_change_set_with_an_owner_custody_graph() {
     let (_a, owner) = seeded_owner();
     let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    cz_sync::store::ensure_origin(&owner, Origin::Owner).unwrap();
     let mut graphs = vec![SYSTEM_GRAPH.to_owned()];
     graphs.extend(cz_sync::store::record_graphs(&owner, Custody::Owner, &classify).unwrap());
     let forged = owner
