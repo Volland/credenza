@@ -35,7 +35,7 @@ pub use credential::{
     CredentialSubject, GrantCredential, GrantScope, ParsedGrant, grant_id, to_model,
 };
 pub use inputs::{GrantInputs, LoadedGrant, load_grants};
-pub use node::{node_delegations, node_may_process};
+pub use node::{node_delegation_valid, node_delegations, node_may_process};
 pub use presentation::{Presentation, VerifiedGrant, present};
 pub use proof::{KeyResolver, PROOF_CREATED_IN_FUTURE, StoreKeys, issuer_proof_ok, sign_document};
 pub use protocol::{

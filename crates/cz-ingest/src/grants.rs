@@ -15,7 +15,7 @@
 
 use cz_model::{Grant, GrantKind, Message as ModelMessage, State, Witness};
 use cz_store::tiramemsu::{self, Tx, Valid, Value};
-use cz_store::{Cid, NodeTime, OwnerStore};
+use cz_store::{AssertIn, Cid, NodeTime, OwnerStore, PartGraph};
 
 use crate::decode::{Message, ProtocolRef};
 use crate::read::{self, iri};
@@ -151,31 +151,64 @@ pub fn grant_record(store: &OwnerStore, id: &str) -> Result<Option<String>, Inge
 pub(crate) fn stage_grant(tx: &mut Tx<'_>, e: &GrantEntry, record: &str) -> tiramemsu::Result<()> {
     let g = iri(&grant_iri(&e.id));
     let all = Valid::ALWAYS;
-    tx.assert(&g, iri(vocab::GRANT_ID), Value::str(&*e.id), all)?;
-    tx.assert(&g, iri(vocab::GRANT_RECORD), iri(record), all)?;
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
+        &g,
+        iri(vocab::GRANT_ID),
+        Value::str(&*e.id),
+        all,
+    )?;
+    tx.assert_in(
+        PartGraph::System,
+        &g,
+        iri(vocab::GRANT_RECORD),
+        iri(record),
+        all,
+    )?;
+    tx.assert_in(
+        PartGraph::System,
         &g,
         iri(vocab::GRANT_KIND),
         Value::str(kind_name(e.grant.kind)),
         all,
     )?;
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
         &g,
         iri(vocab::GRANT_ISSUER),
         Value::str(&*e.grant.issuer),
         all,
     )?;
-    tx.assert(&g, iri(vocab::GRANTEE), Value::str(&*e.grant.grantee), all)?;
+    tx.assert_in(
+        PartGraph::System,
+        &g,
+        iri(vocab::GRANTEE),
+        Value::str(&*e.grant.grantee),
+        all,
+    )?;
     if let Some(p) = &e.grant.parent {
-        tx.assert(&g, iri(vocab::GRANT_PARENT), Value::str(&**p), all)?;
+        tx.assert_in(
+            PartGraph::System,
+            &g,
+            iri(vocab::GRANT_PARENT),
+            Value::str(&**p),
+            all,
+        )?;
     }
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
         &g,
         iri(vocab::GRANT_PROOF_OK),
         Value::Bool(e.grant.proof_ok),
         all,
     )?;
-    tx.assert(iri(record), iri(vocab::CARRIES_GRANT), g, all)?;
+    tx.assert_in(
+        PartGraph::ItemOf(record),
+        iri(record),
+        iri(vocab::CARRIES_GRANT),
+        g,
+        all,
+    )?;
     Ok(())
 }
 
@@ -195,8 +228,14 @@ pub(crate) fn stage_revoke(
         if !tx.live_rows(Some(g), Some(p_at), None)?.is_empty() {
             continue;
         }
-        tx.assert(g, p_at, Value::Int(now.0), Valid::ALWAYS)?;
-        tx.assert(g, iri(vocab::REVOKED_BY), Value::str(by), Valid::ALWAYS)?;
+        tx.assert_in(PartGraph::System, g, p_at, Value::Int(now.0), Valid::ALWAYS)?;
+        tx.assert_in(
+            PartGraph::System,
+            g,
+            iri(vocab::REVOKED_BY),
+            Value::str(by),
+            Valid::ALWAYS,
+        )?;
         n += 1;
         let p_rec = tx.encode(iri(vocab::GRANT_RECORD))?;
         let records: Vec<_> = tx
@@ -226,7 +265,13 @@ fn flag(tx: &mut Tx<'_>, id: &str, now: NodeTime) -> tiramemsu::Result<()> {
     for row in tx.live_rows(None, Some(p_grant), Some(o))? {
         let s = cz_store::tiramemsu::ObjectId::from_raw(row.s);
         if tx.live_rows(Some(s), Some(p_rev), None)?.is_empty() {
-            tx.assert(s, p_rev, Value::Int(now.0), Valid::ALWAYS)?;
+            tx.assert_in(
+                PartGraph::System,
+                s,
+                p_rev,
+                Value::Int(now.0),
+                Valid::ALWAYS,
+            )?;
         }
     }
     Ok(())

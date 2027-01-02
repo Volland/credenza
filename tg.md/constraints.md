@@ -97,7 +97,9 @@ Source: tiramemsu leases (v0.15.1), `tm_core::lease`.
 
 ## Peer sync is file-wide
 
-Tiramemsu peer sync (`export_changes`, `merge`) exports a whole file today; partial replication needs a filtered export landed in tiramemsu.
+Tiramemsu peer sync exported a whole file; partial replication needs a filtered export, which tiramemsu now has for named graphs.
+
+Lifted for named graphs at the pinned tiramemsu revision `61f78207e26afb9b6a7cc43c14038513100a10a5` (`add-filtered-export`, `fix-filtered-export-membership`): an export restricted to a set of named graphs excludes the default graph and reports the closures that span the boundary. An export without a graph filter is still the whole file.
 
 Source: tiramemsu memory-merge spec, add-redb-peer-sync change.
 

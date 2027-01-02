@@ -51,8 +51,8 @@ None.
 
 | # | What | Owner | Proof of landing |
 |---|---|---|---|
-| P1 | tiramemsu `add-filtered-export`: `export_changes` restricted to a set of named graphs, excluding the default graph, excluding and reporting closures that span the set, on SQLite and redb | tiramemsu maintainer (Volodymyr Pavlyshyn) | change archived in `../tiramemsu/openspec/changes/archive/`, commit pinned in `Cargo.toml` |
-| P2 | tiramemsu `add-signed-bundle-v2`: `tiramemsu-signed-bundle/2` with an `alg` registry including `Ed25519+ML-DSA-65`, verifying `/1` unchanged | tiramemsu maintainer | archived change, same pin as P1 |
+| P1 | tiramemsu `add-filtered-export`: `export_changes` restricted to a set of named graphs, excluding the default graph, excluding and reporting closures that span the set, on SQLite and redb | tiramemsu maintainer (Volodymyr Pavlyshyn) | change archived in `../tiramemsu/openspec/changes/archive/`, commit pinned in `Cargo.toml` | landed: `add-filtered-export` (`e0efddc`) and its follow-up `fix-filtered-export-membership`, found by the contract suite; pinned at `61f78207e26afb9b6a7cc43c14038513100a10a5` |
+| P2 | tiramemsu `add-signed-bundle-v2`: `tiramemsu-signed-bundle/2` with an `alg` registry including `Ed25519+ML-DSA-65`, verifying `/1` unchanged | tiramemsu maintainer | archived change, same pin as P1 | landed: `add-signed-bundle-v2` (archived in `../tiramemsu`); pinned at `61f78207e26afb9b6a7cc43c14038513100a10a5` |
 
 P1 and P2 are additive in tiramemsu and do not change existing behaviour.
 

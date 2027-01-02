@@ -52,7 +52,10 @@ fn run(id: &str) -> CaseResult {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => panic!("{id} is not an authorization case"),
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => panic!("{id} is not an authorization case"),
     }
 }
 

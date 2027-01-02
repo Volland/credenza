@@ -345,3 +345,69 @@ buckets = [
   "filter:sender",
   "filter:both",
 ]
+
+# sync (m3-sync): `Credenza.Sync` exports, imports and traces over an owner side and a relay side.
+# Buckets of `sync-export`: side:<role> the exporting side; range:empty|partial|full the export's
+# range against the side's last time; part:<p> every part the export holds; excluded:ownerRecord an
+# owner-custody statement held but left out; erasures:present the export carries erasure requests.
+[kinds.sync-export]
+spec = "owner-sync"
+buckets = [
+  "side:owner",
+  "side:relay",
+  "range:empty",
+  "range:partial",
+  "range:full",
+  "part:system",
+  "part:nodeRecord",
+  "part:receipt",
+  "excluded:ownerRecord",
+  "erasures:present",
+]
+
+# Buckets of `sync-import`: side:<role> the importing side; outcome:ok, or outcome:refused:<rule> for
+# each of the eight refusal rules; merged:duplicate a statement already held; merged:valid-time a
+# statement with a valid-time interval; conflicts:present the merge leaves a conflict.
+[kinds.sync-import]
+spec = "owner-sync"
+buckets = [
+  "side:owner",
+  "side:relay",
+  "outcome:ok",
+  "outcome:refused:delegation-revoked",
+  "outcome:refused:unknown-peer",
+  "outcome:refused:untrusted-signer",
+  "outcome:refused:bundle-signature",
+  "outcome:refused:cursor-gap",
+  "outcome:refused:owner-custody",
+  "outcome:refused:forbidden-part",
+  "outcome:refused:ingest-check",
+  "merged:duplicate",
+  "merged:valid-time",
+  "conflicts:present",
+]
+
+# Buckets of `sync-trace`: step:<constructor> every step a trace runs; fault:drop|duplicate|reorder a
+# change set never delivered, delivered twice or delivered after a later one; ends:exchange a trace
+# whose last exchange is a full one; conflict:<part> a conflict listed on a part; readable:false a
+# graph unreadable on a side; restored:unreadable a restored side with an unreadable graph.
+[kinds.sync-trace]
+spec = "owner-sync"
+buckets = [
+  "step:write",
+  "step:erase",
+  "step:export",
+  "step:deliver",
+  "step:inject",
+  "step:revoke",
+  "step:snapshot",
+  "step:restore",
+  "step:exchange",
+  "fault:drop",
+  "fault:duplicate",
+  "fault:reorder",
+  "ends:exchange",
+  "conflict:nodeRecord",
+  "readable:false",
+  "restored:unreadable",
+]

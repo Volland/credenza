@@ -284,7 +284,7 @@ done
 
 step "wasm32 build"
 cargo build --locked --target wasm32-unknown-unknown --no-default-features \
-  -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld -p cz-mailbox
+  -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld -p cz-mailbox -p cz-sync
 cargo test --locked --target wasm32-unknown-unknown --no-default-features \
   -p cz-model -p cz-authz -p cz-crypto -p cz-jsonld
 
@@ -327,6 +327,7 @@ step "oracle"
 # Differential oracle (m0-authz-model design D5): the recorded corpus, ORACLE_CASES generated cases
 # (100,000 per CI run, 10,000,000 nightly) and the metamorphic suites, Rust against cz-oracle.
 export ORACLE_CASES="${ORACLE_CASES:-100000}"
+# Includes tests/sync.rs (m3-sync 5.6): ORACLE_SYNC_CASES (default 3,000) generated cases of each sync kind.
 cargo test -p cz-oracle --locked
 # m1-storage-ingest task 6.1: the M0 decide, route and accept corpora replayed through `ingest`.
 cargo test -p cz-ingest --locked --test replay

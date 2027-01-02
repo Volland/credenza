@@ -25,6 +25,7 @@ pub mod onboard;
 pub mod quota;
 pub mod router;
 pub mod serve;
+pub mod sync;
 pub mod system;
 pub mod tenants;
 pub mod tombstone;

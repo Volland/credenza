@@ -22,6 +22,8 @@ members = [
     "crates/cz-query",
     "crates/cz-relationship",
     "crates/cz-mailbox",
+    "crates/cz-sync",
+    "crates/cz-tiramemsu-contract",
     "crates/credenza-relay",
     "crates/cz-resolve",
     "crates/cz-tsp",
@@ -54,8 +56,9 @@ generated-unsafe = ["credenza-ffi", "credenza-node"]
 # Owner stores (m1-storage-ingest task 1.1, design D16): tiramemsu pinned at an exact revision that
 # contains the archived 2026-12-11-add-crypto-shredding (dc6914b914c5d00cc3ba921093bdafd96e55e24b)
 # and, since m2-relay-relationships task 1.3, the archived 2026-12-26-add-volatile-leases (P11
-# leases): the v0.15.1 release, 67d546c94c50683f91bb9d8b4523f7ebb4459082.
-tiramemsu = { git = "https://github.com/Volland/tiramemsu", rev = "67d546c94c50683f91bb9d8b4523f7ebb4459082", default-features = false }
+# leases): the v0.15.1 release, 67d546c94c50683f91bb9d8b4523f7ebb4459082; raised by m0-tiramemsu-contract task 2.1 to 61f78207e26afb9b6a7cc43c14038513100a10a5,
+# which adds the archived add-filtered-export (P1) and add-signed-bundle-v2 (P2).
+tiramemsu = { git = "https://github.com/Volland/tiramemsu", rev = "61f78207e26afb9b6a7cc43c14038513100a10a5", default-features = false }
 cz-model = { path = "crates/cz-model" }
 # Owner storage (m1-storage-ingest group 2): pure logic over host traits, and the filesystem host.
 cz-store = { path = "crates/cz-store" }
@@ -63,9 +66,9 @@ cz-store-native = { path = "crates/cz-store-native" }
 cz-store-opfs = { path = "crates/cz-store-opfs" }
 # The wasm32 SQLite host of the same tiramemsu revision (SQLite compiled to WebAssembly, OPFS
 # sync-access-handle pool VFS), used by cz-store-opfs only.
-tm-wasm = { git = "https://github.com/Volland/tiramemsu", rev = "67d546c94c50683f91bb9d8b4523f7ebb4459082" }
+tm-wasm = { git = "https://github.com/Volland/tiramemsu", rev = "61f78207e26afb9b6a7cc43c14038513100a10a5" }
 # tiramemsu's executor traits (Host, Executor, HostRegistry), for cz-store-opfs's connection guard.
-tm-core = { git = "https://github.com/Volland/tiramemsu", rev = "67d546c94c50683f91bb9d8b4523f7ebb4459082" }
+tm-core = { git = "https://github.com/Volland/tiramemsu", rev = "61f78207e26afb9b6a7cc43c14038513100a10a5" }
 # cz-store-opfs: the OPFS sync-access-handle pool VFS that tm-wasm registers (its management handle
 # for graph files), and the browser APIs the blob/erasure-log file pool is built on. Same versions as
 # tm-wasm resolves, so there is one SQLite and one VFS registry.
@@ -91,6 +94,7 @@ cz-query = { path = "crates/cz-query" }
 # Relationships (m2-relay-relationships task 5.1): the machine, TSP control messages, the book.
 cz-relationship = { path = "crates/cz-relationship" }
 cz-mailbox = { path = "crates/cz-mailbox" }
+cz-sync = { path = "crates/cz-sync" }
 # TSP messaging (m2-tsp-identity group 3): the pinned TSP SDK (prerequisite P10, design "Pins"),
 # without its default `async` feature: that feature pulls aries-askar's SQLite (libsqlite3-sys 0.30),
 # which cannot link beside tiramemsu's rusqlite 0.40, and tokio's `net`, which does not build for

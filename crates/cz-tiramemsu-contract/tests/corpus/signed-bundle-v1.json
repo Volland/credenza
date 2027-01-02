@@ -1,0 +1,37 @@
+{
+  "bundle": {
+    "format": "tiramemsu-bundle/1",
+    "root": 0,
+    "statements": [
+      {
+        "id": 0,
+        "o": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "lex": "one"
+        },
+        "p": "urn:credenza:contract:p",
+        "s": {
+          "iri": "urn:credenza:contract:a"
+        }
+      },
+      {
+        "id": 1,
+        "o": {
+          "iri": "urn:credenza:contract:node"
+        },
+        "p": "urn:tiramemsu:sys:inGraph",
+        "s": {
+          "ref": 0
+        }
+      }
+    ]
+  },
+  "format": "tiramemsu-signed-bundle/1",
+  "signature": {
+    "alg": "Ed25519",
+    "keyId": "urn:tiramemsu:key:ed25519:ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+    "publicKey": "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+    "sig": "VP40hyO3-dU9Mhd8ePf1szcu5dZubXaZxzSBJhKAFgjnxK9AIIF0hyCUSxH503CBeWKqLoRc4g7AmkELVsttBw",
+    "signedAt": 1700000000000
+  }
+}

@@ -36,6 +36,10 @@ pub const ERASED_AT: &str = "urn:cz:p:erasedAt";
 /// `(item, erasureRequest, "b...")`: the CID of the signed erasure request.
 pub const ERASURE_REQUEST: &str = "urn:cz:p:erasureRequest";
 
+/// `(urn:cz:erasure:<cid>, signedErasure, "hex")`: the signed erasure request, so the erasure log
+/// travels in a change set.
+pub const SIGNED_ERASURE: &str = "urn:cz:p:signedErasure";
+
 /// `(receipt, sender, vid)`: who sent the refused message.
 pub const SENDER: &str = "urn:cz:p:sender";
 /// `(receipt, payloadCid, "b...")`: the CID of the refused payload.

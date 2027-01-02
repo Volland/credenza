@@ -30,7 +30,7 @@ macro_rules! suite_tests {
             isolation_names_do_not_depend_on_vid_syntax,
             isolation_records_have_a_store_each_in_one_process,
             newer_layout_is_refused,
-            layout_1_fixture_opens,
+            layout_1_store_opens_only_through_the_migration,
             new_store_records_its_layout,
             lock_second_writer_in_process_is_refused,
             blobs_cid_vectors,
@@ -442,7 +442,7 @@ pub fn isolation_records_have_a_store_each_in_one_process(b: &dyn Backend) {
 
 // ---------------------------------------------------------------- store layout is versioned
 
-/// A fixture store that records layout `n`: created by this core (layout 1), then rewritten
+/// A fixture store that records layout `n`: created by this core (layout 2), then rewritten
 /// with tiramemsu directly, through the host.
 fn layout_fixture(env: &Env, vid: &str, n: i64) -> u64 {
     let store = env.create(vid);
@@ -452,7 +452,7 @@ fn layout_fixture(env: &Env, vid: &str, n: i64) -> u64 {
         .host()
         .open_graph(&StoreName::for_vid(vid), false)
         .unwrap();
-    if n != 1 {
+    if n != 2 {
         db.transact(Default::default(), |tx| {
             let s = tx.encode(Value::iri(vocab::STORE))?;
             let p = tx.encode(Value::iri(vocab::LAYOUT_VERSION))?;
@@ -472,14 +472,14 @@ fn layout_fixture(env: &Env, vid: &str, n: i64) -> u64 {
 
 pub fn newer_layout_is_refused(b: &dyn Backend) {
     let env = b.env();
-    let before = layout_fixture(&env, ALICE, 2);
+    let before = layout_fixture(&env, ALICE, 3);
     for mode in [OpenMode::Write, OpenMode::Read, OpenMode::Create] {
         let r = OwnerStore::open(env.host(), ALICE, mode);
         assert_eq!(
             r.err(),
             Some(StoreError::UnsupportedLayout {
-                found: 2,
-                supported: 1
+                found: 3,
+                supported: 2
             })
         );
     }
@@ -491,12 +491,33 @@ pub fn newer_layout_is_refused(b: &dyn Backend) {
     assert_eq!(db.last_t().unwrap(), before);
 }
 
-pub fn layout_1_fixture_opens(b: &dyn Backend) {
+pub fn layout_1_store_opens_only_through_the_migration(b: &dyn Backend) {
     let env = b.env();
     let before = layout_fixture(&env, ALICE, 1);
+    for mode in [OpenMode::Write, OpenMode::Read] {
+        let r = OwnerStore::open(env.host(), ALICE, mode);
+        assert_eq!(
+            r.err(),
+            Some(StoreError::UnsupportedLayout {
+                found: 1,
+                supported: LAYOUT_VERSION
+            })
+        );
+    }
+    let db = env
+        .host()
+        .open_graph(&StoreName::for_vid(ALICE), false)
+        .unwrap();
+    assert_eq!(db.last_t().unwrap(), before);
+    drop(db);
+    let first = cz_store::migrate(&env.host(), ALICE).unwrap();
+    assert_eq!(first.from, 1);
     let store = env.open(ALICE);
-    assert_eq!(store.last_t().unwrap(), before);
-    assert_eq!(LAYOUT_VERSION, 1);
+    let after = store.last_t().unwrap();
+    drop(store);
+    let second = cz_store::migrate(&env.host(), ALICE).unwrap();
+    assert_eq!((second.from, second.grouped), (LAYOUT_VERSION, 0));
+    assert_eq!(env.open(ALICE).last_t().unwrap(), after);
 }
 
 pub fn new_store_records_its_layout(b: &dyn Backend) {
@@ -521,7 +542,7 @@ pub fn new_store_records_its_layout(b: &dyn Backend) {
         vec![(
             Value::iri(vocab::STORE),
             Value::iri(vocab::LAYOUT_VERSION),
-            Value::Int(1)
+            Value::Int(2)
         )]
     );
 }

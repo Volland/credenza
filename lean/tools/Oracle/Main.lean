@@ -1,11 +1,12 @@
 /-
 `cz-oracle`: read oracle cases (JSON lines) on standard input and write one result line per case,
 computed by the verified definitions of `Credenza.Authz`, `Credenza.Crypto`, `Credenza.Query` and
-`Credenza.Relationship` and `Credenza.Mailbox` (differential-oracle "Lean runner").
+`Credenza.Relationship`, `Credenza.Mailbox` and `Credenza.Sync` (differential-oracle "Lean runner").
 
 `cz-oracle --emit-corpus [capability]` writes the recorded scenario cases instead (those of one
 capability when it is given). The record-queries, relationships and mailbox cases are written only
-for `--emit-corpus record-queries`, `--emit-corpus relationships` and `--emit-corpus mailbox`, each
+for `--emit-corpus record-queries`, `--emit-corpus relationships`, `--emit-corpus mailbox` and
+`--emit-corpus sync`, each
 with its expected result under `expect`.
 
 `cz-oracle --check <dir>` runs every case of `<dir>/*.jsonl` and compares its result with the
@@ -22,6 +23,7 @@ import Oracle.QueryScenarios
 import Oracle.NamedScenarios
 import Oracle.RelationshipScenarios
 import Oracle.MailboxScenarios
+import Oracle.SyncScenarios
 
 open Lean (Json toJson)
 open Oracle
@@ -52,7 +54,8 @@ def kindsPath : System.FilePath := "oracle/kinds.toml"
 /-- The kinds the runner implements. -/
 def implementedKinds : List String :=
   ["decide", "route", "visible", "accept", "query-view", "query-noninterference", "query-named", "query-subscribe",
-   "relationship-step", "relationship-trace", "relationship-admission", "mailbox-trace"]
+   "relationship-step", "relationship-trace", "relationship-admission", "mailbox-trace",
+   "sync-export", "sync-import", "sync-trace"]
 
 /-- `[kinds.<name>]` tables of the registry with the number of their buckets (a line-level reading:
 the registry's `buckets` arrays hold one quoted string per line). -/
@@ -135,7 +138,7 @@ def selfTest : IO UInt32 := do
       problems := problems.push s!"kind '{k}' is registered but not implemented"
   let expected := QueryScenarios.scenarios ++ NamedScenarios.scenarios ++
     RelationshipScenarios.scenarios ++
-    MailboxScenarios.scenarios
+    MailboxScenarios.scenarios ++ SyncScenarios.scenarios
   let all := Scenarios.corpus ++ expected
   for sc in all do
     unless roundTrips sc do problems := problems.push s!"{sc.id}: does not round-trip through JSON"
@@ -153,6 +156,15 @@ def selfTest : IO UInt32 := do
       problems := problems.push s!"kind '{k}' has no relationships scenario"
   unless MailboxScenarios.scenarios.any (·.case.kind == "mailbox-trace") do
     problems := problems.push "kind 'mailbox-trace' has no mailbox scenario"
+  for k in ["sync-export", "sync-import", "sync-trace"] do
+    unless SyncScenarios.scenarios.any (·.case.kind == k) do
+      problems := problems.push s!"kind '{k}' has no sync scenario"
+  unless SyncScenarios.scenarios.length == 41 do
+    problems := problems.push s!"sync corpus has {SyncScenarios.scenarios.length} cases, not 41"
+  unless (SyncScenarios.scenarios.map (·.id)).eraseDups.length == SyncScenarios.scenarios.length do
+    problems := problems.push "sync corpus has a duplicate case id"
+  for (name, ok) in SyncScenarios.checks do
+    unless ok do problems := problems.push s!"sync check failed: {name}"
   for p in problems do IO.println s!"FAIL {p}"
   if problems.isEmpty then
     IO.println s!"cz-oracle self-test: ok ({kinds.length} kinds, {all.length} scenarios)"
@@ -176,6 +188,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--emit-corpus", "named-queries"] => emitExpected stdout NamedScenarios.scenarios
   | ["--emit-corpus", "relationships"] => emitExpected stdout RelationshipScenarios.scenarios
   | ["--emit-corpus", "mailbox"] => emitExpected stdout MailboxScenarios.scenarios
+  | ["--emit-corpus", "sync"] => emitExpected stdout SyncScenarios.scenarios
   | "--emit-corpus" :: cap =>
     for sc in Scenarios.corpus do
       if cap.all (fun c => sc.id.startsWith (c ++ "/")) then

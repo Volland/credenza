@@ -1,13 +1,14 @@
 /-
 Oracle cases and results (differential-oracle "Shared case format"). Shell code: it calls only the
 verified definitions of `Credenza.Authz`, `Credenza.Crypto`, `Credenza.Query`,
-`Credenza.Relationship` and `Credenza.Mailbox`.
+`Credenza.Relationship`, `Credenza.Mailbox` and `Credenza.Sync`.
 -/
 import Credenza.Authz
 import Credenza.Crypto
 import Credenza.Query
 import Credenza.Relationship
 import Credenza.Mailbox
+import Credenza.Sync.Run
 
 namespace Oracle
 open Credenza.Authz
@@ -76,6 +77,12 @@ inductive Case
   | relAdmission (b : Credenza.Relationship.Book) (s : State) (p : Policy) (m : Message)
   /-- kind `mailbox-trace`: operations on a box in order (m2-mailbox) -/
   | mailboxTrace (s : State) (b : Credenza.Mailbox.Box) (ops : List Credenza.Mailbox.Op)
+  /-- kind `sync-export`: the export of one side after the peer's cursor (m3-sync) -/
+  | syncExport (sd : Credenza.Sync.Side) (since : Time)
+  /-- kind `sync-import`: one change set imported by one side at node time `time` -/
+  | syncImport (sd : Credenza.Sync.Side) (cs : Credenza.Sync.ChangeSet) (time : Time)
+  /-- kind `sync-trace`: steps over an owner and a relay side, observed after every step -/
+  | syncTrace (o r : Credenza.Sync.Side) (steps : List Credenza.Sync.Step)
   deriving DecidableEq, Repr
 
 /-- The result of a case. A `decide` result also carries `Policy.wf` of the case's policy, so the
@@ -100,6 +107,12 @@ inductive Result
   | relDecision (d : Decision)
   /-- `mailbox-trace`: the reply of each operation and the final box, leases included. -/
   | mailboxTrace (replies : List Credenza.Mailbox.Reply) (b : Credenza.Mailbox.Box)
+  /-- `sync-export`: the range, the sorted statement ids and the erasures. -/
+  | syncExport (e : Credenza.Sync.ExportOut)
+  /-- `sync-import`: the merged statements and cursors, or the refusal. -/
+  | syncImport (r : Credenza.Sync.ImportOut)
+  /-- `sync-trace`: the observation after every step. -/
+  | syncTrace (obs : List Credenza.Sync.Obs)
   deriving DecidableEq, Repr
 
 def Case.kind : Case → String
@@ -115,6 +128,9 @@ def Case.kind : Case → String
   | .relTrace .. => "relationship-trace"
   | .relAdmission .. => "relationship-admission"
   | .mailboxTrace .. => "mailbox-trace"
+  | .syncExport .. => "sync-export"
+  | .syncImport .. => "sync-import"
+  | .syncTrace .. => "sync-trace"
 
 /-- Run a case through the verified definitions. -/
 def Case.run : Case → Result
@@ -151,5 +167,8 @@ def Case.run : Case → Result
       let x := Credenza.Mailbox.apply s acc.1 op
       (x.1, acc.2 ++ [x.2])) (b, [])
     .mailboxTrace r.2 r.1
+  | .syncExport sd since => .syncExport (Credenza.Sync.exportOut sd since)
+  | .syncImport sd cs t => .syncImport (Credenza.Sync.importOut sd cs t)
+  | .syncTrace o r steps => .syncTrace (Credenza.Sync.run o r steps)
 
 end Oracle

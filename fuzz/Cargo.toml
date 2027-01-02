@@ -28,6 +28,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "bundle_envelope"
+path = "fuzz_targets/bundle_envelope.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "composite_sig"
 path = "fuzz_targets/composite_sig.rs"
 test = false

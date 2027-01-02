@@ -28,6 +28,8 @@ cz-query.workspace = true
 cz-relationship.workspace = true
 # The mailbox model, checked by the mailbox-trace kind (m2-mailbox 6.1).
 cz-mailbox.workspace = true
+# The owner-relay sync model, checked by the sync-* kinds (m3-sync 5.6).
+cz-sync.workspace = true
 cz-core.workspace = true
 serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true, features = ["std"] }

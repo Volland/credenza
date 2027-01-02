@@ -160,7 +160,10 @@ fn custody_routing() {
             | CaseBody::RelationshipStep { .. }
             | CaseBody::RelationshipTrace { .. }
             | CaseBody::RelationshipAdmission { .. }
-            | CaseBody::MailboxTrace { .. } => return vec![],
+            | CaseBody::MailboxTrace { .. }
+            | CaseBody::SyncExport { .. }
+            | CaseBody::SyncImport { .. }
+            | CaseBody::SyncTrace { .. } => return vec![],
         };
         let base = CaseBody::Route {
             host: Host::Relay,

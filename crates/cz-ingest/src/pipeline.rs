@@ -9,7 +9,8 @@ use cz_model::{
 };
 use cz_store::tiramemsu::{self, ObjectId, Tx, Valid, Value};
 use cz_store::{
-    Cid, ItemKind, ItemWrite, NodeTime, OwnerStore, Refusal as StoreRefusal, Retention,
+    AssertIn, Cid, ItemKind, ItemWrite, NodeTime, OwnerStore, PartGraph, Refusal as StoreRefusal,
+    Retention,
 };
 use serde_json::Value as Json;
 
@@ -803,15 +804,34 @@ fn receipt_only(
         }],
         |tx| {
             let a = Valid::ALWAYS;
-            tx.assert(&s, iri(cz_store::vocab::SENDER), Value::str(sender), a)?;
-            tx.assert(
+            tx.assert_in(
+                PartGraph::Receipt,
+                &s,
+                iri(cz_store::vocab::SENDER),
+                Value::str(sender),
+                a,
+            )?;
+            tx.assert_in(
+                PartGraph::Receipt,
                 &s,
                 iri(cz_store::vocab::PAYLOAD_CID),
                 Value::str(payload.to_string()),
                 a,
             )?;
-            tx.assert(&s, iri(cz_store::vocab::PAYLOAD_SIZE), Value::Int(size), a)?;
-            tx.assert(&s, iri(vocab::OUTCOME), Value::str("receiptOnly"), a)?;
+            tx.assert_in(
+                PartGraph::Receipt,
+                &s,
+                iri(cz_store::vocab::PAYLOAD_SIZE),
+                Value::Int(size),
+                a,
+            )?;
+            tx.assert_in(
+                PartGraph::Receipt,
+                &s,
+                iri(vocab::OUTCOME),
+                Value::str("receiptOnly"),
+                a,
+            )?;
             Ok(())
         },
     );
@@ -874,21 +894,41 @@ pub fn hold_opaque(
         }],
         |tx| {
             let a = Valid::ALWAYS;
-            tx.assert(&s, iri(cz_store::vocab::SENDER), Value::str(held.sender), a)?;
-            tx.assert(
+            tx.assert_in(
+                PartGraph::Receipt,
+                &s,
+                iri(cz_store::vocab::SENDER),
+                Value::str(held.sender),
+                a,
+            )?;
+            tx.assert_in(
+                PartGraph::Receipt,
                 &s,
                 iri(vocab::INNER_RECEIVER),
                 Value::str(held.inner_receiver),
                 a,
             )?;
-            tx.assert(
+            tx.assert_in(
+                PartGraph::Receipt,
                 &s,
                 iri(cz_store::vocab::PAYLOAD_CID),
                 Value::str(inner.to_string()),
                 a,
             )?;
-            tx.assert(&s, iri(cz_store::vocab::PAYLOAD_SIZE), Value::Int(size), a)?;
-            tx.assert(&s, iri(vocab::OUTCOME), Value::str(vocab::HELD), a)?;
+            tx.assert_in(
+                PartGraph::Receipt,
+                &s,
+                iri(cz_store::vocab::PAYLOAD_SIZE),
+                Value::Int(size),
+                a,
+            )?;
+            tx.assert_in(
+                PartGraph::Receipt,
+                &s,
+                iri(vocab::OUTCOME),
+                Value::str(vocab::HELD),
+                a,
+            )?;
             Ok(())
         },
     );
@@ -942,25 +982,41 @@ fn model_name<T: serde::Serialize>(v: &T) -> String {
 /// `receivedAt`, `retention` and `dataCid` are written by the store.
 // @tg: implements:: [[openspec:record-ingest#Record nodes are immutable]]
 fn stage_record(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Result<()> {
+    let item = cz_store::item_iri(rec);
+    let part = PartGraph::ItemOf(&item);
     let m = &a.decoded.message;
     let all = Valid::ALWAYS;
     let path = serde_json::to_string(&m.path).unwrap_or_default();
-    tx.assert(rec, iri(vocab::OP), Value::str(model_name(&m.op)), all)?;
-    tx.assert(
+    tx.assert_in(
+        part,
+        rec,
+        iri(vocab::OP),
+        Value::str(model_name(&m.op)),
+        all,
+    )?;
+    tx.assert_in(
+        part,
         rec,
         iri(vocab::PROTOCOL_URI),
         Value::str(&*m.protocol.uri),
         all,
     )?;
-    tx.assert(
+    tx.assert_in(
+        part,
         rec,
         iri(vocab::PROTOCOL_HASH),
         Value::str(&*m.protocol.hash),
         all,
     )?;
-    tx.assert(rec, iri(vocab::PATH), Value::str(path), all)?;
-    tx.assert(rec, iri(vocab::AUTHOR), Value::str(&*m.author), all)?;
-    tx.assert(rec, iri(cz_store::vocab::SENDER), Value::str(a.sender), all)?;
+    tx.assert_in(part, rec, iri(vocab::PATH), Value::str(path), all)?;
+    tx.assert_in(part, rec, iri(vocab::AUTHOR), Value::str(&*m.author), all)?;
+    tx.assert_in(
+        part,
+        rec,
+        iri(cz_store::vocab::SENDER),
+        Value::str(a.sender),
+        all,
+    )?;
     for (p, v) in [
         (vocab::RECIPIENT, &m.recipient),
         (vocab::PARENT, &m.parent),
@@ -968,14 +1024,15 @@ fn stage_record(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
         (vocab::MEDIA_TYPE, &m.data_format),
     ] {
         if let Some(v) = v {
-            tx.assert(rec, iri(p), Value::str(&**v), all)?;
+            tx.assert_in(part, rec, iri(p), Value::str(&**v), all)?;
         }
     }
     if let Some(data) = &a.decoded.data {
         let n = i64::try_from(data.len()).unwrap_or(i64::MAX);
-        tx.assert(rec, iri(vocab::DATA_SIZE), Value::Int(n), all)?;
+        tx.assert_in(part, rec, iri(vocab::DATA_SIZE), Value::Int(n), all)?;
     }
-    tx.assert(
+    tx.assert_in(
+        part,
         rec,
         iri(vocab::DATE_CREATED),
         Value::str(&*m.date_created),
@@ -983,8 +1040,15 @@ fn stage_record(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
     )?;
     let signed = String::from_utf8(a.decoded.message_jcs.clone())
         .map_err(|_| tiramemsu::Error::custom("message is not UTF-8"))?;
-    tx.assert(rec, iri(vocab::SIGNED_MESSAGE), Value::str(signed), all)?;
-    tx.assert(
+    tx.assert_in(
+        part,
+        rec,
+        iri(vocab::SIGNED_MESSAGE),
+        Value::str(signed),
+        all,
+    )?;
+    tx.assert_in(
+        part,
         rec,
         iri(vocab::AUTHOR_SIG),
         Value::str(&*a.decoded.author_sig),
@@ -996,15 +1060,19 @@ fn stage_record(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
 /// The layers admitted with the record: author signature, `admittedUnder` (with the protocol
 /// hash), proof results and strength, the `unverified` flag.
 fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Result<()> {
+    let item = cz_store::item_iri(rec);
+    let part = PartGraph::ItemOf(&item);
     let all = Valid::ALWAYS;
     if a.author.ok {
-        tx.assert(
+        tx.assert_in(
+            part,
             rec,
             iri(vocab::AUTHOR_SIGNATURE),
             Value::str("verified"),
             all,
         )?;
-        tx.assert(
+        tx.assert_in(
+            part,
             rec,
             iri(vocab::SIGNATURE_VERIFIED_AT),
             Value::Int(a.now.0),
@@ -1012,16 +1080,24 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
         )?;
     }
     if let Some(vm) = &a.author.method {
-        tx.assert(rec, iri(vocab::VERIFICATION_METHOD), Value::str(&**vm), all)?;
+        tx.assert_in(
+            part,
+            rec,
+            iri(vocab::VERIFICATION_METHOD),
+            Value::str(&**vm),
+            all,
+        )?;
     }
     let witness = serde_json::to_value(&a.witness).unwrap_or(Json::Null);
-    tx.assert(
+    tx.assert_in(
+        part,
         rec,
         iri(vocab::ADMITTED_UNDER),
         Value::str(jcs_string(&witness)),
         all,
     )?;
-    tx.assert(
+    tx.assert_in(
+        part,
         rec,
         iri(vocab::ADMITTED_PROTOCOL),
         Value::str(&*a.decoded.message.protocol.hash),
@@ -1029,11 +1105,11 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
     )?;
     if let Witness::GrantChain { ids } = &a.witness {
         for g in ids {
-            tx.assert(rec, iri(vocab::ADMITTED_GRANT), Value::str(&**g), all)?;
+            tx.assert_in(part, rec, iri(vocab::ADMITTED_GRANT), Value::str(&**g), all)?;
         }
     }
     for l in &a.layers {
-        tx.assert(rec, iri(&l.predicate), Value::str(&*l.value), all)?;
+        tx.assert_in(part, rec, iri(&l.predicate), Value::str(&*l.value), all)?;
     }
     if let Some(p) = &a.proofs {
         for (i, c) in p.checks.iter().enumerate() {
@@ -1057,7 +1133,8 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
                 );
                 m.insert("issuerKeyRotated".into(), Json::Bool(clock.rotated));
             }
-            tx.assert(
+            tx.assert_in(
+                part,
                 rec,
                 iri(vocab::PROOF_RESULT),
                 Value::str(jcs_string(&v)),
@@ -1065,7 +1142,8 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
             )?;
         }
         if let Some(s) = p.strength {
-            tx.assert(
+            tx.assert_in(
+                part,
                 rec,
                 iri(vocab::PROOF_STRENGTH),
                 Value::str(model_name(&s)),
@@ -1073,7 +1151,13 @@ fn stage_layers(tx: &mut Tx<'_>, rec: &Value, a: &Admitted<'_>) -> tiramemsu::Re
             )?;
         }
         if p.unverified {
-            tx.assert(rec, iri(vocab::VERIFICATION), Value::str("unverified"), all)?;
+            tx.assert_in(
+                part,
+                rec,
+                iri(vocab::VERIFICATION),
+                Value::str("unverified"),
+                all,
+            )?;
         }
     }
     Ok(())
@@ -1102,7 +1186,14 @@ fn stage_revocations(
         for row in tx.live_rows(None, Some(p_grant), Some(o))? {
             let s = ObjectId::from_raw(row.s);
             if tx.live_rows(Some(s), Some(p_rev), None)?.is_empty() {
-                tx.assert(s, p_rev, Value::Int(at), Valid::ALWAYS)?;
+                let subject = cz_store::item_iri(&tx.decode(s)?);
+                tx.assert_in(
+                    PartGraph::ItemOf(&subject),
+                    s,
+                    p_rev,
+                    Value::Int(at),
+                    Valid::ALWAYS,
+                )?;
                 n += 1;
             }
         }
@@ -1157,23 +1248,72 @@ fn stage_grants(tx: &mut Tx<'_>, rec_iri: &str, a: &Admitted<'_>) -> tiramemsu::
     for (e, quads) in &a.presented {
         let g_iri = cz_store::vocab::record_iri(&Cid::of(&e.credential));
         let g = iri(&g_iri);
-        tx.assert(&g, iri(vocab::OP), Value::str("create"), all)?;
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
+            &g,
+            iri(vocab::OP),
+            Value::str("create"),
+            all,
+        )?;
         if let Some(p) = &a.grants_protocol {
-            tx.assert(&g, iri(vocab::PROTOCOL_URI), Value::str(&*p.uri), all)?;
-            tx.assert(&g, iri(vocab::PROTOCOL_HASH), Value::str(&*p.hash), all)?;
+            tx.assert_in(
+                PartGraph::ItemOf(&g_iri),
+                &g,
+                iri(vocab::PROTOCOL_URI),
+                Value::str(&*p.uri),
+                all,
+            )?;
+            tx.assert_in(
+                PartGraph::ItemOf(&g_iri),
+                &g,
+                iri(vocab::PROTOCOL_HASH),
+                Value::str(&*p.hash),
+                all,
+            )?;
         }
-        tx.assert(&g, iri(vocab::PATH), Value::str(r#"["grant"]"#), all)?;
-        tx.assert(&g, iri(vocab::AUTHOR), Value::str(&*e.grant.issuer), all)?;
-        tx.assert(&g, iri(cz_store::vocab::SENDER), Value::str(a.sender), all)?;
-        tx.assert(
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
+            &g,
+            iri(vocab::PATH),
+            Value::str(r#"["grant"]"#),
+            all,
+        )?;
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
+            &g,
+            iri(vocab::AUTHOR),
+            Value::str(&*e.grant.issuer),
+            all,
+        )?;
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
+            &g,
+            iri(cz_store::vocab::SENDER),
+            Value::str(a.sender),
+            all,
+        )?;
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
             &g,
             iri(vocab::MEDIA_TYPE),
             Value::str("application/ld+json"),
             all,
         )?;
         let n = i64::try_from(e.credential.len()).unwrap_or(i64::MAX);
-        tx.assert(&g, iri(vocab::DATA_SIZE), Value::Int(n), all)?;
-        tx.assert(&g, iri(vocab::PRESENTED_IN), iri(rec_iri), all)?;
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
+            &g,
+            iri(vocab::DATA_SIZE),
+            Value::Int(n),
+            all,
+        )?;
+        tx.assert_in(
+            PartGraph::ItemOf(&g_iri),
+            &g,
+            iri(vocab::PRESENTED_IN),
+            iri(rec_iri),
+            all,
+        )?;
         project::stage(tx, &g_iri, quads, Valid::from(a.now.0))?;
         grants::stage_grant(tx, e, &g_iri)?;
     }
@@ -1216,7 +1356,8 @@ pub fn record_timeouts(store: &OwnerStore, due: &[(String, i64)]) -> Result<u64,
     todo.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
     for (rec, deadline) in &todo {
         store.commit(&[], |tx| {
-            tx.assert(
+            tx.assert_in(
+                PartGraph::ItemOf(rec),
                 iri(rec),
                 iri(vocab::TIMED_OUT),
                 Value::Int(*deadline),
@@ -1273,7 +1414,13 @@ fn commit(store: &OwnerStore, inputs: &dyn CompiledInputs, a: Admitted<'_>) -> S
             } else {
                 vocab::RETRACTS
             };
-            tx.assert(&rec, iri(link), iri(&t.iri), Valid::ALWAYS)?;
+            tx.assert_in(
+                PartGraph::ItemOf(&rec_iri),
+                &rec,
+                iri(link),
+                iri(&t.iri),
+                Valid::ALWAYS,
+            )?;
         }
         crash.at("ingest:after-cascade")?;
         if let Some((quads, valid)) = &a.projection {

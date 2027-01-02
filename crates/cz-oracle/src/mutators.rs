@@ -20,7 +20,10 @@ pub fn state_of(b: &CaseBody) -> Option<&State> {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => None,
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => None,
     }
 }
 
@@ -37,7 +40,10 @@ pub fn state_mut(b: &mut CaseBody) -> Option<&mut State> {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => None,
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => None,
     }
 }
 
@@ -53,7 +59,10 @@ pub fn message_of(b: &CaseBody) -> Option<&Message> {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => None,
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => None,
     }
 }
 
@@ -69,7 +78,10 @@ pub fn message_mut(b: &mut CaseBody) -> Option<&mut Message> {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => None,
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => None,
     }
 }
 
@@ -85,7 +97,10 @@ pub fn policy_mut(b: &mut CaseBody) -> Option<&mut Policy> {
         | CaseBody::RelationshipStep { .. }
         | CaseBody::RelationshipTrace { .. }
         | CaseBody::RelationshipAdmission { .. }
-        | CaseBody::MailboxTrace { .. } => None,
+        | CaseBody::MailboxTrace { .. }
+        | CaseBody::SyncExport { .. }
+        | CaseBody::SyncImport { .. }
+        | CaseBody::SyncTrace { .. } => None,
     }
 }
 

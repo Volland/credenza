@@ -5,6 +5,7 @@
 extern crate alloc;
 
 pub mod accept;
+pub mod bundle;
 pub mod composite;
 pub mod jcs;
 pub mod seal;

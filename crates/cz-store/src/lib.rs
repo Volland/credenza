@@ -15,7 +15,9 @@ mod error;
 pub mod failpoints;
 mod graph;
 mod host;
+mod migrate;
 mod name;
+mod part;
 mod seal;
 mod store;
 mod types;
@@ -26,8 +28,12 @@ pub use cid::{Cid, CidParseError};
 pub use erasure_log::{ErasureVerifier, LogEntry, VerifiedErasure, parse as parse_erasure_log};
 pub use error::StoreError;
 pub use host::{BlobEntry, BlobStore, HostError, StoreHost, WriteLock};
+pub use migrate::{MIGRATED_FROM, MigrationReport, migrate};
 pub use name::StoreName;
-pub use store::{ERASE_NOT_OWNER, ERASE_STAGE, LAYOUT_VERSION, LOCK_WAIT, OwnerStore};
+pub use part::{AssertIn, PartGraph, RECEIPT_GRAPH, SYSTEM_GRAPH, item_iri};
+pub use store::{
+    ERASE_NOT_OWNER, ERASE_STAGE, LAYOUT_VERSION, LOCK_WAIT, OwnerStore, attach_content_key,
+};
 pub use types::{
     CommitReport, CommittedItem, EraseOutcome, ErasureRequest, ItemInfo, ItemKind, ItemWrite,
     NodeTime, OpenMode, OpenReport, Refusal, Retention, SweepReport,

@@ -45,6 +45,17 @@ pub fn node_delegations(
         .collect()
 }
 
+/// Whether `node` holds, at node time `t`, any valid delegation chain from the owner: what the
+/// owner-relay sync gate (`gateOpen`) asks before it serves a pull or merges a change set.
+// @tg: implements:: [[openspec:owner-sync#Revoked node delegation stops sync]] {note: "gate"}
+pub fn node_delegation_valid(s: &State, node: &str, t: Time) -> bool {
+    s.grants.iter().any(|g| {
+        g.grantee == node
+            && g.kind == GrantKind::Delegation
+            && resolve(s, &g.id).is_some_and(|c| links_ok(s, t, &c))
+    })
+}
+
 /// Whether `node` holds, at node time `t`, a valid delegation chain covering `protocol`/`path`
 /// with `read` and `process`: what a relay needs to project a `custody: node` message.
 pub fn node_may_process(s: &State, node: &str, protocol: &str, path: &[String], t: Time) -> bool {

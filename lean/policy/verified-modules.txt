@@ -4,3 +4,4 @@ Credenza.Crypto
 Credenza.Query
 Credenza.Relationship
 Credenza.Mailbox
+Credenza.Sync

@@ -25,3 +25,16 @@ import CredenzaProofs.Mailbox.Pull
 import CredenzaProofs.Mailbox.Ack
 import CredenzaProofs.Mailbox.Wf
 import CredenzaProofs.Mailbox.Tick
+import CredenzaProofs.Sync.Basic
+import CredenzaProofs.Sync.Partition
+import CredenzaProofs.Sync.Peer
+import CredenzaProofs.Sync.Cursor
+import CredenzaProofs.Sync.Order
+import CredenzaProofs.Sync.Keys
+import CredenzaProofs.Sync.Resolve
+import CredenzaProofs.Sync.Conflicts
+import CredenzaProofs.Sync.MergeSet
+import CredenzaProofs.Sync.Converge
+import CredenzaProofs.Sync.Delegation
+import CredenzaProofs.Sync.Erasure
+import CredenzaProofs.Sync.MergeSpec
