@@ -30,6 +30,10 @@ serde = { workspace = true, features = ["derive"], optional = true }
 serde_json = { workspace = true, features = ["std"], optional = true }
 
 [dev-dependencies]
+cz-crypto.workspace = true
+cz-identity.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
 tempfile.workspace = true
 cz-store-native.workspace = true
 serde = { workspace = true, features = ["derive"] }

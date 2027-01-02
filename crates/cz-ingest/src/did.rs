@@ -248,7 +248,7 @@ pub(crate) enum Stored {
     Document(Json),
 }
 
-fn version_document(did: &str, data: &[u8]) -> Result<Option<Json>, IngestError> {
+pub(crate) fn version_document(did: &str, data: &[u8]) -> Result<Option<Json>, IngestError> {
     if did.starts_with("did:peer:2") {
         let did = core::str::from_utf8(data)
             .map_err(|_| IngestError::Inconsistent("stored did:peer:2 is not UTF-8".into()))?;

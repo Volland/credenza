@@ -21,7 +21,7 @@
 
 ## 3. Re-check
 
-- [ ] 3.1 The D2 re-check over stored DID documents and record data, replacing the caller's callback.
+- [x] 3.1 The D2 re-check over stored DID documents and record data, replacing the caller's callback.
   - **Spec:** [[openspec:owner-sync#Merged statements pass the ingest checks]]
   - **Proof:** refines `m3-sync` task 3.6.
   - **Verify:** `cargo test -p cz-sync --features store recheck` → pass.

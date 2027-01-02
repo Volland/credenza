@@ -230,3 +230,11 @@ Built for `m3-sync-blobs` tasks 2.1 and 2.2: `offer_blobs` and `import_with_blob
 - motivated_by:: [[decisions-sync#Blob payloads and wanted blobs are canonical wire forms]] {weight: primary}
 
 The key never travels as a statement, because tiramemsu does not export sealed values, so the receiver writes its own `contentKey` statement in the same transaction that merges the record (`attach_content_key`); a crash leaves an unreferenced blob and no statement. A merged `erasedAt` marks a record erased before its key is gone, so `shred_merged_erasure` destroys the key and the blob whatever the merged statement says.
+
+## The re-check verifies author signatures against the documents it holds
+
+Built for `m3-sync-blobs` task 3.1: `cz_sync::store::recheck_records` verifies each merged record's author signature against the stored DID document or one that came as a blob.
+
+- motivated_by:: [[decisions-sync#A blob travels with its key and is attached in the merge transaction]] {weight: primary}
+
+Any assertion method of those documents counts, because the receiver cannot see which key was valid when the owner first admitted the record; the check proves the record verifies under a real document of its author. One failing record refuses the whole change set with `sync/ingest-check`.

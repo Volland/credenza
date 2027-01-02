@@ -506,3 +506,62 @@ fn decode_hex(s: &str) -> Option<Vec<u8>> {
         })
         .collect()
 }
+
+/// The plaintext of each blob that came with a change set, for [`recheck_records`]: a blob that
+/// does not verify is left out.
+#[must_use]
+pub fn blob_plaintexts(blobs: &[BlobParts]) -> Vec<Vec<u8>> {
+    blobs
+        .iter()
+        .filter_map(|b| {
+            let cid = b.cid.parse::<Cid>().ok()?;
+            OwnerStore::open_blob(&cid, &b.ciphertext, &b.key).ok()
+        })
+        .collect()
+}
+
+/// The D2 re-check over a change set: every record it carries with a signed message, an author and
+/// a signature is verified again, against the author's stored DID document or one of the `extra`
+/// documents that came with it. One record that does not verify fails the whole change set.
+///
+/// # Errors
+///
+/// A store failure reading a stored DID document.
+// @tg: implements:: [[openspec:owner-sync#Merged statements pass the ingest checks]]
+pub fn recheck_records(
+    store: &OwnerStore,
+    cs: &ChangeSet,
+    extra: &[Vec<u8>],
+    now: cz_store::NodeTime,
+) -> Result<bool, SyncStoreError> {
+    let mut by_subject: BTreeMap<String, [Option<String>; 3]> = BTreeMap::new();
+    for st in &cs.statements {
+        if let (CTerm::Value(Value::Iri(s)), Value::Iri(p), CTerm::Value(Value::Str(o))) =
+            (&st.s, &st.p, &st.o)
+        {
+            let slot = match p.as_str() {
+                "urn:cz:p:author" => 0,
+                "urn:cz:p:signedMessage" => 1,
+                "urn:cz:p:authorSig" => 2,
+                _ => continue,
+            };
+            if let Some(e) = by_subject.entry(s.to_string()).or_default().get_mut(slot) {
+                *e = Some(o.to_string());
+            }
+        }
+    }
+    for [author, message, sig] in by_subject.into_values() {
+        let (Some(author), Some(message), Some(sig)) = (author, message, sig) else {
+            continue;
+        };
+        let ev = cz_ingest::recheck::AuthorEvidence {
+            author: &author,
+            message_jcs: message.as_bytes(),
+            author_sig: &sig,
+        };
+        if !cz_ingest::recheck::author_verifies(store, &ev, extra, now)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}

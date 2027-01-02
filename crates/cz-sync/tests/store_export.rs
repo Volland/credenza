@@ -500,3 +500,85 @@ fn an_erasure_destroys_the_relays_copy_of_the_blob() {
         "a replay erases nothing"
     );
 }
+
+use chacha20::ChaCha20Rng;
+use cz_crypto::composite::{CTX, CompositeSigningKey};
+use cz_identity::PublicKey;
+use cz_sync::store::{blob_plaintexts, recheck_records};
+use rand_core::SeedableRng;
+
+/// A record the way ingest stores it, with a real author signature over `message`.
+fn signed_record(store: &OwnerStore, n: u8, did: &str, key: &CompositeSigningKey, message: &str) {
+    let jcs = message.as_bytes();
+    let m = cz_ingest::signing_input(jcs).unwrap();
+    let sig = key
+        .sign_rfc10073(&m, CTX, &mut ChaCha20Rng::from_seed([5; 32]))
+        .unwrap()
+        .encode();
+    let iri = vocab::record_iri(&Cid::of(&[n]));
+    let s = Value::iri(iri.clone());
+    store
+        .commit(
+            &[ItemWrite {
+                kind: ItemKind::Record,
+                iri: iri.clone(),
+                data: None,
+                retention: Retention::Forever,
+                received_at: T0,
+            }],
+            |tx| {
+                for (p, o) in [
+                    ("urn:cz:p:op", "create"),
+                    ("urn:cz:p:path", r#"["note"]"#),
+                    ("urn:cz:p:author", did),
+                    ("urn:cz:p:signedMessage", message),
+                    ("urn:cz:p:authorSig", sig.as_str()),
+                ] {
+                    tx.assert_in(
+                        PartGraph::ItemOf(&iri),
+                        &s,
+                        Value::iri(p),
+                        Value::str(o),
+                        Valid::ALWAYS,
+                    )?;
+                }
+                Ok(())
+            },
+        )
+        .unwrap();
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Merged statements pass the ingest checks#Differential merge re-check]] {level: integration}
+#[test]
+fn the_recheck_verifies_the_author_signature_against_the_documents_it_has() {
+    let key = CompositeSigningKey::from_seeds(&[1; 32], &[101; 32]);
+    let did = cz_ingest::peer_did(&[PublicKey::Composite(key.public_key())]);
+    let (_a, owner) = store_with(1, OWNER);
+    signed_record(&owner, 1, &did, &key, r#"{"op":"create"}"#);
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let docs = vec![did.clone().into_bytes()];
+    assert!(
+        recheck_records(&relay, &cs, &docs, T0).unwrap(),
+        "a real signature verifies"
+    );
+    assert!(
+        !recheck_records(&relay, &cs, &[], T0).unwrap(),
+        "no document of the author: nothing to verify against"
+    );
+    let other = CompositeSigningKey::from_seeds(&[2; 32], &[102; 32]);
+    let other_did = cz_ingest::peer_did(&[PublicKey::Composite(other.public_key())]);
+    assert!(
+        !recheck_records(&relay, &cs, &[other_did.into_bytes()], T0).unwrap(),
+        "another key's document does not verify it"
+    );
+    let (_c, forged) = store_with(1, OWNER);
+    signed_record(&forged, 2, &did, &other, r#"{"op":"create"}"#);
+    let cs2 = export_for_relay(&forged, 0, None, &classify).unwrap();
+    assert!(
+        !recheck_records(&relay, &cs2, &docs, T0).unwrap(),
+        "a forged signature fails"
+    );
+    // the blob plaintexts helper tolerates an empty offer
+    assert!(blob_plaintexts(&[]).is_empty());
+}

@@ -420,6 +420,17 @@ impl OwnerStore {
         }))
     }
 
+    /// The plaintext of a blob another store exported, when `ciphertext` decrypts under `key` with
+    /// `cid` as associated data and hashes to `cid`; nothing is stored.
+    ///
+    /// # Errors
+    ///
+    /// `BlobCorrupt` for ciphertext that does not verify.
+    pub fn open_blob(cid: &Cid, ciphertext: &[u8], key: &[u8]) -> Result<Vec<u8>, StoreError> {
+        let key = seal::key_from_slice(key).ok_or(StoreError::BlobCorrupt { cid: *cid })?;
+        seal::decrypt(&key, cid, ciphertext)
+    }
+
     /// Stores a blob another store exported: the ciphertext must decrypt under `key` with `cid` as
     /// associated data and hash to `cid`. Writing a blob already held is a no-op. The key is attached
     /// to its items by [`attach_content_key`] in the transaction that merges their statements.
