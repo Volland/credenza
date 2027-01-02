@@ -8,6 +8,7 @@ use tiramemsu::{Db, ObjectId, TxOptions, Valid, Value, View};
 use crate::cid::Cid;
 use crate::error::StoreError;
 use crate::host::BlobStore;
+use crate::part::{AssertIn, PartGraph};
 use crate::seal::{self, ContentKey};
 use crate::types::{ItemInfo, ItemKind, NodeTime};
 use crate::vocab;
@@ -231,8 +232,15 @@ pub(crate) fn shred(
             tx.erase_subject(&s)?;
             match how {
                 Shred::Erase { request } => {
-                    tx.assert(&s, iri(vocab::ERASED_AT), Value::Int(at.0), Valid::ALWAYS)?;
-                    tx.assert(
+                    tx.assert_in(
+                        PartGraph::ItemOf(i),
+                        &s,
+                        iri(vocab::ERASED_AT),
+                        Value::Int(at.0),
+                        Valid::ALWAYS,
+                    )?;
+                    tx.assert_in(
+                        PartGraph::ItemOf(i),
                         &s,
                         iri(vocab::ERASURE_REQUEST),
                         Value::str(request.to_string()),
@@ -240,11 +248,29 @@ pub(crate) fn shred(
                     )?;
                 }
                 Shred::Expire => {
-                    tx.assert(&s, iri(vocab::EXPIRED_AT), Value::Int(at.0), Valid::ALWAYS)?;
+                    tx.assert_in(
+                        PartGraph::ItemOf(i),
+                        &s,
+                        iri(vocab::EXPIRED_AT),
+                        Value::Int(at.0),
+                        Valid::ALWAYS,
+                    )?;
                 }
                 Shred::Ack => {
-                    tx.assert(&s, iri(vocab::ACKED_AT), Value::Int(at.0), Valid::ALWAYS)?;
-                    tx.assert(&s, iri(vocab::EXPIRED_AT), Value::Int(at.0), Valid::ALWAYS)?;
+                    tx.assert_in(
+                        PartGraph::ItemOf(i),
+                        &s,
+                        iri(vocab::ACKED_AT),
+                        Value::Int(at.0),
+                        Valid::ALWAYS,
+                    )?;
+                    tx.assert_in(
+                        PartGraph::ItemOf(i),
+                        &s,
+                        iri(vocab::EXPIRED_AT),
+                        Value::Int(at.0),
+                        Valid::ALWAYS,
+                    )?;
                 }
             }
         }

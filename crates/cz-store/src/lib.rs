@@ -16,6 +16,7 @@ pub mod failpoints;
 mod graph;
 mod host;
 mod name;
+mod part;
 mod seal;
 mod store;
 mod types;
@@ -27,6 +28,7 @@ pub use erasure_log::{ErasureVerifier, LogEntry, VerifiedErasure, parse as parse
 pub use error::StoreError;
 pub use host::{BlobEntry, BlobStore, HostError, StoreHost, WriteLock};
 pub use name::StoreName;
+pub use part::{AssertIn, PartGraph, RECEIPT_GRAPH, SYSTEM_GRAPH};
 pub use store::{ERASE_NOT_OWNER, ERASE_STAGE, LAYOUT_VERSION, LOCK_WAIT, OwnerStore};
 pub use types::{
     CommitReport, CommittedItem, EraseOutcome, ErasureRequest, ItemInfo, ItemKind, ItemWrite,

@@ -14,6 +14,7 @@ use crate::error::StoreError;
 use crate::graph::{self, Shred, iri};
 use crate::host::{BlobStore, StoreHost, WriteLock};
 use crate::name::StoreName;
+use crate::part::{AssertIn, PartGraph};
 use crate::seal::{self, ContentKey, KEY_LEN};
 use crate::types::{
     CommitReport, CommittedItem, EraseOutcome, ErasureRequest, ItemInfo, ItemKind, ItemWrite,
@@ -303,21 +304,30 @@ impl OwnerStore {
                     ItemKind::Record => vocab::KIND_RECORD,
                     ItemKind::Receipt => vocab::KIND_RECEIPT,
                 };
-                tx.assert(&s, iri(vocab::KIND), iri(kind), Valid::ALWAYS)?;
-                tx.assert(
+                tx.assert_in(
+                    PartGraph::ItemOf(&item.iri),
+                    &s,
+                    iri(vocab::KIND),
+                    iri(kind),
+                    Valid::ALWAYS,
+                )?;
+                tx.assert_in(
+                    PartGraph::ItemOf(&item.iri),
                     &s,
                     iri(vocab::RECEIVED_AT),
                     Value::Int(item.received_at.0),
                     Valid::ALWAYS,
                 )?;
-                tx.assert(
+                tx.assert_in(
+                    PartGraph::ItemOf(&item.iri),
                     &s,
                     iri(vocab::RETENTION),
                     Value::str(item.retention.label()),
                     Valid::ALWAYS,
                 )?;
                 if let Retention::Ttl(d) = item.retention {
-                    tx.assert(
+                    tx.assert_in(
+                        PartGraph::ItemOf(&item.iri),
                         &s,
                         iri(vocab::EXPIRES_AT),
                         Value::Int(item.received_at.plus(d).0),
@@ -326,7 +336,8 @@ impl OwnerStore {
                 }
                 if let Some(data) = item.data {
                     let cid = Cid::of(data);
-                    tx.assert(
+                    tx.assert_in(
+                        PartGraph::ItemOf(&item.iri),
                         &s,
                         iri(vocab::DATA_CID),
                         Value::str(cid.to_string()),
@@ -334,7 +345,8 @@ impl OwnerStore {
                     )?;
                     if let Some((key, _)) = keys.get(&cid) {
                         let hex = seal::key_to_hex(key);
-                        tx.assert(
+                        tx.assert_in(
+                            PartGraph::ItemOf(&item.iri),
                             &s,
                             iri(vocab::CONTENT_KEY),
                             Value::str(hex.as_str()),
@@ -451,21 +463,41 @@ impl OwnerStore {
                 received_at: r.received_at,
             }],
             |tx| {
-                tx.assert(&s, iri(vocab::SENDER), Value::str(r.sender), Valid::ALWAYS)?;
-                tx.assert(
+                tx.assert_in(
+                    PartGraph::ItemOf(&receipt),
+                    &s,
+                    iri(vocab::SENDER),
+                    Value::str(r.sender),
+                    Valid::ALWAYS,
+                )?;
+                tx.assert_in(
+                    PartGraph::ItemOf(&receipt),
                     &s,
                     iri(vocab::PAYLOAD_CID),
                     Value::str(payload.to_string()),
                     Valid::ALWAYS,
                 )?;
-                tx.assert(
+                tx.assert_in(
+                    PartGraph::ItemOf(&receipt),
                     &s,
                     iri(vocab::PAYLOAD_SIZE),
                     Value::Int(size),
                     Valid::ALWAYS,
                 )?;
-                tx.assert(&s, iri(vocab::STAGE), Value::str(r.stage), Valid::ALWAYS)?;
-                tx.assert(&s, iri(vocab::RULE), Value::str(r.rule), Valid::ALWAYS)?;
+                tx.assert_in(
+                    PartGraph::ItemOf(&receipt),
+                    &s,
+                    iri(vocab::STAGE),
+                    Value::str(r.stage),
+                    Valid::ALWAYS,
+                )?;
+                tx.assert_in(
+                    PartGraph::ItemOf(&receipt),
+                    &s,
+                    iri(vocab::RULE),
+                    Value::str(r.rule),
+                    Valid::ALWAYS,
+                )?;
                 Ok(())
             },
         );
@@ -638,14 +670,16 @@ impl OwnerStore {
                     tx.retract_matching(Some(sid), Some(pid), None)?;
                 }
             }
-            tx.assert(
+            tx.assert_in(
+                PartGraph::ItemOf(item_iri),
                 &s,
                 iri(vocab::RETENTION),
                 Value::str(to.label()),
                 Valid::ALWAYS,
             )?;
             if let Retention::Ttl(d) = to {
-                tx.assert(
+                tx.assert_in(
+                    PartGraph::ItemOf(item_iri),
                     &s,
                     iri(vocab::EXPIRES_AT),
                     Value::Int(received.plus(d).0),

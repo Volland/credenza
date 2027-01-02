@@ -60,6 +60,18 @@ fn hybrid_vc(valid: Option<(&str, &str)>) -> serde_json::Value {
 // --- 5.10 issuer proofs ------------------------------------------------------------------------
 
 /// The W3C `eddsa-rdfc-2022` vector verifies through ingest: an independent check of the suite.
+/// The record data graphs of the store; item and part graphs hold no projected data.
+fn data_graphs(env: &Env) -> Vec<cz_store::tiramemsu::ObjectId> {
+    let view = env.store.db().now();
+    view.graphs()
+        .unwrap()
+        .into_iter()
+        .filter(|g| {
+            matches!(view.decode(*g), Ok(cz_store::tiramemsu::Value::Iri(i)) if i.starts_with("urn:cz:record:"))
+        })
+        .collect()
+}
+
 #[test]
 fn issuer_proofs_w3c_eddsa_rdfc_2022_vector() {
     let env = Env::new();
@@ -235,7 +247,7 @@ fn unverified_tampered_credential_is_refused_and_not_projected() {
     vc["credentialSubject"]["name"] = json!("Mallory Example");
     let s = vc_msg(&env.owner, &["doc"], &vc);
     let cid = record_cid(&s);
-    let graphs = env.store.db().now().graphs().unwrap().len();
+    let graphs = data_graphs(&env).len();
     assert_eq!(
         refused_rule(&env.ingest(s, &open_inputs())),
         "credential-proof-failed"
@@ -246,7 +258,7 @@ fn unverified_tampered_credential_is_refused_and_not_projected() {
             .unwrap()
             .is_empty()
     );
-    assert_eq!(env.store.db().now().graphs().unwrap().len(), graphs);
+    assert_eq!(data_graphs(&env).len(), graphs);
 }
 
 // @tg: verifies:: [[openspec:record-ingest#Only verified credentials are projected#Unverified allowed by protocol]]
@@ -365,7 +377,7 @@ fn expected(doc: &serde_json::Value, record: &str) -> BTreeSet<(String, String, 
 fn projection_credential_is_projected() {
     let env = Env::new();
     let vc = hybrid_vc(None);
-    let before: BTreeSet<_> = env.store.db().now().graphs().unwrap().into_iter().collect();
+    let before: BTreeSet<_> = data_graphs(&env).into_iter().collect();
     let cid = admitted(&env.ingest(vc_msg(&env.owner, &["doc"], &vc), &open_inputs()));
     let rec = cz_store::vocab::record_iri(&cid);
     let got = resolved(&inspect::graph(&env.store.db().now(), &cid).unwrap());
@@ -379,7 +391,7 @@ fn projection_credential_is_projected() {
             .any(|(_, _, o)| o == "did:example:ebfeb1f712ebc6f1c276e12ec21")
     );
     // Exactly one new graph: the record's.
-    let after: BTreeSet<_> = env.store.db().now().graphs().unwrap().into_iter().collect();
+    let after: BTreeSet<_> = data_graphs(&env).into_iter().collect();
     let new: Vec<_> = after.difference(&before).collect();
     assert_eq!(new.len(), 1);
     assert_eq!(
@@ -414,7 +426,7 @@ fn projection_unknown_context_is_refused() {
 fn projection_binary_data_is_a_blob_only() {
     let env = Env::new();
     let png = b"\x89PNG\r\n\x1a\n not really";
-    let before = env.store.db().now().graphs().unwrap();
+    let before = data_graphs(&env);
     let cid = admitted(&env.ingest(
         data_msg(&env.owner, &["doc"], "image/png", png),
         &open_inputs(),
@@ -426,7 +438,7 @@ fn projection_binary_data_is_a_blob_only() {
             .as_deref(),
         Some(&png[..])
     );
-    assert_eq!(env.store.db().now().graphs().unwrap(), before);
+    assert_eq!(data_graphs(&env), before);
 }
 
 // @tg: verifies:: [[openspec:record-ingest#Valid time comes from content#Credential valid on a date]]

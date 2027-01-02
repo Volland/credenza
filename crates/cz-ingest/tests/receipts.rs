@@ -68,7 +68,17 @@ fn footprint(env: &Env) -> (usize, usize, usize) {
         .into_iter()
         .filter(|i| env.store.item(i).unwrap().unwrap().kind == ItemKind::Record)
         .count();
-    let graphs = env.store.db().now().graphs().unwrap().len();
+    let graphs = {
+        // Record data graphs only: item and part graphs hold no projected data.
+        let view = env.store.db().now();
+        view.graphs()
+            .unwrap()
+            .into_iter()
+            .filter(|g| {
+                matches!(view.decode(*g), Ok(cz_store::tiramemsu::Value::Iri(i)) if i.starts_with("urn:cz:record:"))
+            })
+            .count()
+    };
     let blobs = blob_count(env);
     (records, graphs, blobs)
 }
