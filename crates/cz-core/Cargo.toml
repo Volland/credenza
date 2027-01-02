@@ -24,6 +24,7 @@ cz-protocol.workspace = true
 cz-grants.workspace = true
 cz-ingest.workspace = true
 cz-store.workspace = true
+cz-sync = { workspace = true, features = ["store"] }
 cz-jsonld.workspace = true
 serde_json = { workspace = true, features = ["std"] }
 thiserror = { workspace = true, features = ["std"] }

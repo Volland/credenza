@@ -238,3 +238,12 @@ Built for `m3-sync-blobs` task 3.1: `cz_sync::store::recheck_records` verifies e
 - motivated_by:: [[decisions-sync#A blob travels with its key and is attached in the merge transaction]] {weight: primary}
 
 Any assertion method of those documents counts, because the receiver cannot see which key was valid when the owner first admitted the record; the check proves the record verifies under a real document of its author. One failing record refuses the whole change set with `sync/ingest-check`.
+
+## One endpoint serves both ends, the relay host and the owner core wire it
+
+Built for task 5.5: `cz_sync::store::Endpoint` answers pulls and accepts change sets for either role; the relay runs it on a tenant file and `cz_core::sync::custody_of` classifies records for the owner.
+
+- motivated_by:: [[decisions-sync#The store-backed import merges in one transaction]] {weight: primary}
+- cites:: [[decisions-mailbox#Mailbox operations travel as typed TSP payloads]] {intent: usesMethodIn}
+
+Change sets are signed with `tiramemsu-signed-bundle/2` composite envelopes that Credenza makes and verifies itself (`sign_bundle`, `verify_bundle`), because tiramemsu signs its own `Bundle` and not a `ChangeSet`. The gate is the node delegation: a revocation closes it for every later call.

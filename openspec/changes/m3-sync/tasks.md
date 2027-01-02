@@ -94,10 +94,11 @@
   - **Verify:** `cargo test -p cz-sync conflicts`.
   - **Status:** `cz_sync::store::{conflicts, owner_value}` list the cross-origin conflicts of a store (both values, origins, valid time, transaction and instant, from tiramemsu's conflict inspection) and resolve each to the owner's value; `concurrent_edits_make_conflicts_and_both_sides_resolve_to_the_owner` shows both sides agree and keep the other value as history. The `tm:mergedFrom` link is tiramemsu's own virtual predicate on every merged statement; it is not re-tested here, and the evidence carries the origin and transaction of each statement.
 
-- [ ] 5.5 The delegation gate and the TSP payloads `credenza/sync/changeset/v1` and `credenza/sync/pull/v1`, wired through the relay host and the owner core; no other transport carries change sets.
+- [x] 5.5 The delegation gate and the TSP payloads `credenza/sync/changeset/v1` and `credenza/sync/pull/v1`, wired through the relay host and the owner core; no other transport carries change sets.
   - **Spec:** design D1; [[openspec:owner-sync#Revoked node delegation stops sync]].
   - **Proof:** refines task 3.5.
-  - **Verify:** `cargo test -p cz-relay sync` and `cargo test -p cz-core sync`.
+  - **Verify:** `cargo test -p credenza-relay --test sync` and `cargo test -p cz-core --test sync`.
+  - **Status:** `cz_sync::store::Endpoint` (`answer_pull`, `accept`) checks the gate, the TSP sender, the peer's composite key (`cz_crypto::bundle::verify_bundle`: exactly the pinned key signs, no downgrade) and the partition, then imports with the blobs; `Relay::{sync_accept, sync_answer_pull, sync_gate_open}` run it as the owner's single writer with the gate read from the node delegation (`cz_grants::node_delegation_valid`), and `cz_core::sync::custody_of` gives the owner core's classifier from the compiled inputs. As for the mailbox, the host exposes methods the TSP loop calls with the authenticated sender; no other entry carries a change set.
 
 - [x] 5.6 Differential run: the three kinds through the oracle, traces with drop, duplicate and reorder, ending in a full exchange; add the lean-oracle test to the `ci.sh` oracle step.
   - **Spec:** the `Differential` scenarios of the 15 requirements.
@@ -118,10 +119,11 @@
   - **Proof:** n/a (ordinary).
   - **Verify:** each exits 0 with `0 problem(s)` / `missing=0`.
 
-- [ ] 7.2 `lake exe policy-check --change m3-sync --strict` passes, and `tg trace owner-sync --gaps` shows no gap for the 15 requirements.
+- [x] 7.2 `lake exe policy-check --change m3-sync --strict` passes, and `tg trace owner-sync --gaps` shows no gap for the 15 requirements.
   - **Spec:** proof policy.
   - **Proof:** all 30 theorems.
   - **Verify:** exit 0 with no pending entry of this change.
+  - **Status:** `lake exe policy-check --change m3-sync --strict` exits 0 (`0 violation(s); 81 indexed requirements; 81 proven requirement(s); 0 pending`), and `tg trace owner-sync --gaps` reports `18 requirements: 18 implemented, 18 verified, 18 documented` (the 15 of `m3-sync` and the 3 added by `m3-sync-blobs`).
 
 - [ ] 7.3 `scripts/ci.sh` is green and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].

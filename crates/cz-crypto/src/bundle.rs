@@ -197,3 +197,65 @@ pub fn sign_bundle<R: CryptoRng + ?Sized>(
     });
     serde_json::to_string(&envelope).map_err(|_| BundleError::SigningFailed)
 }
+
+/// `verify_bundle`: the bundle of a `/2` composite envelope whose signature verifies and whose
+/// public key is exactly `expected`, the key Credenza holds for the peer, as JSON text. The
+/// envelope's own key is never trusted: a valid signature by another key is `KeyMismatch`.
+///
+/// # Errors
+///
+/// `Malformed`, `UnknownFormat` or `ProofTooWeak` for anything but a composite `/2` envelope,
+/// `KeyMismatch` for another key, and `SigningFailed` when the signature does not verify.
+// @tg: implements:: [[openspec:owner-sync#Import trusts exactly the peer's key]]
+pub fn verify_bundle(text: &[u8], expected: &CompositePublicKey) -> Result<String, BundleError> {
+    let v: Value = serde_json::from_slice(text).map_err(|_| BundleError::Malformed)?;
+    let env = decode_bundle_envelope(text)?;
+    accept_bundle(&env, &SignerKey::Composite)?;
+    let field = |v: &Value, k: &str| -> Result<Vec<u8>, BundleError> {
+        let s = v
+            .get(k)
+            .and_then(Value::as_str)
+            .ok_or(BundleError::Malformed)?;
+        Base64UrlUnpadded::decode_vec(s).map_err(|_| BundleError::Malformed)
+    };
+    let sig_obj = v.get("signature").ok_or(BundleError::Malformed)?;
+    let pk = sig_obj.get("publicKey").ok_or(BundleError::Malformed)?;
+    let (ml_e, ed_e) = halves(expected);
+    if field(pk, "ed25519")? != ed_e || field(pk, "mlDsa65")? != ml_e {
+        return Err(BundleError::KeyMismatch);
+    }
+    let s = sig_obj.get("sig").ok_or(BundleError::Malformed)?;
+    let ed: [u8; 64] = field(s, "ed25519")?
+        .try_into()
+        .map_err(|_| BundleError::Malformed)?;
+    let sig = crate::composite::CompositeSignature {
+        ml_dsa_65: field(s, "mlDsa65")?,
+        ed25519: ed,
+    };
+    let key_id = sig_obj
+        .get("keyId")
+        .cloned()
+        .ok_or(BundleError::Malformed)?;
+    let signed_at = sig_obj
+        .get("signedAt")
+        .cloned()
+        .ok_or(BundleError::Malformed)?;
+    let bundle = v.get("bundle").cloned().ok_or(BundleError::Malformed)?;
+    let payload = json!({
+        "alg": ALG_COMPOSITE,
+        "bundle": &bundle,
+        "keyId": key_id,
+        "signedAt": signed_at,
+    });
+    let m = jcs::canonicalize_value(&payload).map_err(|_| BundleError::SigningFailed)?;
+    crate::composite::check_rfc10073(&mut crate::composite::Primitives, expected, &m, CTX, &sig)
+        .map_err(|_| BundleError::SigningFailed)
+        .and_then(|r| {
+            if crate::accept::accept_composite(r) {
+                Ok(())
+            } else {
+                Err(BundleError::SigningFailed)
+            }
+        })?;
+    serde_json::to_string(&bundle).map_err(|_| BundleError::Malformed)
+}

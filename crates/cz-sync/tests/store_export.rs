@@ -624,3 +624,144 @@ fn concurrent_edits_make_conflicts_and_both_sides_resolve_to_the_owner() {
         );
     }
 }
+
+// ------------------------------------------------------------------------------------- endpoint
+
+use cz_sync::store::{Endpoint, EndpointError};
+use cz_sync::wire::{WireRefusal, encode_pull};
+
+const RELAY: &str = "did:webvh:relay.example";
+
+fn no_erasures(_: &[u8]) -> Result<cz_store::VerifiedErasure, String> {
+    Err("none".to_owned())
+}
+
+struct Pair {
+    owner_key: CompositeSigningKey,
+    relay_key: CompositeSigningKey,
+}
+
+fn pair() -> Pair {
+    Pair {
+        owner_key: CompositeSigningKey::from_seeds(&[1; 32], &[101; 32]),
+        relay_key: CompositeSigningKey::from_seeds(&[2; 32], &[102; 32]),
+    }
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP#Differential peer binding]] {level: integration}
+#[test]
+fn the_endpoints_sync_over_payloads_and_refuse_a_wrong_sender_key_or_gate() {
+    let p = pair();
+    let (_a, owner) = store_with(1, OWNER);
+    let node = put_data(&owner, 1, r#"["note"]"#, b"hello blob");
+    put_data(&owner, 2, r#"["secret"]"#, b"owner data");
+    let (_b, relay) = store_with(2, RELAY);
+    let open = |_: i64| true;
+    let closed = |_: i64| false;
+    let peer_relay_key = p.relay_key.public_key();
+    let peer_owner_key = p.owner_key.public_key();
+    let owner_side = Endpoint {
+        role: Origin::Owner,
+        peer_vid: RELAY,
+        peer_key: &peer_relay_key,
+        key: &p.owner_key,
+        gate_open: &open,
+        classify: &classify,
+        erasures: &no_erasures,
+    };
+    let relay_side = Endpoint {
+        role: Origin::Node,
+        peer_vid: OWNER,
+        peer_key: &peer_owner_key,
+        key: &p.relay_key,
+        gate_open: &open,
+        classify: &classify,
+        erasures: &no_erasures,
+    };
+    let mut rng = ChaCha20Rng::from_seed([9; 32]);
+    // the relay asks, the owner answers with a signed change set and the blob, the relay merges
+    let reply = owner_side
+        .answer_pull(&owner, RELAY, &encode_pull(0), T0, &mut rng)
+        .unwrap();
+    assert!(reply.len() >= 2, "a change set and the node-custody blob");
+    relay_side.accept(&relay, OWNER, &reply, T0).unwrap();
+    assert_eq!(
+        relay.read_data(&node).unwrap().as_deref(),
+        Some(&b"hello blob"[..])
+    );
+    assert!(!holds(&relay, &cz_store::vocab::record_iri(&Cid::of(&[2]))));
+    // a replay is harmless
+    relay_side.accept(&relay, OWNER, &reply, T0).unwrap();
+
+    // any other TSP sender is refused
+    let e = relay_side
+        .accept(&relay, "did:webvh:mallory.example", &reply, T0)
+        .unwrap_err();
+    assert_eq!(e.rule(), Some("sync/unknown-peer"));
+    let e = owner_side
+        .answer_pull(
+            &owner,
+            "did:webvh:mallory.example",
+            &encode_pull(0),
+            T0,
+            &mut rng,
+        )
+        .unwrap_err();
+    assert_eq!(e.rule(), Some("sync/unknown-peer"));
+    // a change set signed by another key is refused with the untrusted-signer rule
+    let other = CompositeSigningKey::from_seeds(&[3; 32], &[103; 32]);
+    let forger = Endpoint {
+        key: &other,
+        ..Endpoint {
+            role: Origin::Owner,
+            peer_vid: RELAY,
+            peer_key: &peer_relay_key,
+            key: &p.owner_key,
+            gate_open: &open,
+            classify: &classify,
+            erasures: &no_erasures,
+        }
+    };
+    let forged = forger
+        .answer_pull(&owner, RELAY, &encode_pull(0), T0, &mut rng)
+        .unwrap();
+    let fresh = store_with(2, RELAY);
+    assert_eq!(
+        relay_side
+            .accept(&fresh.1, OWNER, &forged, T0)
+            .unwrap_err()
+            .rule(),
+        Some("sync/untrusted-signer")
+    );
+    // a changed bundle fails its signature
+    let mut tampered = reply.clone();
+    let text = String::from_utf8(tampered[0].clone())
+        .unwrap()
+        .replace("hello", "jello");
+    if text.as_bytes() != tampered[0].as_slice() {
+        tampered[0] = text.into_bytes();
+        assert!(relay_side.accept(&fresh.1, OWNER, &tampered, T0).is_err());
+    }
+    // a revoked delegation stops both directions, before the file is looked at
+    let shut = Endpoint {
+        gate_open: &closed,
+        ..Endpoint {
+            role: Origin::Node,
+            peer_vid: OWNER,
+            peer_key: &peer_owner_key,
+            key: &p.relay_key,
+            gate_open: &open,
+            classify: &classify,
+            erasures: &no_erasures,
+        }
+    };
+    assert_eq!(
+        shut.accept(&fresh.1, OWNER, &reply, T0).unwrap_err().rule(),
+        Some("sync/delegation-revoked")
+    );
+    assert!(matches!(
+        shut.answer_pull(&fresh.1, OWNER, &encode_pull(0), T0, &mut rng)
+            .unwrap_err(),
+        EndpointError::Refused(WireRefusal::Sync(_))
+    ));
+}

@@ -95,3 +95,33 @@ fn the_envelope_header_is_read_strictly() {
         env("a", "b")
     );
 }
+
+// @tg: verifies:: [[openspec:owner-sync#Import trusts exactly the peer's key#Differential trust policy]] {level: unit}
+#[test]
+fn verify_bundle_accepts_only_the_pinned_key_and_an_intact_bundle() {
+    use cz_crypto::bundle::verify_bundle;
+    let a = key(1);
+    let b = key(2);
+    let text = sign_bundle(
+        br#"{"format":"x","n":1}"#,
+        &a,
+        1_700_000_000_000,
+        &mut rng(7),
+    )
+    .unwrap();
+    let got = verify_bundle(text.as_bytes(), &a.public_key()).unwrap();
+    assert_eq!(got, r#"{"format":"x","n":1}"#);
+    assert_eq!(
+        verify_bundle(text.as_bytes(), &b.public_key()),
+        Err(BundleError::KeyMismatch),
+        "a valid signature by another key is not the peer's"
+    );
+    let tampered = text.replace(r#""n":1"#, r#""n":2"#);
+    assert_eq!(
+        verify_bundle(tampered.as_bytes(), &a.public_key()),
+        Err(BundleError::SigningFailed),
+        "a changed bundle does not verify"
+    );
+    let downgraded = text.replace(FORMAT_V2, FORMAT_V1);
+    assert!(verify_bundle(downgraded.as_bytes(), &a.public_key()).is_err());
+}

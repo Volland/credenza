@@ -250,7 +250,7 @@ fn parts_of(
             (&st.s, &st.p, &st.o)
         {
             let e = by_subject.entry(s.to_string()).or_default();
-            if p.as_str() == "urn:cz:p:protocolUri" {
+            if p.as_str() == "urn:cz:p:protocolHash" {
                 e.0 = Some(o.to_string());
             } else if p.as_str() == "urn:cz:p:path" {
                 e.1 = Some(o.to_string());
@@ -610,3 +610,172 @@ pub fn owner_value(
         .map(Some)
         .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))
 }
+
+// -------------------------------------------------------------------------------- the endpoint
+
+use cz_crypto::bundle::{BundleError, sign_bundle, verify_bundle};
+use cz_crypto::composite::{CompositePublicKey, CompositeSigningKey};
+use cz_store::tiramemsu::ChangeSetFormat;
+use rand_core::CryptoRng;
+
+use crate::wire::{
+    PAYLOAD_MALFORMED, WireRefusal, decode_blob, decode_change_set, decode_pull, encode_blob,
+    encode_change_set,
+};
+
+/// One end of the owner-relay sync, as the relay host and the owner core wire it: the peer it
+/// trusts (VID and composite key), its own signing key, the delegation gate and the rules it
+/// checks custody and erasures with.
+pub struct Endpoint<'a> {
+    /// The receiver's role: the owner's device (`Owner`) or a relay tenant (`Node`).
+    pub role: Origin,
+    /// The one VID this end syncs with: the TSP sender of every sync payload must be it.
+    pub peer_vid: &'a str,
+    /// The peer's composite key: a change set is accepted only when signed by exactly this key.
+    pub peer_key: &'a CompositePublicKey,
+    /// This end's own composite key, which signs what it exports.
+    pub key: &'a CompositeSigningKey,
+    /// `gateOpen` at a node time (epoch ms): the owner's node delegation chain is valid.
+    pub gate_open: &'a dyn Fn(i64) -> bool,
+    /// The custody of a record, from its protocol type.
+    pub classify: &'a dyn Fn(&RecordFacts) -> Custody,
+    /// Checks the signature of an owner erasure request.
+    pub erasures: &'a dyn cz_store::ErasureVerifier,
+}
+
+/// Why the endpoint did not answer or merge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EndpointError {
+    /// A wire or model refusal, with its rule id.
+    Refused(WireRefusal),
+    /// The import refused or failed.
+    Import(ImportError),
+    /// The store, the export or the signing failed.
+    Failed(String),
+}
+
+impl EndpointError {
+    /// The rule id of the error reply, when there is one.
+    #[must_use]
+    pub fn rule(&self) -> Option<&'static str> {
+        match self {
+            Self::Refused(w) => Some(w.rule()),
+            Self::Import(ImportError::Refused(r)) => Some(r.rule()),
+            Self::Import(ImportError::BadBlob(_)) => Some("sync/blob-cid"),
+            _ => None,
+        }
+    }
+}
+
+impl Endpoint<'_> {
+    fn sender_ok(&self, sender: &str, now: i64) -> Result<(), EndpointError> {
+        if !(self.gate_open)(now) {
+            return Err(EndpointError::Refused(WireRefusal::Sync(
+                SyncRefusal::DelegationRevoked,
+            )));
+        }
+        if sender != self.peer_vid {
+            return Err(EndpointError::Refused(WireRefusal::Sync(
+                SyncRefusal::UnknownPeer,
+            )));
+        }
+        Ok(())
+    }
+
+    /// Answers a `credenza/sync/pull/v1` from the TSP sender `sender` at node time `now`: the
+    /// signed change set after the asker's cursor, then the blobs it references (only the wanted
+    /// ones when the pull names some), each as its own payload, in the order to send them.
+    ///
+    /// # Errors
+    ///
+    /// `payload-malformed`, `sync/delegation-revoked` or `sync/unknown-peer`, or a failure.
+    // @tg: implements:: [[openspec:owner-sync#Revoked node delegation stops sync]]
+    pub fn answer_pull<R: CryptoRng + ?Sized>(
+        &self,
+        store: &OwnerStore,
+        sender: &str,
+        payload: &[u8],
+        now: cz_store::NodeTime,
+        rng: &mut R,
+    ) -> Result<Vec<Vec<u8>>, EndpointError> {
+        let pull = decode_pull(payload).ok_or(EndpointError::Refused(WireRefusal::Malformed))?;
+        self.sender_ok(sender, now.0)?;
+        let fail = |e: &dyn core::fmt::Display| EndpointError::Failed(e.to_string());
+        let cs = match self.role {
+            Origin::Owner => export_for_relay(store, pull.since, None, self.classify),
+            Origin::Node => export_for_owner(store, pull.since, None, self.classify),
+        }
+        .map_err(|e| fail(&e))?;
+        let json = serde_json::to_vec(&cs.to_json()).map_err(|e| fail(&e))?;
+        let bundle = sign_bundle(&json, self.key, now.0, rng).map_err(|e| fail(&e))?;
+        let mut out = vec![encode_change_set(cs.since_t, cs.to_t, &bundle)];
+        let wanted = &pull.want_blobs;
+        for b in offer_blobs(store, &cs).map_err(|e| fail(&e))? {
+            if wanted.is_empty() || wanted.contains(&b.cid) {
+                out.push(encode_blob(&b.cid, &b.ciphertext, &b.key));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Accepts a change set and the blobs that came with it (`payloads[0]` is the change set, the
+    /// rest blobs) from the TSP sender `sender` at node time `now`: the gate, the sender, the
+    /// signer's key and signature, and then the import in the order of the model. Erasures the
+    /// merge brought in are applied at once.
+    ///
+    /// # Errors
+    ///
+    /// The first refusing rule, or a failure; nothing is merged then.
+    // @tg: implements:: [[openspec:owner-sync#Change sets travel only between owner and node VIDs over TSP]]
+    // @tg: implements:: [[openspec:owner-sync#Import trusts exactly the peer's key]]
+    pub fn accept(
+        &self,
+        store: &OwnerStore,
+        sender: &str,
+        payloads: &[Vec<u8>],
+        now: cz_store::NodeTime,
+    ) -> Result<MergeReport, EndpointError> {
+        let malformed = || EndpointError::Refused(WireRefusal::Malformed);
+        let first = payloads.first().ok_or_else(malformed)?;
+        let wire = decode_change_set(first).ok_or_else(malformed)?;
+        self.sender_ok(sender, now.0)?;
+        let refuse = |r: SyncRefusal| EndpointError::Refused(WireRefusal::Sync(r));
+        let bundle = verify_bundle(wire.bundle.as_bytes(), self.peer_key).map_err(|e| match e {
+            BundleError::SigningFailed => refuse(SyncRefusal::BundleSignature),
+            BundleError::Malformed | BundleError::UnknownFormat => malformed(),
+            BundleError::KeyMismatch | BundleError::ProofTooWeak => {
+                refuse(SyncRefusal::UntrustedSigner)
+            }
+        })?;
+        let json: serde_json::Value = serde_json::from_str(&bundle).map_err(|_| malformed())?;
+        let cs = ChangeSet::from_json(&json).map_err(|_| malformed())?;
+        if cs.since_t != wire.since || cs.to_t != wire.upto {
+            return Err(malformed());
+        }
+        let mut blobs = Vec::new();
+        for p in payloads.iter().skip(1) {
+            let (cid, ciphertext, key) = decode_blob(p).ok_or_else(malformed)?;
+            blobs.push(BlobParts {
+                cid,
+                ciphertext,
+                key,
+            });
+        }
+        let extra = blob_plaintexts(&blobs);
+        let recheck = |c: &ChangeSet| recheck_records(store, c, &extra, now).unwrap_or(false);
+        let ctx = ImportCtx {
+            role: self.role,
+            gate_open: true,
+            peer_check: Ok(()),
+            classify: self.classify,
+            recheck: &recheck,
+        };
+        let report = import_with_blobs(store, &cs, &blobs, &ctx).map_err(EndpointError::Import)?;
+        apply_imported_erasures(store, self.erasures, now)
+            .map_err(|e| EndpointError::Failed(e.to_string()))?;
+        Ok(report)
+    }
+}
+
+// keeps the rule id of an unreadable payload in one place
+const _: &str = PAYLOAD_MALFORMED;

@@ -742,6 +742,7 @@ dependencies = [
  "cz-relationship",
  "cz-store",
  "cz-store-native",
+ "cz-sync",
  "cz-tsp",
  "getrandom 0.4.4",
  "hmac",
@@ -920,6 +921,7 @@ dependencies = [
  "cz-protocol",
  "cz-store",
  "cz-store-native",
+ "cz-sync",
  "ed25519-dalek 3.0.0",
  "ml-dsa",
  "rand_core 0.10.1",
@@ -1284,12 +1286,15 @@ dependencies = [
 name = "cz-sync"
 version = "0.1.0"
 dependencies = [
+ "chacha20",
  "cz-authz",
  "cz-crypto",
+ "cz-identity",
  "cz-ingest",
  "cz-model",
  "cz-store",
  "cz-store-native",
+ "rand_core 0.10.1",
  "serde",
  "serde_json",
  "tempfile",

@@ -16,6 +16,7 @@ default = []
 
 [dependencies]
 cz-model.workspace = true
+cz-sync = { workspace = true, features = ["store"] }
 # Owner files: the same store and ingest the device core uses (design D1).
 cz-store.workspace = true
 cz-store-native.workspace = true
