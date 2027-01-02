@@ -1286,9 +1286,14 @@ version = "0.1.0"
 dependencies = [
  "cz-authz",
  "cz-crypto",
+ "cz-ingest",
  "cz-model",
+ "cz-store",
+ "cz-store-native",
  "serde",
  "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -11,17 +11,23 @@
 //!   (`credenza/sync/changeset/v1`, `credenza/sync/pull/v1`), strict and canonical, with the gate and
 //!   the sender check.
 //!
+//! - `store` (feature `store`): the export over an owner store, on tiramemsu's filtered export.
+//!
 //! The model types are in `cz_model::sync`, with the JSON of the differential oracle.
 #![forbid(unsafe_code)]
 #![cfg_attr(not(test), no_std)]
 
 extern crate alloc;
+#[cfg(feature = "store")]
+extern crate std;
 
 pub mod conflicts;
 pub mod export;
 pub mod import;
 pub mod partition;
 pub mod run;
+#[cfg(feature = "store")]
+pub mod store;
 #[cfg(feature = "wire")]
 pub mod wire;
 

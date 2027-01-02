@@ -16,14 +16,21 @@ workspace = true
 # model, which builds for bare wasm32.
 default = ["wire"]
 wire = ["dep:cz-crypto", "dep:serde", "dep:serde_json"]
+# `store`: the export and import over an owner store (module `store`); needs std.
+store = ["dep:cz-store", "dep:cz-ingest", "dep:thiserror"]
 
 [dependencies]
 cz-model.workspace = true
 cz-authz.workspace = true
 cz-crypto = { workspace = true, optional = true }
+cz-store = { workspace = true, optional = true }
+cz-ingest = { workspace = true, optional = true }
+thiserror = { workspace = true, features = ["std"], optional = true }
 serde = { workspace = true, features = ["derive"], optional = true }
 serde_json = { workspace = true, features = ["std"], optional = true }
 
 [dev-dependencies]
+tempfile.workspace = true
+cz-store-native.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["std"] }
