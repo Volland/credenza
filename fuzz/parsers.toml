@@ -20,6 +20,11 @@ target = "composite_sig"
 
 [[parser]]
 crate = "cz-crypto"
+function = "decode_bundle_envelope"
+target = "bundle_envelope"
+
+[[parser]]
+crate = "cz-crypto"
 function = "decode_composite_key"
 target = "composite_key"
 

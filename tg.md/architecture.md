@@ -1,6 +1,6 @@
 ---
 type: Concept
-openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships, relay-host, mailbox]
+openspec: [build-toolchain, proof-policy, authorization-model, differential-oracle, hybrid-signatures, pinned-jsonld, language-bindings, owner-storage, record-ingest, identity-resolution, protocol-definitions, grant-lifecycle, policy-records, record-queries, tsp-messaging, relationships, relay-host, mailbox, tiramemsu-contract]
 ---
 # Architecture
 
@@ -296,6 +296,16 @@ Without the `store` feature the crate is the pure model and builds for bare wasm
 - cites:: [[decisions-mailbox#Mailbox operations travel as typed TSP payloads]] {intent: usesMethodIn}
 - cites:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {intent: usesMethodIn}
 - cites:: [[decisions-sync#Merged statements are re-checked by the receiver]] {intent: usesMethodIn}
+
+## Tiramemsu contract
+
+`crates/cz-tiramemsu-contract` holds tests only, against the pinned tiramemsu: filtered export, filtered merge and composite signed bundles, on SQLite and redb. `cz_crypto::bundle` is Credenza's side of bundle signatures.
+
+- cites:: [[decisions-tiramemsu#Contract tests live in this repository]] {intent: usesMethodIn}
+- cites:: [[decisions-tiramemsu#Closures spanning custody boundaries are excluded and reported]] {intent: usesMethodIn}
+- cites:: [[decisions-tiramemsu#Bundle acceptance is driven by the signer's key]] {intent: usesMethodIn}
+
+The fixture puts a node-custody graph, an owner-custody graph, default-graph statements and a closure spanning both in one source file at transaction 50, then writes G1 in transactions 51 and 53 and G2 in 52. An export for G1 from cursor 50 covers `(50, 53]` and carries exactly the G1 events and their `sys:inGraph` rows; the spanning closure is in `ChangeSet.excluded`. Merging it into a fresh peer reproduces G1 as the set of (canonical id, content, valid time, retracted, kind), relates each statement by `tm:mergedFrom` to its origin transaction, records it at the receiver's own transaction time, and leaves the cursor alone when a commit-time check fails. `accept_bundle` refuses, with `ProofTooWeak`, a classical envelope or a single-algorithm `/2` envelope from a signer held as composite; `sign_bundle` writes `/2` envelopes that tiramemsu's own verifier accepts. The tiramemsu pin is raised only with a green contract suite.
 
 ## Relay host
 

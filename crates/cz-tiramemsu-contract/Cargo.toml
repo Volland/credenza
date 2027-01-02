@@ -1,0 +1,23 @@
+[package]
+name = "cz-tiramemsu-contract"
+description = "Contract tests of the pinned tiramemsu: filtered export, filtered merge and composite signed bundles (m0-tiramemsu-contract)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The crate holds tests only: what Credenza relies on from tiramemsu, proved from this repository
+# against the pinned revision, so a bump that breaks it fails here (design D1).
+[dev-dependencies]
+# The same revision as the workspace pin (one package), written out so that the pin is visible here.
+tiramemsu = { git = "https://github.com/Volland/tiramemsu", rev = "61f78207e26afb9b6a7cc43c14038513100a10a5", default-features = false, features = ["signing-pq", "redb", "datalog", "sparql"] }
+serde_json.workspace = true
+tempfile.workspace = true
+cz-crypto.workspace = true
+chacha20.workspace = true
+rand_core.workspace = true
