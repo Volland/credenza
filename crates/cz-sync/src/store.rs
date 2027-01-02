@@ -565,3 +565,48 @@ pub fn recheck_records(
     }
     Ok(true)
 }
+
+/// The conflicts of the store that come from two origins: a statement the peer merged disagrees
+/// with one of this side's own, each with its origin, valid time, transaction and instant.
+///
+/// # Errors
+///
+/// A store failure.
+// @tg: implements:: [[openspec:owner-sync#Owner origin takes precedence in conflicts]]
+pub fn conflicts(store: &OwnerStore) -> Result<Vec<cz_store::tiramemsu::Conflict>, SyncStoreError> {
+    store
+        .db()
+        .now()
+        .conflicts(&cz_store::tiramemsu::ConflictQuery {
+            cross_origin: true,
+            ..cz_store::tiramemsu::ConflictQuery::default()
+        })
+        .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))
+}
+
+/// The value of a conflict both sides resolve to: the one the owner's origin asserted, or `None`
+/// when the owner asserted none of them (`resolve` of the model). Nothing is forgotten: the other
+/// values stay as history and in [`conflicts`].
+///
+/// # Errors
+///
+/// A store failure.
+// @tg: implements:: [[openspec:owner-sync#Owner origin takes precedence in conflicts]]
+pub fn owner_value(
+    store: &OwnerStore,
+    conflict: &cz_store::tiramemsu::Conflict,
+) -> Result<Option<Value>, SyncStoreError> {
+    let Some(v) = conflict
+        .values
+        .iter()
+        .find(|v| v.statements.iter().any(|s| s.origin == OWNER_ORIGIN))
+    else {
+        return Ok(None);
+    };
+    store
+        .db()
+        .now()
+        .decode(v.o)
+        .map(Some)
+        .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))
+}

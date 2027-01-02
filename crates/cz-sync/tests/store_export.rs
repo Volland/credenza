@@ -582,3 +582,45 @@ fn the_recheck_verifies_the_author_signature_against_the_documents_it_has() {
     // the blob plaintexts helper tolerates an empty offer
     assert!(blob_plaintexts(&[]).is_empty());
 }
+
+use cz_sync::store::{conflicts, owner_value};
+
+// @tg: verifies:: [[openspec:owner-sync#Owner origin takes precedence in conflicts#Concurrent edit of a public profile]] {level: integration}
+#[test]
+fn concurrent_edits_make_conflicts_and_both_sides_resolve_to_the_owner() {
+    let (_a, owner) = store_with(1, OWNER);
+    let node = put(&owner, 1, r#"["profile"]"#);
+    let title = Value::iri("urn:cz:p:title");
+    let subject = Value::iri(node.clone());
+    let set = |st: &OwnerStore, v: &str| {
+        st.commit(&[], |tx| {
+            tx.assert_in(
+                PartGraph::ItemOf(&node),
+                &subject,
+                &title,
+                Value::str(v),
+                Valid::ALWAYS,
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    };
+    set(&owner, "owner title");
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let ok = |_: &ChangeSet| true;
+    let first = export_for_relay(&owner, 0, None, &classify).unwrap();
+    import_change_set(&relay, &first, &ctx(Origin::Node, true, &ok)).unwrap();
+    set(&relay, "relay title");
+    let back = export_for_owner(&relay, 0, Some(&first.source_uuid), &classify).unwrap();
+    import_change_set(&owner, &back, &ctx(Origin::Owner, true, &ok)).unwrap();
+    for (name, st) in [("owner", &owner), ("relay", &relay)] {
+        let cs = conflicts(st).unwrap();
+        assert_eq!(cs.len(), 1, "{name}: one conflict");
+        assert_eq!(cs[0].values.len(), 2, "{name}: both values kept as history");
+        assert_eq!(
+            owner_value(st, &cs[0]).unwrap(),
+            Some(Value::str("owner title")),
+            "{name} resolves to the owner's value"
+        );
+    }
+}

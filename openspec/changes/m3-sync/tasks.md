@@ -88,10 +88,11 @@
   - **Status:** `cz_sync::store::{import_change_set, import_with_blobs}` (feature `store`) run the gate, the peer check (caller), the cursor, the partition by graph and custody, the D2 re-check and one tiramemsu merge whose transaction also advances the peer cursor and attaches the blob keys. `recheck_records` is the real D2 re-check: it verifies each merged record's author signature against the author's stored DID document or one that came as a blob (any assertion method of those documents; the receiver cannot see which key was valid at first admission). `tests/store_export.rs` covers the merge, replay, owner-custody refusal, closed gate, failed re-check, cursor gap, crash inside the merge transaction, blobs and erasure. Origin numbers are fixed by role (owner 1, relay 2). Blob data travels through `m3-sync-blobs`.
 
 
-- [ ] 5.4 `conflicts`: `View::conflicts` evidence, and `tm:mergedFrom` provenance on every merged statement.
+- [x] 5.4 `conflicts`: `View::conflicts` evidence, and `tm:mergedFrom` provenance on every merged statement.
   - **Spec:** [[openspec:owner-sync#Owner origin takes precedence in conflicts]].
   - **Proof:** refines task 3.4.
   - **Verify:** `cargo test -p cz-sync conflicts`.
+  - **Status:** `cz_sync::store::{conflicts, owner_value}` list the cross-origin conflicts of a store (both values, origins, valid time, transaction and instant, from tiramemsu's conflict inspection) and resolve each to the owner's value; `concurrent_edits_make_conflicts_and_both_sides_resolve_to_the_owner` shows both sides agree and keep the other value as history. The `tm:mergedFrom` link is tiramemsu's own virtual predicate on every merged statement; it is not re-tested here, and the evidence carries the origin and transaction of each statement.
 
 - [ ] 5.5 The delegation gate and the TSP payloads `credenza/sync/changeset/v1` and `credenza/sync/pull/v1`, wired through the relay host and the owner core; no other transport carries change sets.
   - **Spec:** design D1; [[openspec:owner-sync#Revoked node delegation stops sync]].
