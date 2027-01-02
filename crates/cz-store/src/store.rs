@@ -22,6 +22,15 @@ use crate::types::{
 };
 use crate::vocab;
 
+/// A blob as another store receives it: its stored ciphertext and its content key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportedBlob {
+    /// The stored ciphertext (nonce, ciphertext and tag), with the CID as associated data.
+    pub ciphertext: Vec<u8>,
+    /// The content key it decrypts under.
+    pub key: Vec<u8>,
+}
+
 /// The store layout this core writes and reads.
 pub const LAYOUT_VERSION: u64 = 2;
 
@@ -389,6 +398,46 @@ impl OwnerStore {
         Ok(None)
     }
 
+    /// The stored ciphertext and the content key of the blob with CID `cid`, for a peer that is
+    /// allowed to hold it (`m3-sync-blobs`); `None` when no live item holds the key, the blob is
+    /// missing or its content was erased.
+    ///
+    /// # Errors
+    ///
+    /// A host or graph failure.
+    // @tg: implements:: [[openspec:owner-sync#Blobs travel with the change set that references them]]
+    pub fn export_blob(&self, cid: &Cid) -> Result<Option<ExportedBlob>, StoreError> {
+        let view = self.db.now();
+        let Some(key) = self.existing_key(&view, cid)? else {
+            return Ok(None);
+        };
+        let Some(file) = self.blobs.get(&cid.to_string())? else {
+            return Ok(None);
+        };
+        Ok(Some(ExportedBlob {
+            ciphertext: file,
+            key: key.to_vec(),
+        }))
+    }
+
+    /// Stores a blob another store exported: the ciphertext must decrypt under `key` with `cid` as
+    /// associated data and hash to `cid`. Writing a blob already held is a no-op. The key is attached
+    /// to its items by [`attach_content_key`] in the transaction that merges their statements.
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, `BlobCorrupt` for ciphertext that does not verify, or a host failure.
+    // @tg: implements:: [[openspec:owner-sync#Blobs travel with the change set that references them]]
+    pub fn import_blob(&self, cid: &Cid, ciphertext: &[u8], key: &[u8]) -> Result<(), StoreError> {
+        let _w = self.writable()?;
+        let key = seal::key_from_slice(key).ok_or(StoreError::BlobCorrupt { cid: *cid })?;
+        seal::decrypt(&key, cid, ciphertext)?;
+        if self.blobs.get(&cid.to_string())?.is_none() {
+            self.blobs.put(&cid.to_string(), ciphertext)?;
+        }
+        Ok(())
+    }
+
     /// The stored facts of an item, or `None`.
     ///
     /// # Errors
@@ -691,6 +740,45 @@ impl OwnerStore {
             }
             Ok(())
         })?;
+        Ok(true)
+    }
+
+    /// Destroys the content key and the blob of a record whose erasure arrived in a merge: the
+    /// merged `erasedAt` statement marks the record erased, but the key the blob exchange carried
+    /// is still here until this runs. False when nothing was left to destroy.
+    ///
+    /// # Errors
+    ///
+    /// `ReadOnly`, `ItemNotFound`, or a host or graph failure.
+    // @tg: implements:: [[openspec:owner-sync#Erasure reaches the relay's blob copy]]
+    pub fn shred_merged_erasure(
+        &self,
+        record: &Cid,
+        signed: &[u8],
+        now: NodeTime,
+    ) -> Result<bool, StoreError> {
+        let _w = self.writable()?;
+        let iri_s = vocab::record_iri(record);
+        let holds_key = {
+            let view = self.db.now();
+            let item = graph::item_id(&view, &iri_s)?
+                .ok_or_else(|| StoreError::ItemNotFound { iri: iri_s.clone() })?;
+            graph::content_key(&view, item)?.is_some()
+        };
+        if !holds_key {
+            return Ok(false);
+        }
+        graph::shred(
+            &self.db,
+            &*self.blobs,
+            &[iri_s],
+            &Shred::Erase {
+                request: Cid::of(signed),
+                signed: signed.to_vec(),
+            },
+            now,
+            "erase:after-graph-commit",
+        )?;
         Ok(true)
     }
 
@@ -1064,5 +1152,30 @@ fn stage(
         host.append_erasure_log(staging, erasure_log)?;
     }
     drop(db);
+    Ok(())
+}
+
+/// Attaches the content key of an imported blob to `item_iri` inside a merge transaction, so the
+/// statements and the key commit together.
+///
+/// # Errors
+///
+/// A graph failure, or an invalid key length.
+pub fn attach_content_key(
+    tx: &mut tiramemsu::Tx<'_>,
+    item_iri: &str,
+    key: &[u8],
+) -> tiramemsu::Result<()> {
+    use crate::part::{AssertIn, PartGraph};
+    let key = seal::key_from_slice(key)
+        .ok_or_else(|| tiramemsu::Error::custom("content key has the wrong length"))?;
+    let hex = seal::key_to_hex(&key);
+    tx.assert_in(
+        PartGraph::ItemOf(item_iri),
+        iri(item_iri),
+        iri(vocab::CONTENT_KEY),
+        Value::str(hex.as_str()),
+        Valid::ALWAYS,
+    )?;
     Ok(())
 }

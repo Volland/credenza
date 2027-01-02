@@ -74,6 +74,11 @@ pub(crate) fn key_to_hex(key: &ContentKey) -> Zeroizing<String> {
     s
 }
 
+pub(crate) fn key_from_slice(b: &[u8]) -> Option<ContentKey> {
+    let arr: [u8; KEY_LEN] = b.try_into().ok()?;
+    Some(Zeroizing::new(arr))
+}
+
 pub(crate) fn key_from_hex(s: &str) -> Option<ContentKey> {
     let bytes = s.as_bytes();
     if bytes.len() != KEY_LEN * 2 {

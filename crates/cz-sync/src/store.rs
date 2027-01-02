@@ -191,6 +191,9 @@ pub enum ImportError {
     Refused(SyncRefusal),
     /// A store or tiramemsu failure; the merge transaction did not commit.
     Failed(String),
+    /// A blob that does not verify or that no statement of the change set references
+    /// (`sync/blob-cid`); nothing was merged.
+    BadBlob(String),
 }
 
 /// The part of a graph in a change set, by its name and the custody of its record.
@@ -293,6 +296,15 @@ pub fn import_change_set(
     cs: &ChangeSet,
     ctx: &ImportCtx<'_>,
 ) -> Result<MergeReport, ImportError> {
+    admit(store, cs, ctx)?;
+    store
+        .db()
+        .merge(cs, &MergeOptions::default())
+        .map_err(|e| ImportError::Failed(e.to_string()))
+}
+
+/// The checks of an import, in the Lean order, before anything is written.
+fn admit(store: &OwnerStore, cs: &ChangeSet, ctx: &ImportCtx<'_>) -> Result<(), ImportError> {
     ensure_origin(store, ctx.role).map_err(|e| ImportError::Failed(e.to_string()))?;
     let refuse = |r| Err(ImportError::Refused(r));
     if !ctx.gate_open {
@@ -324,10 +336,104 @@ pub fn import_change_set(
     if !(ctx.recheck)(cs) {
         return refuse(SyncRefusal::IngestCheck);
     }
+    Ok(())
+}
+
+/// One blob on its way between two stores: CID, stored ciphertext and content key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlobParts {
+    /// The CID of the plaintext, and the associated data of the ciphertext.
+    pub cid: String,
+    /// The stored ciphertext.
+    pub ciphertext: Vec<u8>,
+    /// The content key.
+    pub key: Vec<u8>,
+}
+
+/// The items of `cs` and the data CID each names, from its `dataCid` statements.
+fn data_cids(cs: &ChangeSet) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for st in &cs.statements {
+        if let (CTerm::Value(Value::Iri(s)), Value::Iri(p), CTerm::Value(Value::Str(o))) =
+            (&st.s, &st.p, &st.o)
+            && p.as_str() == "urn:cz:p:dataCid"
+        {
+            out.push((s.to_string(), o.to_string()));
+        }
+    }
+    out
+}
+
+/// The blobs a change set references that this store can export, for the sender to offer next to
+/// the change set; nothing else is offered, so an owner-custody blob never leaves.
+///
+/// # Errors
+///
+/// A store failure.
+// @tg: implements:: [[openspec:owner-sync#Owner-custody blobs are never offered]]
+pub fn offer_blobs(store: &OwnerStore, cs: &ChangeSet) -> Result<Vec<BlobParts>, SyncStoreError> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut out = Vec::new();
+    for (_, cid) in data_cids(cs) {
+        if !seen.insert(cid.clone()) {
+            continue;
+        }
+        let Ok(parsed) = cid.parse::<Cid>() else {
+            continue;
+        };
+        if let Some(b) = store.export_blob(&parsed)? {
+            out.push(BlobParts {
+                cid,
+                ciphertext: b.ciphertext,
+                key: b.key,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// [`import_change_set`] with the blobs that came with it: every blob is verified and stored first
+/// (blob before graph), then the statements merge and the keys attach in one transaction. A blob
+/// the change set does not reference, or that does not verify, refuses the import before any merge.
+///
+/// # Errors
+///
+/// As [`import_change_set`], plus [`ImportError::BadBlob`].
+// @tg: implements:: [[openspec:owner-sync#Blobs travel with the change set that references them]]
+pub fn import_with_blobs(
+    store: &OwnerStore,
+    cs: &ChangeSet,
+    blobs: &[BlobParts],
+    ctx: &ImportCtx<'_>,
+) -> Result<MergeReport, ImportError> {
+    admit(store, cs, ctx)?;
+    let named = data_cids(cs);
+    for b in blobs {
+        if !named.iter().any(|(_, c)| *c == b.cid) {
+            return Err(ImportError::BadBlob(b.cid.clone()));
+        }
+        let cid = b
+            .cid
+            .parse::<Cid>()
+            .map_err(|_| ImportError::BadBlob(b.cid.clone()))?;
+        store
+            .import_blob(&cid, &b.ciphertext, &b.key)
+            .map_err(|_| ImportError::BadBlob(b.cid.clone()))?;
+    }
+    let mut report = None;
     store
         .db()
-        .merge(cs, &MergeOptions::default())
-        .map_err(|e| ImportError::Failed(e.to_string()))
+        .transact(Default::default(), |tx| {
+            report = Some(tx.merge(cs, &MergeOptions::default())?);
+            for (item, cid) in &named {
+                if let Some(b) = blobs.iter().find(|b| b.cid == *cid) {
+                    cz_store::attach_content_key(tx, item, &b.key)?;
+                }
+            }
+            Ok(())
+        })
+        .map_err(|e| ImportError::Failed(e.to_string()))?;
+    report.ok_or_else(|| ImportError::Failed("the merge returned no report".to_owned()))
 }
 
 const fn peer_origin_of(role: Origin) -> Origin {
@@ -335,4 +441,68 @@ const fn peer_origin_of(role: Origin) -> Origin {
         Origin::Owner => Origin::Node,
         Origin::Node => Origin::Owner,
     }
+}
+
+/// Applies the signed erasure requests that a merge brought into the store, so the relay's copy of
+/// an erased record is shredded like the owner's: each `signedErasure` statement whose request
+/// verifies, is the owner's and names a record not yet erased goes through `OwnerStore::erase`, which
+/// destroys the content key (`m3-sync` D3, `m3-sync-blobs` D2). Returns how many records it erased.
+///
+/// # Errors
+///
+/// A store failure. A request that does not verify is skipped, never applied.
+// @tg: implements:: [[openspec:owner-sync#Erasure reaches the relay's blob copy]]
+pub fn apply_imported_erasures(
+    store: &OwnerStore,
+    verifier: &dyn cz_store::ErasureVerifier,
+    now: cz_store::NodeTime,
+) -> Result<u64, SyncStoreError> {
+    let mut signed: Vec<Vec<u8>> = Vec::new();
+    {
+        let view = store.db().now();
+        for t in view
+            .triples(None, None, None)
+            .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))?
+        {
+            let p = view
+                .decode(t.p)
+                .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))?;
+            if matches!(&p, cz_store::tiramemsu::Value::Iri(i) if i.as_str() == cz_store::vocab::SIGNED_ERASURE)
+                && let cz_store::tiramemsu::Value::Str(hex) = view
+                    .decode(t.o)
+                    .map_err(|e| SyncStoreError::Tiramemsu(e.to_string()))?
+                && let Some(bytes) = decode_hex(hex.as_str())
+            {
+                signed.push(bytes);
+            }
+        }
+    }
+    let mut erased = 0;
+    for bytes in signed {
+        let Ok(v) = verifier.verify(&bytes) else {
+            continue;
+        };
+        if v.author != store.vid() {
+            continue;
+        }
+        let shredded = store.shred_merged_erasure(&v.record, &bytes, now);
+        if matches!(shredded, Ok(true)) {
+            erased += 1;
+        }
+    }
+    Ok(erased)
+}
+
+fn decode_hex(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2) {
+        return None;
+    }
+    s.as_bytes()
+        .chunks(2)
+        .map(|p| {
+            let hi = char::from(*p.first()?).to_digit(16)?;
+            let lo = char::from(*p.get(1)?).to_digit(16)?;
+            u8::try_from(hi * 16 + lo).ok()
+        })
+        .collect()
 }

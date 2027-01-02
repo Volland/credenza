@@ -51,7 +51,10 @@ fn wire_change_set_round_trips_in_canonical_form() {
 #[test]
 fn wire_pull_round_trips_in_canonical_form() {
     let p = encode_pull(7);
-    assert_eq!(p, br#"{"since":7,"type":"credenza/sync/pull/v1","wantBlobs":[]}"#);
+    assert_eq!(
+        p,
+        br#"{"since":7,"type":"credenza/sync/pull/v1","wantBlobs":[]}"#
+    );
     assert_eq!(decode_pull(&p).unwrap().since, 7);
     assert_eq!(kind_of(&p), Some(PayloadKind::Pull));
     assert_eq!(kind_of(br#"{"type":"credenza/mailbox/v1"}"#), None);

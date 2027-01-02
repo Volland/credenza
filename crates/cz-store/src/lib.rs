@@ -31,7 +31,9 @@ pub use host::{BlobEntry, BlobStore, HostError, StoreHost, WriteLock};
 pub use migrate::{MIGRATED_FROM, MigrationReport, migrate};
 pub use name::StoreName;
 pub use part::{AssertIn, PartGraph, RECEIPT_GRAPH, SYSTEM_GRAPH, item_iri};
-pub use store::{ERASE_NOT_OWNER, ERASE_STAGE, LAYOUT_VERSION, LOCK_WAIT, OwnerStore};
+pub use store::{
+    ERASE_NOT_OWNER, ERASE_STAGE, LAYOUT_VERSION, LOCK_WAIT, OwnerStore, attach_content_key,
+};
 pub use types::{
     CommitReport, CommittedItem, EraseOutcome, ErasureRequest, ItemInfo, ItemKind, ItemWrite,
     NodeTime, OpenMode, OpenReport, Refusal, Retention, SweepReport,

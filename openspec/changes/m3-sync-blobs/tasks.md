@@ -9,12 +9,12 @@
 
 ## 2. Store
 
-- [ ] 2.1 Blob offers from the exported statements and blob import (decrypt, CID check, store, key statement) in `cz-store` and `cz-sync::store`.
+- [x] 2.1 Blob offers from the exported statements and blob import (decrypt, CID check, store, key statement) in `cz-store` and `cz-sync::store`.
   - **Spec:** [[openspec:owner-sync#Blobs travel with the change set that references them]]; [[openspec:owner-sync#Owner-custody blobs are never offered]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-sync --features store blobs` → pass.
 
-- [ ] 2.2 Erasure reaches the relay's copy: replay of the erasure log destroys the carried key.
+- [x] 2.2 Erasure reaches the relay's copy: replay of the erasure log destroys the carried key.
   - **Spec:** [[openspec:owner-sync#Erasure reaches the relay's blob copy]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-sync --features store erasure` → pass.

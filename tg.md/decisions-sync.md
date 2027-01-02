@@ -222,3 +222,11 @@ Built for `m3-sync-blobs` task 1.1: `cz-sync` module `wire` gains `credenza/sync
 - motivated_by:: [[decisions-sync#Sync payloads carry no actor and no signature flag]] {weight: primary}
 
 Decoding is strict as for the other payloads: unknown keys, upper-case or odd-length hex and any non-canonical byte form are `payload-malformed`. The pull of a cursor alone is now `{"since":S,"type":...,"wantBlobs":[]}`.
+
+## A blob travels with its key and is attached in the merge transaction
+
+Built for `m3-sync-blobs` tasks 2.1 and 2.2: `OwnerStore::export_blob` and `import_blob` move the ciphertext and key, `cz_sync::store::offer_blobs` and `import_with_blobs` offer and import them, and `apply_imported_erasures` destroys the relay's key when an erasure arrives.
+
+- motivated_by:: [[decisions-sync#Blob payloads and wanted blobs are canonical wire forms]] {weight: primary}
+
+The key never travels as a statement, because tiramemsu does not export sealed values, so the receiver writes its own `contentKey` statement in the same transaction that merges the record (`attach_content_key`); a crash leaves an unreferenced blob and no statement. A merged `erasedAt` marks a record erased before its key is gone, so `shred_merged_erasure` destroys the key and the blob whatever the merged statement says.

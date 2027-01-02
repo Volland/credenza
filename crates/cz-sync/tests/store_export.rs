@@ -344,3 +344,159 @@ fn a_crash_inside_the_merge_transaction_leaves_statements_and_cursor_unchanged()
         "the retry merges everything"
     );
 }
+
+/// [`put`] with data behind the record.
+fn put_data(store: &OwnerStore, n: u8, path: &str, data: &[u8]) -> String {
+    let cid = Cid::of(&[n]);
+    let iri = vocab::record_iri(&cid);
+    let s = Value::iri(iri.clone());
+    store
+        .commit(
+            &[ItemWrite {
+                kind: ItemKind::Record,
+                iri: iri.clone(),
+                data: Some(data),
+                retention: Retention::Forever,
+                received_at: T0,
+            }],
+            |tx| {
+                for (p, o) in [
+                    ("urn:cz:p:op", "create"),
+                    ("urn:cz:p:protocolUri", "urn:example:proto"),
+                    ("urn:cz:p:path", path),
+                ] {
+                    tx.assert_in(
+                        PartGraph::ItemOf(&iri),
+                        &s,
+                        Value::iri(p),
+                        Value::str(o),
+                        Valid::ALWAYS,
+                    )?;
+                }
+                Ok(())
+            },
+        )
+        .unwrap();
+    iri
+}
+
+use cz_sync::store::{BlobParts, import_with_blobs, offer_blobs};
+
+// @tg: verifies:: [[openspec:owner-sync#Blobs travel with the change set that references them#Blob before merge]] {level: integration}
+#[test]
+fn a_blob_travels_with_its_key_and_the_relay_reads_it() {
+    let (_a, owner) = store_with(1, OWNER);
+    let node = put_data(&owner, 1, r#"["note"]"#, b"hello blob");
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let blobs = offer_blobs(&owner, &cs).unwrap();
+    assert_eq!(blobs.len(), 1);
+    let ok = |_: &ChangeSet| true;
+    import_with_blobs(&relay, &cs, &blobs, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert_eq!(
+        relay.read_data(&node).unwrap().as_deref(),
+        Some(&b"hello blob"[..])
+    );
+    // a replay with the same blob changes nothing and still reads
+    import_with_blobs(&relay, &cs, &blobs, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert_eq!(
+        relay.read_data(&node).unwrap().as_deref(),
+        Some(&b"hello blob"[..])
+    );
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Blobs travel with the change set that references them#Blob fails its CID]] {level: integration}
+#[test]
+fn a_blob_that_does_not_verify_or_is_not_referenced_refuses_the_import() {
+    let (_a, owner) = store_with(1, OWNER);
+    put_data(&owner, 1, r#"["note"]"#, b"hello blob");
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let good = offer_blobs(&owner, &cs).unwrap();
+    let ok = |_: &ChangeSet| true;
+    let before = relay.last_t().unwrap();
+    let mut tampered: Vec<BlobParts> = good.clone();
+    tampered[0].ciphertext[20] ^= 1;
+    assert!(matches!(
+        import_with_blobs(&relay, &cs, &tampered, &ctx(Origin::Node, true, &ok)),
+        Err(ImportError::BadBlob(_))
+    ));
+    let mut stray = good;
+    stray[0].cid = Cid::of(b"not in the change set").to_string();
+    assert!(matches!(
+        import_with_blobs(&relay, &cs, &stray, &ctx(Origin::Node, true, &ok)),
+        Err(ImportError::BadBlob(_))
+    ));
+    assert_eq!(relay.last_t().unwrap(), before, "nothing was merged");
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Owner-custody blobs are never offered#Owner-custody blob is not sent]] {level: integration}
+#[test]
+fn an_owner_custody_blob_is_not_offered() {
+    let (_a, owner) = store_with(1, OWNER);
+    put_data(&owner, 1, r#"["note"]"#, b"node data");
+    put_data(&owner, 2, r#"["secret"]"#, b"owner data");
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let blobs = offer_blobs(&owner, &cs).unwrap();
+    assert_eq!(blobs.len(), 1, "only the node-custody blob is offered");
+    assert_eq!(blobs[0].cid, Cid::of(b"node data").to_string());
+}
+
+use cz_sync::store::apply_imported_erasures;
+
+// @tg: verifies:: [[openspec:owner-sync#Erasure reaches the relay's blob copy#Erased blob is unreadable on the relay]] {level: integration}
+#[test]
+fn an_erasure_destroys_the_relays_copy_of_the_blob() {
+    let (_a, owner) = store_with(1, OWNER);
+    let node = put_data(&owner, 1, r#"["note"]"#, b"hello blob");
+    // the relay tenant store is named by the owner's VID, as in the relay host
+    let dir = tempfile::tempdir().unwrap();
+    let host: Arc<dyn StoreHost> = Arc::new(NativeHost::new(dir.path().join("stores")));
+    let relay = OwnerStore::open(host, OWNER, OpenMode::Create).unwrap();
+    let ok = |_: &ChangeSet| true;
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let blobs = offer_blobs(&owner, &cs).unwrap();
+    import_with_blobs(&relay, &cs, &blobs, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert!(relay.read_data(&node).unwrap().is_some());
+
+    assert!(
+        relay
+            .export_blob(&Cid::of(b"hello blob"))
+            .unwrap()
+            .is_some(),
+        "the relay holds the key before the erasure"
+    );
+    let cid = Cid::of(&[1]);
+    let signed = format!("erase:{cid}").into_bytes();
+    owner
+        .erase(
+            &cz_store::ErasureRequest {
+                requester: OWNER,
+                record: cid,
+                signed: &signed,
+            },
+            T0,
+        )
+        .unwrap();
+    let next = export_for_relay(&owner, cs.to_t, None, &classify).unwrap();
+    import_change_set(&relay, &next, &ctx(Origin::Node, true, &ok)).unwrap();
+    let verifier = |b: &[u8]| -> Result<cz_store::VerifiedErasure, String> {
+        let s = std::str::from_utf8(b).map_err(|e| e.to_string())?;
+        let id = s.strip_prefix("erase:").ok_or("not an erasure")?;
+        Ok(cz_store::VerifiedErasure {
+            author: OWNER.to_owned(),
+            record: id.parse().map_err(|_| "bad cid".to_owned())?,
+        })
+    };
+    assert_eq!(apply_imported_erasures(&relay, &verifier, T0).unwrap(), 1);
+    assert_eq!(
+        relay.read_data(&node).unwrap_err(),
+        cz_store::StoreError::ContentErased,
+        "the relay's copy no longer decrypts"
+    );
+    assert_eq!(
+        apply_imported_erasures(&relay, &verifier, T0).unwrap(),
+        0,
+        "a replay erases nothing"
+    );
+}
