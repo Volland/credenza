@@ -225,7 +225,7 @@ Decoding is strict as for the other payloads: unknown keys, upper-case or odd-le
 
 ## A blob travels with its key and is attached in the merge transaction
 
-Built for `m3-sync-blobs` tasks 2.1 and 2.2: `OwnerStore::export_blob` and `import_blob` move the ciphertext and key, `cz_sync::store::offer_blobs` and `import_with_blobs` offer and import them, and `apply_imported_erasures` destroys the relay's key when an erasure arrives.
+Built for `m3-sync-blobs` tasks 2.1 and 2.2: `offer_blobs` and `import_with_blobs` move a blob's ciphertext and key, and `apply_imported_erasures` destroys the relay's key when an erasure arrives.
 
 - motivated_by:: [[decisions-sync#Blob payloads and wanted blobs are canonical wire forms]] {weight: primary}
 
