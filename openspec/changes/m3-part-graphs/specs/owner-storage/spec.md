@@ -2,7 +2,7 @@
 
 ### Requirement: Every statement is in the graph of its part
 
-Every statement the store, the ingest pipeline and the relay host write SHALL be a member of exactly one named graph of its sync part: `urn:cz:part:system` for system protocol records, grants, DID versions and relay settings; `urn:cz:part:receipt` for receipts of the relay host; the record's data graph `urn:cz:record:<cid>` for a record's projected data and its item graph `urn:cz:item:<cid>` for the item metadata (`kind`, `receivedAt`, `retention`, `dataCid`, `erasedAt` and the rest). No statement SHALL be written in the default graph. Milestone: M3.
+Every statement the store, the ingest pipeline and the relay host write SHALL be a member of exactly one named graph, and none SHALL be in the default graph. System protocol records, grants, DID versions and relay settings are in `urn:cz:part:system`, receipts in `urn:cz:part:receipt`, a record's projected data in `urn:cz:record:<cid>` and its item metadata in `urn:cz:item:<cid>`. Milestone: M3.
 
 #### Scenario: No statement without a named graph
 - **WHEN** a store has run the M1 and M2 write paths (record commit, refusal receipt, grant, revocation, DID import, erasure, expiry, mailbox lease)
