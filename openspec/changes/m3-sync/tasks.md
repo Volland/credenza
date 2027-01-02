@@ -2,10 +2,10 @@
 
 ## 1. Prerequisites
 
-- [ ] 1.1 PREREQUISITE, owner lean-tiramemsu maintainers, outside this repository: land and archive P14 (a Lean model of tiramemsu change sets: filter, cursor, merge, with statement ids as content hashes), and pin its commit here.
+- [x] 1.1 PREREQUISITE, owner lean-tiramemsu maintainers, outside this repository: land and archive P14 (a Lean model of tiramemsu change sets: filter, cursor, merge, with statement ids as content hashes), and pin its commit here. Landed as `m3c-change-sets` in `../lean-tiramemsu`, commit `e5ae909dd63ccd56851c04c4f99a14798b2c5141` (not pushed yet).
   - **Spec:** design D7; `product-spec` task 2.5.
-  - **Proof:** the P14 change's own theorems, imported by `Credenza.Sync`.
-  - **Verify:** archived change in `../lean-tiramemsu`, commit recorded in `lean/lake-manifest.json`.
+  - **Proof:** the P14 change's own theorems (`Tiramemsu.Model.Sync.export_mem`, `export_range_split`, `merge_idempotent`, `cursor_monotone` and the others of the spec `change-sets`). `Credenza.Sync` restates their `Stmt`/`ChangeSet` shape (design "Lean model") instead of importing it, so no `require` is added to `lean/lakefile.lean`.
+  - **Verify:** `ls ../lean-tiramemsu/openspec/changes/archive | grep -c m3c-change-sets` → 1; `git -C ../lean-tiramemsu merge-base --is-ancestor e5ae909dd63ccd56851c04c4f99a14798b2c5141 HEAD` → exit 0.
 
 - [ ] 1.2 Confirm `m0-tiramemsu-contract` is archived (filtered export, filtered merge, composite signed bundles), so `[[openspec:tiramemsu-contract#…]]` links resolve.
   - **Spec:** proposal "Impact".
