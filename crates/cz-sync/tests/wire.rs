@@ -51,7 +51,7 @@ fn wire_change_set_round_trips_in_canonical_form() {
 #[test]
 fn wire_pull_round_trips_in_canonical_form() {
     let p = encode_pull(7);
-    assert_eq!(p, br#"{"since":7,"type":"credenza/sync/pull/v1"}"#);
+    assert_eq!(p, br#"{"since":7,"type":"credenza/sync/pull/v1","wantBlobs":[]}"#);
     assert_eq!(decode_pull(&p).unwrap().since, 7);
     assert_eq!(kind_of(&p), Some(PayloadKind::Pull));
     assert_eq!(kind_of(br#"{"type":"credenza/mailbox/v1"}"#), None);
@@ -112,4 +112,29 @@ fn wire_a_revoked_delegation_stops_pulls() {
         handle_pull(&sd, &sd.peer, b"{}", 200).unwrap_err().rule(),
         PAYLOAD_MALFORMED
     );
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Blobs travel with the change set that references them#Blob before merge]] {level: integration}
+#[test]
+fn wire_blob_and_want_blobs_round_trip_in_canonical_form() {
+    use cz_sync::wire::{
+        PayloadKind, decode_blob, decode_pull, encode_blob, encode_pull_wanting, kind_of,
+    };
+    let p = encode_blob("bafkcid", &[0, 1, 254, 255], &[7; 32]);
+    assert_eq!(kind_of(&p), Some(PayloadKind::Blob));
+    let (cid, ct, key) = decode_blob(&p).unwrap();
+    assert_eq!(
+        (cid.as_str(), ct, key),
+        ("bafkcid", vec![0, 1, 254, 255], vec![7; 32])
+    );
+    // strict: upper-case hex, odd length and unknown keys are not the wire form
+    let upper = String::from_utf8(p.clone())
+        .unwrap()
+        .replace("feff", "FEFF");
+    assert!(decode_blob(upper.as_bytes()).is_none());
+    let extra = String::from_utf8(p).unwrap().replacen('{', r#"{"x":1,"#, 1);
+    assert!(decode_blob(extra.as_bytes()).is_none());
+    let want = encode_pull_wanting(3, &["b".into(), "a".into(), "a".into()]);
+    let pull = decode_pull(&want).unwrap();
+    assert_eq!(pull.want_blobs, vec!["a".to_string(), "b".to_string()]);
 }

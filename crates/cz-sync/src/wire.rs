@@ -20,6 +20,8 @@ use crate::import::{SyncRefusal, gate_open};
 pub const CHANGESET_TYPE: &str = "credenza/sync/changeset/v1";
 /// The payload type of a request to send again from a cursor.
 pub const PULL_TYPE: &str = "credenza/sync/pull/v1";
+/// The payload type of one blob (`m3-sync-blobs`).
+pub const BLOB_TYPE: &str = "credenza/sync/blob/v1";
 /// The rule of a payload that is not exactly the wire form.
 pub const PAYLOAD_MALFORMED: &str = "payload-malformed";
 
@@ -41,6 +43,21 @@ pub struct WirePull {
     pub since: Time,
     #[serde(rename = "type")]
     kind: String,
+    /// The CIDs of the blobs the asker lacks.
+    #[serde(rename = "wantBlobs")]
+    pub want_blobs: Vec<String>,
+}
+
+/// One blob on the wire: its CID, its stored ciphertext and its content key, both in lower hex.
+/// The CID is the associated data of the ciphertext, so it is checked after decryption.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireBlob {
+    pub cid: String,
+    pub ciphertext: String,
+    pub key: String,
+    #[serde(rename = "type")]
+    kind: String,
 }
 
 /// What a payload is, by its `type`.
@@ -48,6 +65,7 @@ pub struct WirePull {
 pub enum PayloadKind {
     ChangeSet,
     Pull,
+    Blob,
 }
 
 #[derive(Deserialize)]
@@ -68,6 +86,7 @@ pub fn kind_of(payload: &[u8]) -> Option<PayloadKind> {
     match k.as_str() {
         CHANGESET_TYPE => Some(PayloadKind::ChangeSet),
         PULL_TYPE => Some(PayloadKind::Pull),
+        BLOB_TYPE => Some(PayloadKind::Blob),
         _ => None,
     }
 }
@@ -94,11 +113,72 @@ pub fn decode_change_set(payload: &[u8]) -> Option<WireChangeSet> {
 /// The pull request payload.
 #[must_use]
 pub fn encode_pull(since: Time) -> Vec<u8> {
+    encode_pull_wanting(since, &[])
+}
+
+/// The pull request payload that also names the blobs the asker lacks, sorted and without repeats.
+#[must_use]
+pub fn encode_pull_wanting(since: Time, want_blobs: &[String]) -> Vec<u8> {
+    let mut want: Vec<String> = want_blobs.to_vec();
+    want.sort();
+    want.dedup();
     jcs(&WirePull {
         since,
         kind: PULL_TYPE.to_string(),
+        want_blobs: want,
     })
     .unwrap_or_default()
+}
+
+/// The blob payload for `cid`, its stored `ciphertext` and its content `key`.
+#[must_use]
+pub fn encode_blob(cid: &str, ciphertext: &[u8], key: &[u8]) -> Vec<u8> {
+    jcs(&WireBlob {
+        cid: cid.to_string(),
+        ciphertext: to_hex(ciphertext),
+        key: to_hex(key),
+        kind: BLOB_TYPE.to_string(),
+    })
+    .unwrap_or_default()
+}
+
+/// The blob in `payload` with its bytes decoded, or `None` when it is not exactly the canonical
+/// wire form (hex in lower case, even length).
+#[must_use]
+pub fn decode_blob(payload: &[u8]) -> Option<(String, Vec<u8>, Vec<u8>)> {
+    let w: WireBlob = serde_json::from_slice(payload).ok()?;
+    if w.kind != BLOB_TYPE || jcs(&w)? != payload {
+        return None;
+    }
+    Some((w.cid.clone(), from_hex(&w.ciphertext)?, from_hex(&w.key)?))
+}
+
+fn to_hex(b: &[u8]) -> String {
+    use core::fmt::Write as _;
+    let mut s = String::with_capacity(b.len() * 2);
+    for x in b {
+        let _ = write!(s, "{x:02x}");
+    }
+    s
+}
+
+fn from_hex(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2)
+        || !s
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    {
+        return None;
+    }
+    s.as_bytes()
+        .chunks(2)
+        .map(|p| {
+            let (hi, lo) = (p.first()?, p.get(1)?);
+            let hi = char::from(*hi).to_digit(16)?;
+            let lo = char::from(*lo).to_digit(16)?;
+            u8::try_from(hi * 16 + lo).ok()
+        })
+        .collect()
 }
 
 /// The pull request in `payload`, or `None` when it is not exactly the canonical wire form.

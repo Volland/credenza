@@ -2,7 +2,7 @@
 
 ## 1. Wire
 
-- [ ] 1.1 `credenza/sync/blob/v1` and `wantBlobs` in `credenza/sync/pull/v1`: strict decode, canonical encode, the sender check.
+- [x] 1.1 `credenza/sync/blob/v1` and `wantBlobs` in `credenza/sync/pull/v1`: strict decode, canonical encode, the sender check.
   - **Spec:** [[openspec:owner-sync#Blobs travel with the change set that references them]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-sync wire` → pass.

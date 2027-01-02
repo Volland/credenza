@@ -214,3 +214,11 @@ Decided with the owner for task 5.3: the owner's store takes tiramemsu origin 1 
 - motivated_by:: [[decisions-sync#The store-backed import merges in one transaction]]
 
 Sync is one owner to one relay store, so two numbers suffice and any store's state is reproducible. Several relays per owner would need a registry and is not part of M3.
+
+## Blob payloads and wanted blobs are canonical wire forms
+
+Built for `m3-sync-blobs` task 1.1: `cz-sync` module `wire` gains `credenza/sync/blob/v1` (`cid`, `ciphertext`, `key` in lower hex) and a `wantBlobs` list, sorted and without repeats, in `credenza/sync/pull/v1`.
+
+- motivated_by:: [[decisions-sync#Sync payloads carry no actor and no signature flag]] {weight: primary}
+
+Decoding is strict as for the other payloads: unknown keys, upper-case or odd-length hex and any non-canonical byte form are `payload-malformed`. The pull of a cursor alone is now `{"since":S,"type":...,"wantBlobs":[]}`.
