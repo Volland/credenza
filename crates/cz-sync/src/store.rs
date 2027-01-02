@@ -131,3 +131,180 @@ pub fn export_for_owner(
     graphs.extend(record_graphs(store, Custody::Node, classify)?);
     export(store, since, graphs, peer)
 }
+
+// ------------------------------------------------------------------------------------- import
+
+use std::collections::BTreeMap;
+
+use cz_model::sync::{Origin, Part};
+use cz_store::tiramemsu::{CTerm, MergeOptions, MergeReport, Value};
+
+use crate::import::SyncRefusal;
+use crate::partition::allowed_from;
+
+/// What an import needs from its caller, in the order the checks run.
+pub struct ImportCtx<'a> {
+    /// The receiver's role: a relay receives as `Node`, a device as `Owner`.
+    pub role: Origin,
+    /// `gateOpen`: the owner's node delegation chain is valid now.
+    pub gate_open: bool,
+    /// The sender, signer, key and signature checks (`sync/unknown-peer` and the others), made by
+    /// the caller on the signed bundle before the statements are looked at.
+    pub peer_check: Result<(), SyncRefusal>,
+    /// The custody of a record, for the records this change set names.
+    pub classify: &'a dyn Fn(&RecordFacts) -> Custody,
+    /// D2: the receiver's ingest rules over the change set; false refuses it (`sync/ingest-check`).
+    pub recheck: &'a dyn Fn(&ChangeSet) -> bool,
+}
+
+/// Why an import did not merge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImportError {
+    /// Refused by a rule of the model; nothing changed.
+    Refused(SyncRefusal),
+    /// A store or tiramemsu failure; the merge transaction did not commit.
+    Failed(String),
+}
+
+/// The part of a graph in a change set, by its name and the custody of its record.
+fn part_of_graph(
+    store: &OwnerStore,
+    graph: &str,
+    facts: &BTreeMap<String, RecordFacts>,
+    classify: &dyn Fn(&RecordFacts) -> Custody,
+) -> Option<Part> {
+    if graph == SYSTEM_GRAPH {
+        return Some(Part::System);
+    }
+    if graph == RECEIPT_GRAPH {
+        return Some(Part::Receipt);
+    }
+    let id = graph
+        .strip_prefix("urn:cz:record:")
+        .or_else(|| graph.strip_prefix("urn:cz:item:"))?;
+    let iri = format!("urn:cz:record:{id}");
+    let known = facts.get(&iri).cloned().or_else(|| {
+        let cid = id.parse::<Cid>().ok()?;
+        let r = inspect::record(store, &cid).ok()??;
+        Some(RecordFacts {
+            iri: iri.clone(),
+            protocol: r.protocol,
+            path: r.path,
+        })
+    });
+    // a record no one has described yet is node custody's default, as in the ingest rules
+    let custody = known.map_or(Custody::Node, |f| classify(&f));
+    Some(match custody {
+        Custody::Node => Part::NodeRecord,
+        Custody::Owner => Part::OwnerRecord,
+    })
+}
+
+/// The parts of the graphs the change set writes into; `None` when a statement is in no graph.
+fn parts_of(
+    store: &OwnerStore,
+    cs: &ChangeSet,
+    classify: &dyn Fn(&RecordFacts) -> Custody,
+) -> Option<Vec<Part>> {
+    let in_graph = "urn:tiramemsu:sys:inGraph";
+    let mut graph_of: BTreeMap<String, String> = BTreeMap::new();
+    let mut facts: BTreeMap<String, RecordFacts> = BTreeMap::new();
+    let mut by_subject: BTreeMap<String, (Option<String>, Option<String>)> = BTreeMap::new();
+    for st in &cs.statements {
+        if let (CTerm::Stmt(id), Value::Iri(p), CTerm::Value(Value::Iri(g))) = (&st.s, &st.p, &st.o)
+            && p.as_str() == in_graph
+        {
+            graph_of.insert(id.to_string(), g.to_string());
+        }
+        if let (CTerm::Value(Value::Iri(s)), Value::Iri(p), CTerm::Value(Value::Str(o))) =
+            (&st.s, &st.p, &st.o)
+        {
+            let e = by_subject.entry(s.to_string()).or_default();
+            if p.as_str() == "urn:cz:p:protocolUri" {
+                e.0 = Some(o.to_string());
+            } else if p.as_str() == "urn:cz:p:path" {
+                e.1 = Some(o.to_string());
+            }
+        }
+    }
+    for (iri, (protocol, path)) in by_subject {
+        if iri.starts_with("urn:cz:record:") {
+            facts.insert(
+                iri.clone(),
+                RecordFacts {
+                    iri,
+                    protocol,
+                    path,
+                },
+            );
+        }
+    }
+    let mut parts = Vec::new();
+    for st in &cs.statements {
+        let is_membership = matches!(&st.p, Value::Iri(p) if p.as_str() == in_graph);
+        if is_membership {
+            continue;
+        }
+        let g = graph_of.get(&st.id.to_string())?;
+        parts.push(part_of_graph(store, g, &facts, classify)?);
+    }
+    Some(parts)
+}
+
+/// Imports a change set into the owner store in the order of the Lean model: the delegation gate,
+/// the peer and signature checks, the cursor, the partition, the ingest re-check, and then one
+/// tiramemsu merge, whose transaction also advances the peer's cursor, so a crash mid-merge leaves
+/// both unchanged.
+///
+/// # Errors
+///
+/// [`ImportError::Refused`] with the first failing rule, or [`ImportError::Failed`].
+// @tg: implements:: [[openspec:owner-sync#Sync cursors advance only on committed merge]]
+// @tg: implements:: [[openspec:owner-sync#Merged statements pass the ingest checks]]
+pub fn import_change_set(
+    store: &OwnerStore,
+    cs: &ChangeSet,
+    ctx: &ImportCtx<'_>,
+) -> Result<MergeReport, ImportError> {
+    let refuse = |r| Err(ImportError::Refused(r));
+    if !ctx.gate_open {
+        return refuse(SyncRefusal::DelegationRevoked);
+    }
+    if let Err(r) = ctx.peer_check {
+        return refuse(r);
+    }
+    let received = store
+        .db()
+        .sync_peers()
+        .map_err(|e| ImportError::Failed(e.to_string()))?
+        .into_iter()
+        .find(|p| p.uuid == cs.source_uuid)
+        .map_or(0, |p| p.received_to_t);
+    if received < cs.since_t {
+        return refuse(SyncRefusal::CursorGap);
+    }
+    let Some(parts) = parts_of(store, cs, ctx.classify) else {
+        return refuse(SyncRefusal::ForbiddenPart);
+    };
+    if ctx.role == Origin::Node && parts.contains(&Part::OwnerRecord) {
+        return refuse(SyncRefusal::OwnerCustody);
+    }
+    let peer = peer_origin_of(ctx.role);
+    if parts.iter().any(|p| !allowed_from(peer, *p)) {
+        return refuse(SyncRefusal::ForbiddenPart);
+    }
+    if !(ctx.recheck)(cs) {
+        return refuse(SyncRefusal::IngestCheck);
+    }
+    store
+        .db()
+        .merge(cs, &MergeOptions::default())
+        .map_err(|e| ImportError::Failed(e.to_string()))
+}
+
+const fn peer_origin_of(role: Origin) -> Origin {
+    match role {
+        Origin::Owner => Origin::Node,
+        Origin::Node => Origin::Owner,
+    }
+}

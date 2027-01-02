@@ -198,3 +198,11 @@ Built for `m3-part-graphs` task 1.1: `cz-store` `assert_in` and `create_in` add 
 Item metadata is not in the record's data graph, because an update or delete retracts that graph and structure is never deleted. A predicate filter could not replace the graphs, since `kind` and `receivedAt` are written for records and receipts alike. The relay's own system file is not an owner store and is not grouped. Layout 2 records the change; a layout 1 store is refused until the explicit `cz_store::migrate` groups its legacy statements.
 
 The erasure log is a hash-chained file beside the graph, so `OwnerStore::erase` also writes each signed request as `(urn:cz:erasure:<cid>, signedErasure, hex)` in `urn:cz:part:system`; that statement is how D3's log reaches the relay in a change set.
+
+## The store-backed import merges in one transaction
+
+Built for task 5.3 (partly): `cz_sync::store::import_change_set` checks in the Lean order, then calls tiramemsu's merge, whose transaction also moves the peer cursor.
+
+- motivated_by:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {weight: primary}
+
+The partition is read from the graph of each statement in the change set and the custody of its record, so a relay refuses an owner-custody graph even when the bundle is validly signed. The ingest re-check (D2) is a callback until the record checks over merged statements are written.

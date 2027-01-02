@@ -85,6 +85,8 @@
   - **Spec:** [[openspec:owner-sync#Sync cursors advance only on committed merge]]; D2.
   - **Proof:** refines tasks 3.2, 3.3 and 3.6.
   - **Verify:** `cargo test -p cz-sync import`, including the crash-mid-merge scenario.
+  - **Status:** `cz_sync::store::import_change_set` (feature `store`) runs the gate, the peer check (caller), the cursor, the partition by graph and custody, the D2 re-check (a caller-supplied `recheck`) and one tiramemsu merge whose transaction also advances the peer cursor; `tests/store_export.rs` covers the merge, replay, owner-custody refusal, closed gate, failed re-check, cursor gap and the crash inside the merge transaction. Still open: the real D2 re-check of each record (author signature and ingest rules over the merged statements; the blob data is not in a change set, so data-bound rules need the blob sync), and the origin-number registry for the owner and relay pair (tests set origins by hand).
+
 
 - [ ] 5.4 `conflicts`: `View::conflicts` evidence, and `tm:mergedFrom` provenance on every merged statement.
   - **Spec:** [[openspec:owner-sync#Owner origin takes precedence in conflicts]].

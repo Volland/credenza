@@ -163,3 +163,185 @@ fn the_erasure_log_is_in_the_export() {
     );
     assert!(got.iter().any(|s| s.contains(&node)), "structure stays");
 }
+
+// ------------------------------------------------------------------------------------- import
+
+use cz_model::sync::Origin;
+use cz_store::tiramemsu::{ExportFilter, ExportOptions};
+use cz_sync::SyncRefusal;
+use cz_sync::store::{ImportCtx, ImportError, import_change_set};
+
+fn store_with(origin: u16, vid: &str) -> (tempfile::TempDir, OwnerStore) {
+    let dir = tempfile::tempdir().unwrap();
+    let host: Arc<dyn StoreHost> = Arc::new(NativeHost::new(dir.path().join("stores")));
+    let store = OwnerStore::open(host, vid, OpenMode::Create).unwrap();
+    store.db().set_origin(origin).unwrap();
+    (dir, store)
+}
+
+fn seeded_owner() -> (tempfile::TempDir, OwnerStore) {
+    let (d, st) = store_with(1, OWNER);
+    put(&st, 1, r#"["note"]"#);
+    put(&st, 2, r#"["secret"]"#);
+    st.commit(&[], |tx| {
+        tx.assert_in(
+            PartGraph::System,
+            Value::iri("urn:cz:grant:g1"),
+            Value::iri("urn:cz:p:grantee"),
+            Value::str("did:example:node"),
+            Valid::ALWAYS,
+        )?;
+        Ok(())
+    })
+    .unwrap();
+    (d, st)
+}
+
+fn ctx<'a>(
+    role: Origin,
+    gate_open: bool,
+    recheck: &'a dyn Fn(&ChangeSet) -> bool,
+) -> ImportCtx<'a> {
+    ImportCtx {
+        role,
+        gate_open,
+        peer_check: Ok(()),
+        classify: &classify,
+        recheck,
+    }
+}
+
+fn holds(st: &OwnerStore, needle: &str) -> bool {
+    let view = st.db().now();
+    view.triples(None, None, None)
+        .unwrap()
+        .into_iter()
+        .any(|t| format!("{:?}", view.decode(t.s).unwrap()).contains(needle))
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Sync replays are idempotent#Differential idempotence]] {level: integration}
+#[test]
+fn the_relay_merges_the_relay_partition_and_replays_are_idempotent() {
+    let (_a, owner) = seeded_owner();
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let ok = |_: &ChangeSet| true;
+    let r = import_change_set(&relay, &cs, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert!(!r.inserted.is_empty());
+    assert!(holds(&relay, &cz_store::vocab::record_iri(&Cid::of(&[1]))));
+    assert!(holds(&relay, "urn:cz:grant:g1"));
+    assert!(
+        !holds(&relay, &cz_store::vocab::record_iri(&Cid::of(&[2]))),
+        "owner custody never reaches the relay"
+    );
+    let again = import_change_set(&relay, &cs, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert!(again.inserted.is_empty(), "a replay inserts nothing");
+    assert_eq!(again.received_to_t, r.received_to_t);
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Owner-custody content never reaches the relay#Forged change set with owner content]] {level: integration}
+#[test]
+fn the_relay_refuses_a_change_set_with_an_owner_custody_graph() {
+    let (_a, owner) = seeded_owner();
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let mut graphs = vec![SYSTEM_GRAPH.to_owned()];
+    graphs.extend(cz_sync::store::record_graphs(&owner, Custody::Owner, &classify).unwrap());
+    let forged = owner
+        .db()
+        .export_changes(
+            0,
+            &ExportOptions {
+                filter: Some(ExportFilter {
+                    graphs,
+                    predicates: vec![],
+                }),
+                ..ExportOptions::default()
+            },
+        )
+        .unwrap();
+    let before = relay.last_t().unwrap();
+    let ok = |_: &ChangeSet| true;
+    let e = import_change_set(&relay, &forged, &ctx(Origin::Node, true, &ok)).unwrap_err();
+    assert_eq!(e, ImportError::Refused(SyncRefusal::OwnerCustody));
+    assert_eq!(relay.last_t().unwrap(), before, "a refusal changes nothing");
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Revoked node delegation stops sync#Differential revocation gate]] {level: integration}
+#[test]
+fn a_closed_gate_and_a_failed_recheck_refuse_before_any_write() {
+    let (_a, owner) = seeded_owner();
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let before = relay.last_t().unwrap();
+    let ok = |_: &ChangeSet| true;
+    let no = |_: &ChangeSet| false;
+    assert_eq!(
+        import_change_set(&relay, &cs, &ctx(Origin::Node, false, &ok)).unwrap_err(),
+        ImportError::Refused(SyncRefusal::DelegationRevoked)
+    );
+    assert_eq!(
+        import_change_set(&relay, &cs, &ctx(Origin::Node, true, &no)).unwrap_err(),
+        ImportError::Refused(SyncRefusal::IngestCheck)
+    );
+    assert_eq!(relay.last_t().unwrap(), before);
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Sync cursors advance only on committed merge#Differential cursor discipline]] {level: integration}
+#[test]
+fn a_gap_in_the_cursor_is_refused_and_the_cursor_advances_with_the_merge() {
+    let (_a, owner) = seeded_owner();
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let last = owner.last_t().unwrap();
+    let later = export_for_relay(&owner, last - 1, None, &classify).unwrap();
+    let ok = |_: &ChangeSet| true;
+    assert_eq!(
+        import_change_set(&relay, &later, &ctx(Origin::Node, true, &ok)).unwrap_err(),
+        ImportError::Refused(SyncRefusal::CursorGap),
+        "a range that starts after the cursor is refused"
+    );
+    let full = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let r = import_change_set(&relay, &full, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert_eq!(
+        r.received_to_t, full.to_t,
+        "the cursor moved with the merge"
+    );
+    import_change_set(&relay, &later, &ctx(Origin::Node, true, &ok)).unwrap();
+}
+
+// @tg: verifies:: [[openspec:owner-sync#Sync cursors advance only on committed merge#Crash during merge]] {level: integration}
+#[test]
+fn a_crash_inside_the_merge_transaction_leaves_statements_and_cursor_unchanged() {
+    let (_a, owner) = seeded_owner();
+    let (_b, relay) = store_with(2, "did:webvh:relay.example");
+    let cs = export_for_relay(&owner, 0, None, &classify).unwrap();
+    let before = relay.last_t().unwrap();
+    let crashed = relay.db().transact(Default::default(), |tx| {
+        tx.merge(&cs, &Default::default())?;
+        Err(cz_store::tiramemsu::Error::custom("injected crash"))
+    });
+    assert!(crashed.is_err());
+    assert_eq!(
+        relay.last_t().unwrap(),
+        before,
+        "no transaction was committed"
+    );
+    assert!(
+        !holds(&relay, "urn:cz:grant:g1"),
+        "no statement of the half merge"
+    );
+    let received = relay
+        .db()
+        .sync_peers()
+        .unwrap()
+        .into_iter()
+        .map(|p| p.received_to_t)
+        .max()
+        .unwrap_or(0);
+    assert_eq!(received, 0, "the cursor did not move");
+    let ok = |_: &ChangeSet| true;
+    import_change_set(&relay, &cs, &ctx(Origin::Node, true, &ok)).unwrap();
+    assert!(
+        holds(&relay, "urn:cz:grant:g1"),
+        "the retry merges everything"
+    );
+}
