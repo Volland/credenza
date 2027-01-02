@@ -9,13 +9,20 @@ filter cannot keep owner-custody facts off the relay.
 
 ### D1: One helper at the write chokepoints
 
-`cz-store` gains `PartGraph` (`System`, `Receipt`, `Record(cid)`) and `Tx` extension
+`cz-store` gains `PartGraph` (`System`, `Receipt`, `Record(cid)`, `Item(cid)`) and `Tx` extension
 `assert_in(part, s, p, o, valid)` that asserts and adds the membership in the same transaction.
 The existing `tx.assert` call sites in `cz-store`, `cz-ingest` and `credenza-relay` move to it; the
 raw `assert` stays only for graph-membership rows. Rejected: a post-commit classifier, because a
 crash between the commit and the classification leaves statements in no graph.
 
-### D2: Custody is not in the graph name
+### D2: Item metadata has its own graph
+
+Projecting an update or delete retracts every member of the record's data graph
+(`cz-ingest::project::retract_graph`). Item metadata in that graph would be retracted with it, which
+breaks "structure is never deleted". Item metadata therefore goes to `urn:cz:item:<cid>` (receipts:
+`urn:cz:part:receipt`), and an export picks the data graph and the item graph of a record together.
+
+### D2b: Custody is not in the graph name
 
 Node or owner custody is a property of the record's protocol type and is read when the export picks
 the record graphs. A graph name does not carry it, so a protocol type change needs no rewrite.
