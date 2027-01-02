@@ -40,6 +40,15 @@ impl PartGraph<'_> {
     }
 }
 
+/// The IRI of an item node `v`, for [`PartGraph::ItemOf`] (empty for a non-IRI, which has no item).
+#[must_use]
+pub fn item_iri(v: &tiramemsu::Value) -> String {
+    match v {
+        tiramemsu::Value::Iri(i) => i.to_string(),
+        _ => String::new(),
+    }
+}
+
 /// `Tx` writes that join the statement to its part graph in the same transaction.
 pub trait AssertIn {
     /// Asserts `(s, p, o)` valid over `valid` and adds it to `part`'s graph.
@@ -55,6 +64,20 @@ pub trait AssertIn {
         o: impl IntoObject,
         valid: Valid,
     ) -> tiramemsu::Result<Asserted>;
+
+    /// Creates `(s, p, o)` valid over `valid` (always a new statement) and adds it to `part`'s graph.
+    ///
+    /// # Errors
+    ///
+    /// Whatever the create or the membership write returns.
+    fn create_in(
+        &mut self,
+        part: PartGraph<'_>,
+        s: impl IntoObject,
+        p: impl IntoObject,
+        o: impl IntoObject,
+        valid: Valid,
+    ) -> tiramemsu::Result<tiramemsu::Eid>;
 }
 
 impl AssertIn for Tx<'_> {
@@ -76,5 +99,25 @@ impl AssertIn for Tx<'_> {
             },
         )?;
         Ok(done)
+    }
+
+    fn create_in(
+        &mut self,
+        part: PartGraph<'_>,
+        s: impl IntoObject,
+        p: impl IntoObject,
+        o: impl IntoObject,
+        valid: Valid,
+    ) -> tiramemsu::Result<tiramemsu::Eid> {
+        let eid = self.create(s, p, o, valid)?;
+        self.add_to_graph(
+            eid,
+            iri(&part.iri()),
+            AssertOpts {
+                valid,
+                ..AssertOpts::default()
+            },
+        )?;
+        Ok(eid)
     }
 }

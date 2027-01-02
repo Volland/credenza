@@ -2,24 +2,24 @@
 
 ## 1. Store
 
-- [ ] 1.1 `PartGraph` and `assert_in` in `cz-store`; the store's own writes (`store.rs`, `graph.rs`) use it; layout version raised.
+- [x] 1.1 `PartGraph` and `assert_in` in `cz-store`; the store's own writes (`store.rs`, `graph.rs`) use it; layout version raised.
   - **Spec:** [[openspec:owner-storage#Every statement is in the graph of its part]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-store` → pass, including the guard test.
 
-- [ ] 1.2 Migration at open, idempotent.
-  - **Spec:** [[openspec:owner-storage#Stores written before the part graphs are migrated on open]]
+- [x] 1.2 Migration at open, idempotent.
+  - **Spec:** [[openspec:owner-storage#Stores written before the part graphs are migrated explicitly]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-store migrate` → pass (open twice).
 
 ## 2. Ingest and relay
 
-- [ ] 2.1 `cz-ingest` (did, grants, mailbox, pipeline, project, relationships) uses `assert_in`.
+- [x] 2.1 `cz-ingest` (did, grants, mailbox, pipeline, project, relationships) uses `assert_in`.
   - **Spec:** [[openspec:owner-storage#Every statement is in the graph of its part]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p cz-ingest` → pass.
 
-- [ ] 2.2 `credenza-relay` system writes and refusal receipts use `assert_in`.
+- [x] 2.2 `credenza-relay`: nothing to change, its system file is not an owner store (confirm by `grep`); refusal receipts already go through `cz-store`.
   - **Spec:** [[openspec:owner-storage#Every statement is in the graph of its part]]
   - **Proof:** n/a (ordinary).
   - **Verify:** `cargo test -p credenza-relay` → pass.

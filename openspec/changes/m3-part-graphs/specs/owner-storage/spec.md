@@ -2,7 +2,7 @@
 
 ### Requirement: Every statement is in the graph of its part
 
-Every statement the store, the ingest pipeline and the relay host write SHALL be a member of exactly one named graph, and none SHALL be in the default graph. System protocol records, grants, DID versions and relay settings are in `urn:cz:part:system`, receipts in `urn:cz:part:receipt`, a record's projected data in `urn:cz:record:<cid>` and its item metadata in `urn:cz:item:<cid>`. Milestone: M3.
+Every statement the owner store and the ingest pipeline write SHALL be a member of exactly one named graph, and none SHALL be in the default graph. System protocol records, grants, DID versions and relationship books are in `urn:cz:part:system`, receipts in `urn:cz:part:receipt`, a record's projected data in `urn:cz:record:<cid>` and its item metadata in `urn:cz:item:<cid>`. Milestone: M3.
 
 #### Scenario: No statement without a named graph
 - **WHEN** a store has run the M1 and M2 write paths (record commit, refusal receipt, grant, revocation, DID import, erasure, expiry, mailbox lease)
@@ -13,13 +13,13 @@ Every statement the store, the ingest pipeline and the relay host write SHALL be
 - **THEN** its item graph `urn:cz:item:<cid>` keeps every statement (structure is never deleted), and both graphs have the custody of the record's protocol type
 
 #### Scenario: Receipts are in the receipt graph
-- **WHEN** the relay host writes a refusal receipt
+- **WHEN** a refusal receipt is written
 - **THEN** its statements are members of `urn:cz:part:receipt` and of no record graph
 
-### Requirement: Stores written before the part graphs are migrated on open
+### Requirement: Stores written before the part graphs are migrated explicitly
 
-Opening a store whose layout version predates the part graphs SHALL add each legacy statement to the graph of its part in one transaction and record the new layout version, and a second open SHALL change nothing. Milestone: M3.
+A store that records layout 1 SHALL be refused by every open with `UnsupportedLayout { found: 1, supported: 2 }` and migrated only by the explicit `migrate` call, which adds each legacy statement that is in no graph to the graph of its part, records layout 2 and a `migratedFrom` log statement in one transaction. A second `migrate` SHALL change nothing. Milestone: M3.
 
 #### Scenario: Idempotent migration
-- **WHEN** a store written by the M2 code is opened twice
-- **THEN** the first open adds the memberships and the second adds none, and the set of live statements is the same before and after
+- **WHEN** a layout 1 store is opened, refused, migrated and migrated again
+- **THEN** the opens write nothing, the first migration groups the legacy statements, and the second changes nothing

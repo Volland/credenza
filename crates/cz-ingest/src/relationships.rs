@@ -9,7 +9,7 @@
 use cz_model::Time;
 use cz_model::relationship::{Actor, Book, Entry, Event, RState, Receipt, Result as StepResult};
 use cz_store::tiramemsu::{self, Valid, Value};
-use cz_store::{Cid, ItemKind, ItemWrite, NodeTime, OwnerStore, Retention};
+use cz_store::{AssertIn, Cid, ItemKind, ItemWrite, NodeTime, OwnerStore, PartGraph, Retention};
 
 use crate::IngestError;
 
@@ -83,7 +83,7 @@ fn set(tx: &mut tiramemsu::Tx<'_>, s: &Value, p: &str, o: Option<Value>) -> tira
     let pid = tx.encode(Value::iri(p))?;
     tx.retract_matching(Some(sid), Some(pid), None)?;
     if let Some(o) = o {
-        tx.assert(sid, pid, o, Valid::ALWAYS)?;
+        tx.assert_in(PartGraph::System, sid, pid, o, Valid::ALWAYS)?;
     }
     Ok(())
 }
@@ -150,8 +150,14 @@ pub fn record_relationship(
         }],
         |tx| {
             let put = |tx: &mut tiramemsu::Tx<'_>, p: &str, o: Value| {
-                tx.assert(&receipt, Value::iri(p), o, Valid::ALWAYS)
-                    .map(|_| ())
+                tx.assert_in(
+                    PartGraph::Receipt,
+                    &receipt,
+                    Value::iri(p),
+                    o,
+                    Valid::ALWAYS,
+                )
+                .map(|_| ())
             };
             put(tx, PROTOCOL, Value::str(RELATIONSHIPS_PROTOCOL))?;
             put(tx, PEER, Value::str(r.peer.as_str()))?;
@@ -172,7 +178,13 @@ pub fn record_relationship(
             let book = Value::iri(BOOK);
             for (p, en) in &changed {
                 let s = Value::iri(entry_iri(p));
-                tx.assert(&book, Value::iri(ENTRY), &s, Valid::ALWAYS)?;
+                tx.assert_in(
+                    PartGraph::System,
+                    &book,
+                    Value::iri(ENTRY),
+                    &s,
+                    Valid::ALWAYS,
+                )?;
                 set(tx, &s, PEER, Some(Value::str(p.as_str())))?;
                 set(tx, &s, STATE, Some(Value::str(state_name(en.state))))?;
                 set(tx, &s, SINCE, Some(int(en.since)))?;
@@ -184,7 +196,13 @@ pub fn record_relationship(
                 let pid = tx.encode(Value::iri(BLOCKED))?;
                 tx.retract_matching(Some(bid), Some(pid), None)?;
                 for v in &after.blocked {
-                    tx.assert(bid, pid, Value::str(v.as_str()), Valid::ALWAYS)?;
+                    tx.assert_in(
+                        PartGraph::System,
+                        bid,
+                        pid,
+                        Value::str(v.as_str()),
+                        Valid::ALWAYS,
+                    )?;
                 }
             }
             Ok(())

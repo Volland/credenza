@@ -187,3 +187,12 @@ Built for task 5.6: `cz-sync` module `run` ports the step interpreter, and `cz-o
 - cites:: [[decisions-mailbox#The mailbox is a verified operation log over receipts]] {intent: usesMethodIn}
 
 The generators draw statements over four graphs, four parts and two keys, so conflicts are frequent, and traces of up to 40 steps whose deliveries are dropped, duplicated and reordered by the wire indices they pick; most end in a full exchange. The differential found one disagreement at once: the Lean `dedupKeys` keeps the last occurrence of a key, so `conflicts` lists them by last write, and the Rust port now does the same. Every recorded case of `lean/oracle/cases/sync` (41, with a model case for "Crash during merge") also replays through the Rust model. A run of `cargo test -p cz-oracle --test sync` draws `ORACLE_SYNC_CASES` (default 3,000) cases per kind.
+
+## Every owner-store statement is in the graph of its part
+
+Built for `m3-part-graphs` task 1.1: `cz-store` `assert_in` and `create_in` add each statement to `urn:cz:part:system`, `urn:cz:part:receipt` or the item graph `urn:cz:item:<cid>`, so a graph-filtered export reaches all of it.
+
+- motivated_by:: [[decisions-sync#Statements are partitioned by part and checked on both ends]] {weight: primary}
+- cites:: [[decisions-storage#Local entry in M1, same signed form as TSP]] {intent: usesMethodIn}
+
+Item metadata is not in the record's data graph, because an update or delete retracts that graph and structure is never deleted. A predicate filter could not replace the graphs, since `kind` and `receivedAt` are written for records and receipts alike. The relay's own system file is not an owner store and is not grouped. Layout 2 records the change; a layout 1 store is refused until the explicit `cz_store::migrate` groups its legacy statements.

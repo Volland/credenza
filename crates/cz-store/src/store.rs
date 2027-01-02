@@ -23,7 +23,7 @@ use crate::types::{
 use crate::vocab;
 
 /// The store layout this core writes and reads.
-pub const LAYOUT_VERSION: u64 = 1;
+pub const LAYOUT_VERSION: u64 = 2;
 
 /// How long opening for writing waits for another writer's lock before `StoreLocked`.
 pub const LOCK_WAIT: Duration = Duration::from_secs(2);

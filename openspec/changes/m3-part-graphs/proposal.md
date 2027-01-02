@@ -24,6 +24,6 @@ written for records and receipts alike, so it could not keep owner-custody facts
 - Capabilities: `owner-storage` (ADDED: the part-graph requirements).
 - Code: `cz-store` (graph, store, vocab), `cz-ingest` (did, grants, mailbox, pipeline, project,
   relationships), `credenza-relay` (system).
-- Existing stores: a migration adds the part-graph membership to statements written before this
-  change (an idempotent pass at open).
+- Existing stores: an explicit migration adds the part-graph membership to statements written before this
+  change (`cz_store::migrate`, idempotent).
 - Unblocks `m3-sync` tasks 5.2, 5.3 and 5.5.

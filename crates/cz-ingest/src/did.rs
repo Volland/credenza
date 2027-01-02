@@ -9,7 +9,8 @@ use cz_identity::{
 };
 use cz_store::tiramemsu::{Valid, Value};
 use cz_store::{
-    Cid, ItemKind, ItemWrite, NodeTime, OwnerStore, Refusal as StoreRefusal, Retention,
+    AssertIn, Cid, ItemKind, ItemWrite, NodeTime, OwnerStore, PartGraph, Refusal as StoreRefusal,
+    Retention,
 };
 use serde_json::{Value as Json, json};
 
@@ -521,7 +522,13 @@ pub fn import_did(
                 }],
                 |tx| {
                     stage_version(tx, &rec, &did, 0, None, owner_sig.signer)?;
-                    tx.create(iri(&did), iri(vocab::DID_VERSION), iri(&rec), Valid::ALWAYS)?;
+                    tx.create_in(
+                        PartGraph::System,
+                        iri(&did),
+                        iri(vocab::DID_VERSION),
+                        iri(&rec),
+                        Valid::ALWAYS,
+                    )?;
                     Ok(())
                 },
             )?;
@@ -585,7 +592,8 @@ pub fn import_did(
                         tx.retract(e)?;
                     }
                     let from = last.version_time.unwrap_or(i64::MIN);
-                    tx.create(
+                    tx.create_in(
+                        PartGraph::System,
                         iri(&did),
                         iri(vocab::DID_VERSION),
                         iri(&last.record),
@@ -606,7 +614,13 @@ pub fn import_did(
                         Some(u) => Valid::between(from, u.unix_millis()),
                         None => Valid::from(from),
                     };
-                    tx.create(iri(&did), iri(vocab::DID_VERSION), iri(rec), valid)?;
+                    tx.create_in(
+                        PartGraph::System,
+                        iri(&did),
+                        iri(vocab::DID_VERSION),
+                        iri(rec),
+                        valid,
+                    )?;
                 }
                 Ok(())
             })?;
@@ -626,38 +640,78 @@ fn stage_version(
 ) -> cz_store::tiramemsu::Result<()> {
     let s = iri(rec);
     let a = Valid::ALWAYS;
-    tx.assert(&s, iri(vocab::OP), Value::str("create"), a)?;
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
+        &s,
+        iri(vocab::OP),
+        Value::str("create"),
+        a,
+    )?;
+    tx.assert_in(
+        PartGraph::System,
         &s,
         iri(vocab::PROTOCOL_URI),
         Value::str(vocab::DIDS_PROTOCOL),
         a,
     )?;
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
         &s,
         iri(vocab::PROTOCOL_HASH),
         Value::str(vocab::DIDS_PROTOCOL),
         a,
     )?;
-    tx.assert(&s, iri(vocab::PATH), Value::str(r#"["version"]"#), a)?;
-    tx.assert(&s, iri(vocab::AUTHOR), Value::str(did), a)?;
-    tx.assert(&s, iri(vocab::DID), Value::str(did), a)?;
-    tx.assert(&s, iri(vocab::VERSION_NUMBER), Value::Int(number), a)?;
+    tx.assert_in(
+        PartGraph::System,
+        &s,
+        iri(vocab::PATH),
+        Value::str(r#"["version"]"#),
+        a,
+    )?;
+    tx.assert_in(
+        PartGraph::System,
+        &s,
+        iri(vocab::AUTHOR),
+        Value::str(did),
+        a,
+    )?;
+    tx.assert_in(PartGraph::System, &s, iri(vocab::DID), Value::str(did), a)?;
+    tx.assert_in(
+        PartGraph::System,
+        &s,
+        iri(vocab::VERSION_NUMBER),
+        Value::Int(number),
+        a,
+    )?;
     if let Some(t) = version_time {
-        tx.assert(&s, iri(vocab::VERSION_TIME), Value::Int(t), a)?;
+        tx.assert_in(
+            PartGraph::System,
+            &s,
+            iri(vocab::VERSION_TIME),
+            Value::Int(t),
+            a,
+        )?;
     }
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
         &s,
         iri(vocab::ADMITTED_UNDER),
         Value::str(r#"{"t":"owner"}"#),
         a,
     )?;
-    tx.assert(
+    tx.assert_in(
+        PartGraph::System,
         &s,
         iri(vocab::ADMITTED_PROTOCOL),
         Value::str(vocab::DIDS_PROTOCOL),
         a,
     )?;
-    tx.assert(&s, iri(vocab::IMPORTED_BY), Value::str(owner), a)?;
+    tx.assert_in(
+        PartGraph::System,
+        &s,
+        iri(vocab::IMPORTED_BY),
+        Value::str(owner),
+        a,
+    )?;
     Ok(())
 }

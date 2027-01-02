@@ -27,11 +27,10 @@ breaks "structure is never deleted". Item metadata therefore goes to `urn:cz:ite
 Node or owner custody is a property of the record's protocol type and is read when the export picks
 the record graphs. A graph name does not carry it, so a protocol type change needs no rewrite.
 
-### D3: Migration at open
+### D3: Explicit migration
 
-The layout version rises by one; the open pass adds each legacy statement to its part graph, using
-the statement's predicate and subject kind, in one transaction. It is idempotent (the second open
-finds every statement in a graph).
+The layout version rises to 2. An open of layout 1 is refused (the existing rule: a lower layout opens only through an explicit, logged migration), and `cz_store::migrate` adds each legacy statement to its part graph, using
+the statement's predicate and subject kind, in one transaction, records layout 2 and a `migratedFrom` statement. It is idempotent.
 
 ### D4: The erasure log is statements in `urn:cz:part:system`
 

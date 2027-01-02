@@ -4,7 +4,7 @@
 //! volatile and written through `cz_store::OwnerStore::claim_lease`.
 
 use cz_store::tiramemsu::{self, Tx, Valid, Value};
-use cz_store::{NodeTime, OwnerStore};
+use cz_store::{AssertIn, NodeTime, OwnerStore, PartGraph};
 
 use crate::read::{self, iri};
 use crate::{IngestError, IngestOutcome};
@@ -36,7 +36,13 @@ pub fn record_acks(
     }
     store.commit(&[], |tx| {
         for s in subjects {
-            tx.assert(iri(s), iri(ACKED), Value::Int(now.0), Valid::ALWAYS)?;
+            tx.assert_in(
+                PartGraph::ItemOf(s),
+                iri(s),
+                iri(ACKED),
+                Value::Int(now.0),
+                Valid::ALWAYS,
+            )?;
         }
         Ok(())
     })?;
