@@ -79,6 +79,7 @@
   - **Spec:** [[openspec:owner-sync#Owner export to the relay is exact]]; D3.
   - **Proof:** refines tasks 3.1 and 3.6.
   - **Verify:** `cargo test -p cz-sync export`.
+  - **Status:** the model-side export and its test (`tests/export.rs`) are done; the store-backed export over tiramemsu's filtered export waits for `m0-tiramemsu-contract` (1.2).
 
 - [ ] 5.3 `import`: refusals in the Lean order, the ingest re-check of every statement (D2), and the merge with the cursor in one tiramemsu transaction.
   - **Spec:** [[openspec:owner-sync#Sync cursors advance only on committed merge]]; D2.
