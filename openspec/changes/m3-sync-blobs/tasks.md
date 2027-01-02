@@ -28,7 +28,7 @@
 
 ## 4. Gates
 
-- [ ] 4.1 `tg.md` decisions, `openspec validate m3-sync-blobs --strict`, `tg check`, `tg ontology check`, `scripts/ci.sh`.
+- [x] 4.1 `tg.md` decisions, `openspec validate m3-sync-blobs --strict`, `tg check`, `tg ontology check`, `scripts/ci.sh`.
   - **Spec:** n/a.
   - **Proof:** n/a (ordinary).
   - **Verify:** each exits 0.

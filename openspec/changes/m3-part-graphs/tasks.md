@@ -26,7 +26,7 @@
 
 ## 3. Docs and gates
 
-- [ ] 3.1 `tg.md` decision and glossary entries; `tg check` and `tg ontology check` clean; `openspec validate m3-part-graphs --strict` passes; `scripts/ci.sh` green.
+- [x] 3.1 `tg.md` decision and glossary entries; `tg check` and `tg ontology check` clean; `openspec validate m3-part-graphs --strict` passes; `scripts/ci.sh` green.
   - **Spec:** n/a.
   - **Proof:** n/a (ordinary).
   - **Verify:** each exits 0.

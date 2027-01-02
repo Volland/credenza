@@ -7,7 +7,7 @@
   - **Proof:** the P14 change's own theorems (`Tiramemsu.Model.Sync.export_mem`, `export_range_split`, `merge_idempotent`, `cursor_monotone` and the others of the spec `change-sets`). `Credenza.Sync` restates their `Stmt`/`ChangeSet` shape (design "Lean model") instead of importing it, so no `require` is added to `lean/lakefile.lean`.
   - **Verify:** `ls ../lean-tiramemsu/openspec/changes/archive | grep -c m3c-change-sets` → 1; `git -C ../lean-tiramemsu merge-base --is-ancestor e5ae909dd63ccd56851c04c4f99a14798b2c5141 HEAD` → exit 0.
 
-- [ ] 1.2 Confirm `m0-tiramemsu-contract` is archived (filtered export, filtered merge, composite signed bundles), so `[[openspec:tiramemsu-contract#…]]` links resolve.
+- [x] 1.2 Confirm `m0-tiramemsu-contract` is archived (filtered export, filtered merge, composite signed bundles), so `[[openspec:tiramemsu-contract#…]]` links resolve.
   - **Spec:** proposal "Impact".
   - **Proof:** n/a (ordinary).
   - **Verify:** `ls -d openspec/changes/archive/*-m0-tiramemsu-contract` → one directory.
@@ -125,7 +125,8 @@
   - **Verify:** exit 0 with no pending entry of this change.
   - **Status:** `lake exe policy-check --change m3-sync --strict` exits 0 (`0 violation(s); 81 indexed requirements; 81 proven requirement(s); 0 pending`), and `tg trace owner-sync --gaps` reports `18 requirements: 18 implemented, 18 verified, 18 documented` (the 15 of `m3-sync` and the 3 added by `m3-sync-blobs`).
 
-- [ ] 7.3 `scripts/ci.sh` is green and the GitHub `ci` run on the final commit succeeds.
+- [x] 7.3 `scripts/ci.sh` is green and the GitHub `ci` run on the final commit succeeds.
   - **Spec:** [[openspec:build-toolchain#Single CI entry point]].
   - **Proof:** n/a (ordinary).
   - **Verify:** `gh run list` shows `success` for `ci` and `bindings`.
+  - **Status:** `scripts/ci.sh` exit 0 locally (macOS arm64) and the GitHub `ci` run succeeded on `macos-15` and `ubuntu-24.04` for commit `9fee642`; the archive commit that follows changes only OpenSpec and tg.md files, and its own `ci` run is checked before the change is archived.

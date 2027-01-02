@@ -89,10 +89,11 @@ Every task carries three lines. **Spec** names the requirement or scenario it re
   - **Spec:** OpenSpec format rules for this change.
   - **Proof:** n/a.
   - **Verify:** `openspec validate m0-tiramemsu-contract --strict` → `Change 'm0-tiramemsu-contract' is valid`.
-- [ ] 6.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64.
+- [x] 6.2 `scripts/ci.sh` green on macOS arm64 and Linux x86_64.
   - **Spec:** `[[openspec:build-toolchain#Single CI entry point]]`.
   - **Proof:** n/a.
   - **Verify:** `scripts/ci.sh` → exit 0 on both runners (workflow run URLs recorded in the PR).
+  - **Status:** local macOS arm64 `scripts/ci.sh` exit 0; GitHub `ci` run on pull request #1 (commit `9fee642`) succeeded on `macos-15` and `ubuntu-24.04`: https://github.com/Volland/credenza/actions/runs/53311076115
 - [x] 6.3 Update the proposal's prerequisite table with the landed commits.
   - **Spec:** proposal prerequisites P1, P2.
   - **Proof:** n/a.
